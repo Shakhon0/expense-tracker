@@ -1,0 +1,14 @@
+# Render Blueprint: Render reads this file and creates the web service.
+# The database lives in Neon (free, doesn't expire) - paste its URL as DATABASE_URL.
+services:
+  - type: web
+    name: moi-dengi
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true          # every git push to main redeploys the site
+    envVars:
+      - key: SECRET_KEY        # signs login tokens; Render generates a random one
+        generateValue: true
+      - key: DATABASE_URL      # from Neon: Dashboard -> Connect -> connection string
+        sync: false

@@ -1,0 +1,159 @@
+import calendar
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import case, func, select
+from sqlalchemy.orm import Session
+
+from ..auth import get_current_user
+from ..database import get_db
+from ..models import Category, Transaction, TransactionType, User
+from ..schemas import Balance, CategoryStat, DayStat, MonthlyStats, MonthTrend
+
+router = APIRouter(prefix="/stats", tags=["stats"])
+
+CENT = Decimal("0.01")
+
+
+def _money(value) -> Decimal:
+    return Decimal(value or 0).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def _sum_by_type(db: Session, *filters) -> tuple[Decimal, Decimal, int]:
+    stmt = select(
+        func.sum(case((Transaction.type == TransactionType.income, Transaction.amount), else_=0)),
+        func.sum(case((Transaction.type == TransactionType.expense, Transaction.amount), else_=0)),
+        func.count(Transaction.id),
+    ).where(*filters)
+    income, expense, count = db.execute(stmt).one()
+    return _money(income), _money(expense), count
+
+
+def _by_category(db: Session, tx_type: TransactionType, total: Decimal, *filters) -> list[CategoryStat]:
+    stmt = (
+        select(
+            Transaction.category_id,
+            Category.name,
+            func.sum(Transaction.amount),
+            func.count(Transaction.id),
+        )
+        .outerjoin(Category, Transaction.category_id == Category.id)
+        .where(Transaction.type == tx_type, *filters)
+        .group_by(Transaction.category_id, Category.name)
+        .order_by(func.sum(Transaction.amount).desc())
+    )
+    result = []
+    for cat_id, name, amount, count in db.execute(stmt):
+        amount = _money(amount)
+        percent = float(amount / total * 100) if total else 0.0
+        result.append(
+            CategoryStat(
+                category_id=cat_id,
+                category_name=name or "Без категории",
+                total=amount,
+                count=count,
+                percent=round(percent, 2),
+            )
+        )
+    return result
+
+
+@router.get("/balance", response_model=Balance)
+def get_balance(
+    date_from: date | None = Query(None, description="Если не указано — с самого начала"),
+    date_to: date | None = Query(None, description="Если не указано — по сегодняшний день включительно"),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    filters = [Transaction.user_id == user.id]
+    if date_from:
+        filters.append(Transaction.date >= date_from)
+    if date_to:
+        filters.append(Transaction.date <= date_to)
+    income, expense, _ = _sum_by_type(db, *filters)
+    return Balance(income=income, expense=expense, balance=income - expense)
+
+
+@router.get("/monthly", response_model=MonthlyStats)
+def monthly_stats(
+    year: int = Query(..., ge=1970, le=2100),
+    month: int = Query(..., ge=1, le=12),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    days_in_month = calendar.monthrange(year, month)[1]
+    start, end = date(year, month, 1), date(year, month, days_in_month)
+    filters = (Transaction.user_id == user.id, Transaction.date >= start, Transaction.date <= end)
+
+    income, expense, count = _sum_by_type(db, *filters)
+
+    # For the current month, average over days elapsed so far, not the whole month.
+    today = date.today()
+    if start <= today <= end:
+        days = today.day
+    elif start > today:
+        days = 0
+    else:
+        days = days_in_month
+
+    return MonthlyStats(
+        year=year,
+        month=month,
+        income=income,
+        expense=expense,
+        balance=income - expense,
+        transactions_count=count,
+        expenses_by_category=_by_category(db, TransactionType.expense, expense, *filters),
+        income_by_category=_by_category(db, TransactionType.income, income, *filters),
+        daily_avg_expense=_money(expense / days) if days else _money(0),
+    )
+
+
+@router.get("/trend", response_model=list[MonthTrend])
+def monthly_trend(
+    months: int = Query(6, ge=1, le=36, description="Сколько последних месяцев показать"),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Доходы/расходы по месяцам за последние N месяцев (для графиков)."""
+    today = date.today()
+    result = []
+    y, m = today.year, today.month
+    for _ in range(months):
+        start = date(y, m, 1)
+        end = date(y, m, calendar.monthrange(y, m)[1])
+        income, expense, _ = _sum_by_type(
+            db, Transaction.user_id == user.id, Transaction.date >= start, Transaction.date <= end
+        )
+        result.append(
+            {"month": f"{y}-{m:02d}", "income": income, "expense": expense, "balance": income - expense}
+        )
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+    return list(reversed(result))
+
+
+@router.get("/daily", response_model=list[DayStat])
+def daily_stats(
+    year: int = Query(..., ge=1970, le=2100),
+    month: int = Query(..., ge=1, le=12),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Доходы и расходы по каждому дню месяца (только дни, где были операции) — для календаря."""
+    start = date(year, month, 1)
+    end = date(year, month, calendar.monthrange(year, month)[1])
+    rows = db.execute(
+        select(
+            Transaction.date,
+            func.sum(case((Transaction.type == TransactionType.income, Transaction.amount), else_=0)),
+            func.sum(case((Transaction.type == TransactionType.expense, Transaction.amount), else_=0)),
+            func.count(Transaction.id),
+        )
+        .where(Transaction.user_id == user.id, Transaction.date >= start, Transaction.date <= end)
+        .group_by(Transaction.date)
+        .order_by(Transaction.date)
+    ).all()
+    return [DayStat(date=d, income=_money(i), expense=_money(e), count=c) for d, i, e, c in rows]

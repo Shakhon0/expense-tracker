@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B2130">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Мои деньги">
+<link rel="manifest" href="/manifest.webmanifest">
+<script>
+  // Apply the saved (or system) theme before the page paints, so there's no white flash.
+  (function () {
+    var t = null; try { t = localStorage.getItem("md_theme"); } catch (e) {}
+    if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<title>Мои деньги</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="/static/icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #EEF0F4;
+    --surface: #FFFFFF;
+    --ink: #1B2130;
+    --muted: #697186;
+    --line: #DDE1E8;
+    --primary: #2F3DB8;
+    --primary-ink: #FFFFFF;
+    --income: #13805A;
+    --income-soft: #E2F3EC;
+    --expense: #C33549;
+    --expense-soft: #FBE7EA;
+    --radius-lg: 22px;
+    --radius: 12px;
+    --radius-sm: 8px;
+    /* "inverse" surfaces: pressed buttons, chips, toast */
+    --inverse-bg: #1B2130;
+    --inverse-fg: #FFFFFF;
+    /* the big balance card */
+    --hero-bg: #1B2130;
+    --hero-muted: #A9B0C3;
+    --hero-track: #2E3547;
+    --hero-legend: #C9CEDB;
+    --warn-bg: #FFF4E0; --warn-fg: #7A4B00; --over-fg: #8E1F30;
+    --shadow: rgba(20, 26, 45, .18);
+    color-scheme: light;
+    font-family: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E121B;
+    --surface: #181E2B;
+    --ink: #E9EDF5;
+    --muted: #98A1B6;
+    --line: #2A3244;
+    --primary: #6F7DFF;
+    --primary-ink: #FFFFFF;
+    --income: #3DD195;
+    --income-soft: #133227;
+    --expense: #FF6F86;
+    --expense-soft: #3A1A22;
+    --inverse-bg: #E9EDF5;
+    --inverse-fg: #0E121B;
+    /* lighter blue card so it stands out from the dark background */
+    --hero-bg: linear-gradient(140deg, #4E63F0 0%, #3A4FD8 100%);
+    --hero-muted: #D9DEFF;
+    --hero-track: rgba(255, 255, 255, .22);
+    --hero-legend: #EEF0FF;
+    --warn-bg: #3A2E12; --warn-fg: #F6CF7A; --over-fg: #FFB3BF;
+    --shadow: rgba(0, 0, 0, .5);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent); outline-offset: 2px; }
+
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 max(20px, env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+  body { padding-top: env(safe-area-inset-top); }
+  .top-right { display: flex; align-items: center; gap: 10px; }
+  .account { position: relative; }
+  .account > button { border: 0; background: var(--surface); width: 44px; height: 44px; border-radius: 50%; cursor: pointer; font-weight: 700; color: var(--primary); }
+  .account-menu { position: absolute; right: 0; top: 52px; background: var(--surface); border-radius: var(--radius); box-shadow: 0 16px 40px var(--shadow); padding: 8px; min-width: 220px; z-index: 20; }
+  .account-menu p { margin: 6px 10px 10px; color: var(--muted); font-size: 14px; word-break: break-all; }
+  .account-menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 500; }
+  .account-menu button:hover { background: var(--bg); }
+
+  /* Auth screen */
+  .auth { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+  .auth-card { width: min(400px, 100%); }
+  .auth-brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 24px; margin-bottom: 8px; }
+  .auth-brand .brand-mark { width: 40px; height: 40px; border-radius: 12px; font-size: 14px; }
+  .auth-lead { color: var(--muted); margin: 0 0 24px; }
+  .auth-box { background: var(--surface); border-radius: var(--radius-lg); padding: 24px; }
+  .auth-box .seg { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 20px; }
+  .auth-box .seg button { padding: 9px; }
+  .auth-box .btn { width: 100%; padding: 14px; font-size: 16px; margin-top: 6px; }
+  .auth-note { font-size: 14px; color: var(--muted); margin: 14px 0 0; }
+
+  /* Top bar */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
+  .brand { font-weight: 800; font-size: 20px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--primary); display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 800; }
+  .month { display: flex; align-items: center; gap: 4px; background: var(--surface); border-radius: 999px; padding: 4px; }
+  .month button { border: 0; background: transparent; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 18px; color: var(--muted); }
+  .month button:hover { background: var(--bg); color: var(--ink); }
+  #monthLabel { min-width: 112px; text-align: center; }
+
+  /* Hero */
+  .hero { background: var(--hero-bg); color: #fff; border-radius: var(--radius-lg); padding: 32px; display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: end; }
+  .hero-label { color: var(--hero-muted); font-size: 15px; margin: 0 0 4px; }
+  .hero-balance { font-size: clamp(44px, 8vw, 76px); font-weight: 800; letter-spacing: -0.035em; line-height: 1; margin: 0; }
+  .hero-balance small { font-size: 0.4em; font-weight: 600; letter-spacing: 0; color: var(--hero-muted); margin-left: 6px; }
+  .hero-sub { display: flex; gap: 28px; margin-top: 22px; flex-wrap: wrap; }
+  .hero-sub div { font-size: 15px; color: var(--hero-muted); }
+  .hero-sub b { display: block; font-size: 22px; color: #fff; font-weight: 700; }
+  .hero-sub .in b::before { content: "+ "; color: #5FD3A3; }
+  .hero-sub .out b::before { content: "− "; color: #FF8A99; }
+  .btn-add { border: 0; background: #fff; color: #1B2130; font-weight: 700; padding: 16px 26px; border-radius: 999px; cursor: pointer; font-size: 17px; white-space: nowrap; }
+  .btn-add:hover { background: #E7EAFF; }
+
+  .spend { grid-column: 1 / -1; }
+  .spend-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--hero-track); gap: 2px; }
+  .spend-bar i { display: block; height: 100%; transition: flex-basis .4s ease; }
+  .spend-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font-size: 14px; color: var(--hero-legend); }
+  .spend-legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .spend-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .spend-empty { color: var(--hero-muted); font-size: 15px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 6px; margin: 28px 0 18px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { white-space: nowrap; border: 0; background: transparent; padding: 12px 16px; cursor: pointer; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--primary); }
+  .panel[hidden] { display: none; }
+
+  /* Filters */
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; align-items: center; }
+  .field, .filters select, .filters input { height: 42px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-sm); padding: 0 12px; }
+  .filters input[type="search"] { flex: 1 1 200px; }
+  .seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 6px; cursor: pointer; color: var(--muted); font-weight: 500; }
+  .seg button[aria-pressed="true"] { background: var(--inverse-bg); color: var(--inverse-fg); }
+  .range { display: none; gap: 8px; align-items: center; }
+  .range.on { display: inline-flex; }
+
+  /* List */
+  .day { margin-bottom: 18px; }
+  .day h3 { font-size: 14px; font-weight: 600; color: var(--muted); margin: 0 0 6px 4px; display: flex; justify-content: space-between; }
+  .rows { background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+  .row { display: grid; grid-template-columns: 40px 1fr auto auto; gap: 14px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .dot { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; font-weight: 700; font-size: 16px; color: #fff; }
+  .row-main { min-width: 0; }
+  .row-title { font-weight: 600; }
+  .row-note { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .amt { font-weight: 700; font-size: 17px; }
+  .amt.income { color: var(--income); }
+  .amt.expense { color: var(--ink); }
+  .row-actions { display: flex; gap: 2px; opacity: .55; }
+  .row:hover .row-actions, .row:focus-within .row-actions { opacity: 1; }
+  .icon-btn { display: inline-grid; place-items: center; border: 0; background: transparent; width: 34px; height: 34px; border-radius: 8px; cursor: pointer; color: var(--muted); font-size: 15px; }
+  .icon-btn:hover { background: var(--bg); color: var(--ink); }
+  .list-foot { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .link-btn { border: 0; background: transparent; color: var(--primary); font-weight: 600; cursor: pointer; padding: 8px 0; }
+
+  .empty { background: var(--surface); border-radius: var(--radius); padding: 40px 24px; text-align: center; }
+  .empty h3 { margin: 0 0 6px; font-size: 19px; }
+  .empty p { margin: 0 auto 18px; color: var(--muted); max-width: 46ch; }
+
+  .btn { border: 0; border-radius: var(--radius-sm); padding: 11px 18px; font-weight: 600; cursor: pointer; }
+  .btn-primary { background: var(--primary); color: var(--primary-ink); }
+  .btn-primary:hover { filter: brightness(.9); }
+  .btn-ghost { background: var(--bg); }
+  .btn-ghost:hover { background: var(--line); }
+  .btn-danger { background: var(--expense); color: #fff; }
+
+  /* Analytics */
+  .grid2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }
+  .card { background: var(--surface); border-radius: var(--radius); padding: 22px; }
+  .card h2 { font-size: 18px; margin: 0 0 4px; }
+  .card .hint { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 18px; }
+  .fact { background: var(--surface); border-radius: var(--radius); padding: 18px 20px; }
+  .fact span { color: var(--muted); font-size: 14px; }
+  .fact b { display: block; font-size: 24px; font-weight: 700; margin-top: 2px; }
+  .cat-line { margin-bottom: 14px; }
+  .cat-line-top { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; margin-bottom: 6px; }
+  .cat-line-top span:last-child { color: var(--muted); }
+  .track { height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+  .track i { display: block; height: 100%; border-radius: 999px; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart-legend { display: flex; gap: 18px; font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+
+  /* Categories */
+  .cat-col h2 { font-size: 18px; margin: 0 0 12px; }
+  .cat-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .cat-item:first-of-type { border-top: 0; }
+  .cat-item .name { flex: 1; font-weight: 500; }
+  .cat-add { display: flex; gap: 8px; margin-top: 14px; }
+  .cat-add input { flex: 1; height: 42px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0 12px; }
+
+  /* Budgets */
+  .alerts { display: grid; gap: 8px; margin-bottom: 16px; }
+  .alert { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn-fg); font-size: 15px; }
+  .alert.over { background: var(--expense-soft); color: var(--over-fg); }
+  .alert b { font-weight: 700; }
+  .alert button { margin-left: auto; border: 0; background: transparent; color: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; white-space: nowrap; }
+  .budget-list { background: var(--surface); border-radius: var(--radius); }
+  .budget { padding: 16px 18px; border-top: 1px solid var(--line); }
+  .budget:first-child { border-top: 0; }
+  .budget-top { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+  .budget-top .name { font-weight: 600; flex: 1; }
+  .budget-top .nums { color: var(--muted); font-size: 15px; }
+  .budget-top .nums b { color: var(--ink); }
+  .budget .track { height: 10px; }
+  .budget .track i { background: var(--income); }
+  .budget.warning .track i { background: #E3A008; }
+  .budget.over .track i { background: var(--expense); }
+  .budget-note { font-size: 14px; color: var(--muted); margin-top: 6px; display: flex; justify-content: space-between; gap: 12px; }
+  .budget.over .budget-note span:first-child { color: var(--expense); font-weight: 600; }
+  .budget-none { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line); color: var(--muted); }
+  .budget-none .name { flex: 1; color: var(--ink); }
+  .budget-edit { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  .budget-edit input { width: 140px; height: 40px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0 12px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .section-head p { margin: 0; color: var(--muted); max-width: 60ch; }
+  .sub-title { font-size: 15px; color: var(--muted); font-weight: 600; margin: 22px 0 8px 4px; }
+
+  /* Recurring */
+  .rule.paused { opacity: .55; }
+  .rule .row-note b { color: var(--ink); font-weight: 600; }
+  .pill { font-size: 13px; padding: 2px 9px; border-radius: 999px; background: var(--bg); color: var(--muted); margin-left: 8px; font-weight: 500; }
+  .repeat-box { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; background: var(--bg); border-radius: var(--radius-sm); cursor: pointer; }
+  .repeat-box input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--primary); }
+  .repeat-box span { font-size: 15px; }
+  .repeat-box small { display: block; color: var(--muted); font-size: 13px; }
+
+  /* Header: month + calendar on the left */
+  .top-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .month .month-btn { width: auto; height: 36px; border-radius: 999px; padding: 0 12px; color: var(--ink); white-space: nowrap; }
+  .month-btn { display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; cursor: pointer; font-weight: 600; padding: 6px 10px; border-radius: 999px; color: var(--ink); }
+  .month-btn:hover { background: var(--bg); }
+  .month-btn svg { color: var(--primary); flex: none; }
+  .icon-round { border: 0; background: var(--surface); width: 44px; height: 44px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; color: var(--ink); }
+  .icon-round:hover { color: var(--primary); }
+
+  /* Filter popover */
+  .filter-wrap { position: relative; }
+  .filter-btn { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 12px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-sm); cursor: pointer; color: var(--ink); }
+  .filter-btn[aria-expanded="true"] { border-color: var(--primary); color: var(--primary); }
+  .filter-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
+  .filter-pop { position: absolute; top: 48px; left: 0; z-index: 15; background: var(--surface); border-radius: var(--radius); box-shadow: 0 16px 40px var(--shadow); padding: 16px; width: 280px; display: grid; gap: 12px; }
+  .filter-pop label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .filter-pop select { width: 100%; height: 42px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-sm); padding: 0 10px; }
+  .filter-pop .seg { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .filter-pop .seg button { padding: 7px 4px; font-size: 14px; }
+
+  /* Help "?" */
+  .panel-head { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 14px; }
+  .help-btn { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-weight: 700; font-size: 15px; cursor: pointer; line-height: 1; }
+  .help-btn[aria-expanded="true"], .help-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .help { background: var(--surface); border-left: 3px solid var(--primary); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 14px; font-size: 15px; color: var(--ink); }
+  .help p { margin: 0 0 6px; }
+  .help p:last-child { margin: 0; }
+  .help b { font-weight: 600; }
+
+  /* Calendar + analytics */
+  #calDialog { width: min(980px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); }
+  .cal-wrap { padding: 22px 24px 26px; }
+  .cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .cal-head h2 { margin: 0 auto 0 0; font-size: 22px; }
+  .cal-head .month { background: var(--bg); }
+  .cal-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-dow { font-size: 12px; color: var(--muted); text-align: center; padding-bottom: 4px; }
+  .cal-day { position: relative; min-height: 64px; border: 0; border-radius: 10px; background: var(--bg); padding: 6px 6px 5px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 1px; font-size: 11px; line-height: 1.25; color: var(--ink); overflow: hidden; }
+  .cal-day .d { font-size: 13px; font-weight: 600; margin-bottom: auto; }
+  .cal-day .e { color: var(--expense); font-weight: 600; }
+  .cal-day .i { color: var(--income); font-weight: 600; }
+  .cal-day.empty { background: transparent; cursor: default; }
+  .cal-day.today .d { color: var(--primary); }
+  .cal-day.today { box-shadow: inset 0 0 0 2px var(--primary); }
+  .cal-day[aria-pressed="true"] { background: var(--inverse-bg); color: var(--inverse-fg); }
+  .cal-day[aria-pressed="true"] .e, .cal-day[aria-pressed="true"] .i { color: inherit; }
+  .cal-day .heat { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--expense); }
+  .cal-day.future { opacity: .55; }
+  .cal-side h3 { font-size: 17px; margin: 0 0 12px; }
+  .cal-side .facts { grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+  .cal-side .fact { background: var(--bg); padding: 12px; }
+  .cal-side .fact b { font-size: 17px; }
+  .cal-side .fact span { font-size: 12px; }
+  .cal-section { margin-top: 18px; }
+  .cal-section h4 { margin: 0 0 10px; font-size: 15px; }
+  .day-ops .row { padding: 10px 0; }
+  .day-ops .rows { background: transparent; }
+  .back-link { border: 0; background: transparent; color: var(--primary); font-weight: 600; cursor: pointer; padding: 0; margin-bottom: 10px; }
+
+  /* Dialog */
+  dialog { border: 0; border-radius: 20px; padding: 0; width: min(460px, calc(100vw - 24px)); box-shadow: 0 30px 80px var(--shadow); background: var(--surface); color: var(--ink); }
+  dialog::backdrop { background: rgba(20, 26, 45, .45); }
+  .dlg { padding: 26px; }
+  .dlg h2 { margin: 0 0 18px; font-size: 22px; }
+  .type-switch { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 12px; padding: 4px; margin-bottom: 18px; }
+  .type-switch button { border: 0; background: transparent; padding: 10px; border-radius: 9px; font-weight: 600; cursor: pointer; color: var(--muted); }
+  .type-switch button[aria-pressed="true"][data-type="expense"] { background: var(--surface); color: var(--expense); }
+  .type-switch button[aria-pressed="true"][data-type="income"] { background: var(--surface); color: var(--income); }
+  .amount-input { position: relative; margin-bottom: 16px; }
+  .amount-input input { width: 100%; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; border: 0; border-bottom: 2px solid var(--line); padding: 4px 48px 8px 0; background: transparent; }
+  .amount-input input:focus { outline: none; border-bottom-color: var(--primary); }
+  .amount-input span { position: absolute; right: 0; bottom: 14px; font-size: 22px; font-weight: 700; color: var(--muted); }
+  .form-row { margin-bottom: 14px; }
+  .form-row label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 5px; }
+  .form-row input, .form-row select { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0 12px; background: var(--surface); }
+  .cat-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--surface); padding: 7px 13px; border-radius: 999px; cursor: pointer; font-size: 15px; }
+  .chip[aria-pressed="true"] { border-color: var(--inverse-bg); background: var(--inverse-bg); color: var(--inverse-fg); }
+  .chip.new { color: var(--primary); border-style: dashed; }
+  .dlg-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; }
+  .dlg-actions .right { display: flex; gap: 10px; margin-left: auto; }
+  .form-error { color: var(--expense); font-size: 14px; min-height: 20px; margin-top: 6px; }
+
+  /* Toast */
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--inverse-bg); color: var(--inverse-fg); padding: 12px 18px; border-radius: 12px; opacity: 0; transition: .25s ease; pointer-events: none; z-index: 50; max-width: calc(100vw - 32px); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.error { background: var(--expense); color: #fff; }
+
+  @media (max-width: 760px) {
+    .cal-body { grid-template-columns: 1fr; }
+    .cal-wrap { padding: 18px 14px 22px; }
+    .cal-day { min-height: 52px; font-size: 10px; padding: 4px; }
+    .cal-day .d { font-size: 12px; }
+    .cal-day .i { display: none; }
+    #calDialog { width: 100vw; max-height: 94dvh; }
+    .filter-pop { width: min(300px, calc(100vw - 40px)); }
+    .top-left .brand-mark { display: none; }
+    .top { flex-wrap: nowrap; padding: 14px 0; }
+    .tabs { margin: 20px -20px 14px; padding: 0 12px; }
+    .filters #periodSeg { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+    .filters input[type="search"] { flex: 1 1 0; min-width: 0; }
+    .cal-head { flex-wrap: wrap; }
+    .cal-head h2 { font-size: 19px; }
+    .cal-head .month { order: 5; flex-basis: 100%; justify-content: space-between; }
+    .cal-side .fact b { font-size: 15px; }
+    #monthLabel { min-width: 0; }
+    .btn-add { position: sticky; }
+    dialog { margin: auto auto 0; border-radius: 22px 22px 0 0; width: 100vw; max-width: 100vw; max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom); }
+    .hero { grid-template-columns: 1fr; padding: 24px; }
+    .btn-add { width: 100%; }
+    .grid2, .facts { grid-template-columns: 1fr; }
+    .row { grid-template-columns: 36px 1fr auto; }
+    .hero-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+    .hero-sub b { font-size: 17px; white-space: nowrap; }
+    .budget-top { flex-wrap: wrap; }
+    .budget-top .nums { order: 3; flex-basis: 100%; }
+    .alert { flex-wrap: wrap; }
+    .row-actions { grid-column: 2 / -1; justify-content: flex-end; opacity: 1; margin-top: -6px; }
+  }
+  .m-short { display: none; }
+  @media (max-width: 420px) {
+    .m-full { display: none; } .m-short { display: inline; }
+    .month { gap: 0; }
+    .month > button:not(.month-btn) { width: 30px; }
+    .month .month-btn { padding: 0 8px; gap: 6px; }
+    .top-right { gap: 6px; }
+    .icon-round, .account > button { width: 40px; height: 40px; }
+    .filters #periodSeg button { font-size: 14px; padding: 6px 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="authScreen" class="auth" hidden></div>
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <div class="top-left">
+      <div class="brand-mark" aria-hidden="true">Kč</div>
+      <div class="month" role="group" aria-label="Выбор месяца">
+        <button id="prevMonth" aria-label="Предыдущий месяц">‹</button>
+        <button class="month-btn" id="openCal" aria-label="Открыть календарь и аналитику" title="Календарь и аналитика">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          <span id="monthLabel" aria-live="polite"></span>
+        </button>
+        <button id="nextMonth" aria-label="Следующий месяц">›</button>
+      </div>
+    </div>
+    <div class="top-right">
+      <button class="icon-round" id="themeBtn" aria-label="Переключить тему" title="Светлая / тёмная тема"></button>
+      <div class="account">
+        <button id="accountBtn" aria-haspopup="true" aria-expanded="false" aria-label="Аккаунт"></button>
+        <div class="account-menu" id="accountMenu" hidden>
+          <p id="accountEmail"></p>
+          <button id="logoutBtn">Выйти</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" aria-label="Итоги месяца">
+    <div>
+      <p class="hero-label" id="heroLabel">Осталось за месяц</p>
+      <p class="hero-balance num" id="heroBalance">0<small>Kč</small></p>
+      <div class="hero-sub">
+        <div class="in">Пришло<b class="num" id="heroIncome">0 Kč</b></div>
+        <div class="out">Потрачено<b class="num" id="heroExpense">0 Kč</b></div>
+      </div>
+    </div>
+    <button class="btn-add" id="addBtn">+ Добавить операцию</button>
+    <div class="spend" id="spend"></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-tab="ops">Операции</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="budgets">Бюджеты</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="recurring">Регулярные</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="cats">Категории</button>
+  </nav>
+
+  <!-- Operations -->
+  <section class="panel" id="panel-ops" role="tabpanel">
+    <div class="alerts" id="alerts"></div>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Период" id="periodSeg">
+        <button data-period="month" aria-pressed="true">Этот месяц</button>
+        <button data-period="all" aria-pressed="false">Всё время</button>
+        <button data-period="range" aria-pressed="false">Свои даты</button>
+      </div>
+      <div class="range" id="rangeBox">
+        <input type="date" id="dateFrom" aria-label="С даты">
+        <span>—</span>
+        <input type="date" id="dateTo" aria-label="По дату">
+      </div>
+      <div class="filter-wrap">
+        <button class="filter-btn" id="filterBtn" aria-expanded="false" aria-controls="filterPop" aria-label="Фильтры: доходы, расходы, категории" title="Доходы, расходы, категории">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+          <span class="filter-badge" id="filterBadge" hidden>0</span>
+        </button>
+        <div class="filter-pop" id="filterPop" hidden>
+          <div>
+            <label>Показывать</label>
+            <div class="seg" role="group" aria-label="Тип операций" id="fTypeSeg">
+              <button type="button" data-ftype="" aria-pressed="true">Все</button>
+              <button type="button" data-ftype="expense" aria-pressed="false">Расходы</button>
+              <button type="button" data-ftype="income" aria-pressed="false">Доходы</button>
+            </div>
+            <input type="hidden" id="fType" value="">
+          </div>
+          <div>
+            <label for="fCat">Категория</label>
+            <select id="fCat"><option value="">Все категории</option></select>
+          </div>
+          <button type="button" class="link-btn" id="filterReset" style="justify-self:start">Сбросить фильтры</button>
+        </div>
+      </div>
+      <input type="search" id="fSearch" placeholder="Поиск по комментарию">
+      <button class="help-btn" data-help="ops" aria-expanded="false" aria-label="Как это работает">?</button>
+    </div>
+    <div class="help" id="help-ops" hidden>
+      <p>Здесь все ваши доходы и расходы, сгруппированные по дням.</p>
+      <p><b>Добавить:</b> нажмите «+ Добавить операцию», выберите «Расход» или «Доход», введите сумму и категорию — операция сразу появится в списке и в сумме сверху. Галочка «Повторять каждый месяц» сделает её регулярной.</p>
+      <p><b>Изменить или удалить:</b> значки ✎ и ✕ справа от операции.</p>
+      <p><b>Фильтры:</b> кнопка с полосками — показать только расходы, только доходы или одну категорию. Цифра на ней — сколько фильтров включено.</p>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <!-- Budgets -->
+  <section class="panel" id="panel-budgets" role="tabpanel" hidden>
+    <div class="panel-head">
+      <button class="help-btn" data-help="budgets" aria-expanded="false" aria-label="Как работают бюджеты">?</button>
+    </div>
+    <div class="help" id="help-budgets" hidden>
+      <p>Бюджет — это лимит: сколько вы готовы тратить на категорию за месяц.</p>
+      <p><b>Как задать:</b> нажмите «Задать лимит» у категории и введите сумму, например 6 000 Kč на еду.</p>
+      <p><b>Что дальше:</b> каждый расход в этой категории заполняет полосу. На 80% она станет жёлтой, при превышении — красной, а на вкладке «Операции» появится предупреждение. С нового месяца всё начинается заново.</p>
+    </div>
+    <div id="budgets"></div>
+  </section>
+
+  <!-- Recurring -->
+  <section class="panel" id="panel-recurring" role="tabpanel" hidden>
+    <div class="panel-head">
+      <button class="btn btn-primary" id="addRule" style="white-space:nowrap;margin-right:auto">+ Регулярный платёж</button>
+      <button class="help-btn" data-help="recurring" aria-expanded="false" aria-label="Как работают регулярные платежи">?</button>
+    </div>
+    <div class="help" id="help-recurring" hidden>
+      <p>Регулярные платежи — то, что повторяется каждый месяц: аренда, телефон, подписки, зарплата.</p>
+      <p><b>Как добавить:</b> «+ Регулярный платёж» → сумма, категория и число месяца.</p>
+      <p><b>Что дальше:</b> в этот день операция сама появится в списке операций. Если сайт был закрыт, пропущенные платежи добавятся при следующем открытии — без дублей. Если в месяце нет 31-го числа, платёж пройдёт в последний день.</p>
+      <p><b>Управление:</b> ⏸ — пауза, ✎ — изменить сумму или число, ✕ — удалить (уже добавленные операции останутся).</p>
+    </div>
+    <div id="rules"></div>
+  </section>
+
+  <!-- Categories -->
+  <section class="panel" id="panel-cats" role="tabpanel" hidden>
+    <div class="panel-head">
+      <button class="help-btn" data-help="cats" aria-expanded="false" aria-label="Как работают категории">?</button>
+    </div>
+    <div class="help" id="help-cats" hidden>
+      <p>Категории показывают, на что уходят и откуда приходят деньги: «Еда», «Жильё», «Зарплата».</p>
+      <p><b>Добавить:</b> впишите название в поле внизу колонки и нажмите «Добавить». Новую категорию можно создать и прямо при добавлении операции — кнопкой «+ Новая».</p>
+      <p><b>Что дальше:</b> категория появится при добавлении операций, в фильтрах, бюджетах и календаре. ✎ — переименовать, ✕ — удалить: операции останутся, но без категории, а лимит по ней исчезнет.</p>
+    </div>
+    <div class="grid2">
+      <div class="card cat-col">
+        <h2>Категории расходов</h2>
+        <div id="catsExpense"></div>
+        <form class="cat-add" data-type="expense">
+          <input placeholder="Например, Спорт" maxlength="50" aria-label="Новая категория расходов">
+          <button class="btn btn-primary">Добавить</button>
+        </form>
+      </div>
+      <div class="card cat-col">
+        <h2>Категории доходов</h2>
+        <div id="catsIncome"></div>
+        <form class="cat-add" data-type="income">
+          <input placeholder="Например, Стипендия" maxlength="50" aria-label="Новая категория доходов">
+          <button class="btn btn-primary">Добавить</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Add / edit dialog -->
+<dialog id="txDialog" aria-labelledby="txTitle">
+  <form class="dlg" id="txForm" method="dialog" novalidate>
+    <h2 id="txTitle">Новая операция</h2>
+    <div class="type-switch" role="group" aria-label="Тип операции">
+      <button type="button" data-type="expense" aria-pressed="true">Расход</button>
+      <button type="button" data-type="income" aria-pressed="false">Доход</button>
+    </div>
+    <div class="amount-input">
+      <input id="txAmount" inputmode="decimal" placeholder="0" aria-label="Сумма" autocomplete="off">
+      <span>Kč</span>
+    </div>
+    <div class="form-row">
+      <label>Категория</label>
+      <div class="cat-chips" id="txCats"></div>
+    </div>
+    <div class="form-row" id="rowDate">
+      <label for="txDate">Дата</label>
+      <input type="date" id="txDate">
+    </div>
+    <div class="form-row" id="rowDay" hidden>
+      <label for="txDay">Какого числа каждый месяц</label>
+      <select id="txDay"></select>
+    </div>
+    <div class="form-row">
+      <label for="txNote">Комментарий (необязательно)</label>
+      <input id="txNote" maxlength="255" placeholder="Например, продукты в Lidl">
+    </div>
+    <label class="repeat-box" id="rowRepeat">
+      <input type="checkbox" id="txRepeat">
+      <span>Повторять каждый месяц<small id="repeatHint">Добавится само в этот же день следующих месяцев</small></span>
+    </label>
+    <div class="form-error" id="txError" role="alert"></div>
+    <div class="dlg-actions">
+      <button type="button" class="btn btn-ghost" id="txDelete" hidden>Удалить</button>
+      <div class="right">
+        <button type="button" class="btn btn-ghost" id="txCancel">Отмена</button>
+        <button type="submit" class="btn btn-primary" id="txSave">Сохранить</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- Calendar + analytics -->
+<dialog id="calDialog" aria-labelledby="calTitle">
+  <div class="cal-wrap">
+    <div class="cal-head">
+      <h2 id="calTitle">Календарь и аналитика</h2>
+      <div class="month" role="group" aria-label="Месяц в календаре">
+        <button id="calPrev" aria-label="Предыдущий месяц">‹</button>
+        <span id="calMonth" style="min-width:120px;text-align:center;font-weight:600"></span>
+        <button id="calNext" aria-label="Следующий месяц">›</button>
+      </div>
+      <button class="help-btn" data-help="cal" aria-expanded="false" aria-label="Как пользоваться календарём">?</button>
+      <button class="icon-btn" id="calClose" aria-label="Закрыть" style="font-size:18px">✕</button>
+    </div>
+    <div class="help" id="help-cal" hidden>
+      <p>В каждом дне видно, сколько <b style="color:var(--expense)">потрачено</b> и сколько <b style="color:var(--income)">пришло</b>. Красная полоска внизу дня — чем она шире, тем больше трат в этот день.</p>
+      <p><b>Нажмите на день</b>, чтобы справа увидеть все его операции и итог. Нажмите ещё раз или «← Весь месяц», чтобы вернуться к аналитике месяца.</p>
+      <p>Стрелки ‹ › листают месяцы — главная страница переключится на тот же месяц.</p>
+    </div>
+    <div class="cal-body">
+      <div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="cal-side">
+        <div id="dayView" hidden></div>
+        <div id="monthView">
+          <h3 id="monthViewTitle">Итоги месяца</h3>
+          <div class="facts">
+            <div class="fact"><span>Операций</span><b class="num" id="fCount">0</b></div>
+            <div class="fact"><span>Трат в день</span><b class="num" id="fAvg">0 Kč</b></div>
+            <div class="fact"><span>Больше всего на</span><b id="fTop" style="font-size:15px">—</b></div>
+          </div>
+          <div class="cal-section">
+            <h4 id="catHint">На что уходят деньги</h4>
+            <div id="catBreakdown"></div>
+          </div>
+          <div class="cal-section chart">
+            <h4>Доходы и расходы за полгода</h4>
+            <div id="trend"></div>
+            <div class="chart-legend"><span><i style="background:var(--income)"></i>Доходы</span><span><i style="background:var(--expense)"></i>Расходы</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Confirm dialog -->
+<dialog id="confirmDialog">
+  <div class="dlg">
+    <h2 id="confirmTitle">Удалить?</h2>
+    <p id="confirmText" style="color:var(--muted);margin:0"></p>
+    <div class="dlg-actions"><div class="right">
+      <button class="btn btn-ghost" id="confirmNo">Отмена</button>
+      <button class="btn btn-danger" id="confirmYes">Удалить</button>
+    </div></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const MONTHS = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+const MONTHS_GEN = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+const MONTHS_PREP = ["январе","феврале","марте","апреле","мае","июне","июле","августе","сентябре","октябре","ноябре","декабре"];
+const MONTHS_SHORT = ["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
+const PALETTE = ["#5B6CFF","#F2A541","#2BB3A3","#E0607E","#8E6CD9","#4FA3E0","#9BBF4A","#D9824B","#C05FB0","#6D8299"];
+const DEFAULT_CATS = {
+  expense: ["Еда и продукты","Жильё","Транспорт","Связь и интернет","Развлечения","Одежда","Здоровье","Учёба"],
+  income: ["Зарплата","Подработка","Подарки"],
+};
+
+const state = {
+  year: new Date().getFullYear(), month: new Date().getMonth() + 1,
+  period: "month", categories: [], items: [], total: 0, offset: 0,
+  editing: null, txType: "expense", txCat: null,
+  mode: "tx", rules: [], budgets: [], budgetEdit: null,
+};
+const $ = (id) => document.getElementById(id);
+const fmt = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const money = (v) => fmt.format(Number(v)) + " Kč";
+const pct = (v) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(v) + "%";
+const pad = (n) => String(n).padStart(2, "0");
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const catColor = (id) => id == null ? "#9AA1B2" : PALETTE[(id - 1) % PALETTE.length];
+
+const TOKEN_KEY = "md_token", EMAIL_KEY = "md_email";
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+async function api(path, opts = {}) {
+  const headers = { "Content-Type": "application/json" };
+  const token = store.get(TOKEN_KEY);
+  if (token) headers.Authorization = "Bearer " + token;
+  const res = await fetch(path, { ...opts, headers });
+  if (res.status === 401 && !path.startsWith("/auth/")) { logout("Сессия закончилась — войдите снова"); throw new Error("Нужно войти"); }
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    let msg = "Не удалось выполнить действие";
+    if (data && typeof data.detail === "string") msg = translate(data.detail);
+    else if (data && Array.isArray(data.detail)) {
+      const f = data.detail.map((d) => d.loc.at(-1));
+      msg = f.includes("password") ? "Пароль должен быть не короче 8 символов"
+          : f.includes("email") ? "Проверьте email — например, name@gmail.com"
+          : "Проверьте поля: " + f.join(", ");
+    }
+    throw new Error(msg);
+  }
+  return data;
+}
+function translate(msg) {
+  if (msg.includes("Email already registered")) return "Этот email уже зарегистрирован — попробуйте войти";
+  if (msg.includes("Wrong email or password")) return "Неверный email или пароль";
+  if (msg.includes("already exists")) return "Такая категория уже есть";
+  if (msg.includes("not found")) return "Запись не найдена — возможно, её уже удалили";
+  if (msg.includes("is for")) return "Эта категория относится к другому типу операции";
+  return msg;
+}
+let toastTimer;
+function toast(text, error = false) {
+  const t = $("toast");
+  t.textContent = text; t.className = "toast show" + (error ? " error" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = "toast"), 2600);
+}
+function confirmBox(title, text) {
+  return new Promise((resolve) => {
+    $("confirmTitle").textContent = title; $("confirmText").textContent = text;
+    const d = $("confirmDialog"); d.showModal();
+    const done = (v) => { d.close(); $("confirmYes").onclick = $("confirmNo").onclick = null; resolve(v); };
+    $("confirmYes").onclick = () => done(true); $("confirmNo").onclick = () => done(false);
+    d.oncancel = () => resolve(false);
+  });
+}
+
+/* ---------- Month & hero ---------- */
+function monthRange() {
+  const last = new Date(state.year, state.month, 0).getDate();
+  return [`${state.year}-${pad(state.month)}-01`, `${state.year}-${pad(state.month)}-${pad(last)}`];
+}
+async function loadHero() {
+  $("monthLabel").innerHTML = `<span class="m-full">${MONTHS[state.month - 1]}</span><span class="m-short">${MONTHS_SHORT[state.month - 1].replace(/^./, (c) => c.toUpperCase())}</span> ${state.year}`;
+  const m = await api(`/stats/monthly?year=${state.year}&month=${state.month}`);
+  state.monthStats = m;
+  const bal = Number(m.balance);
+  $("heroLabel").textContent = bal >= 0 ? `Осталось за ${MONTHS[state.month - 1].toLowerCase()}` : `Перерасход за ${MONTHS[state.month - 1].toLowerCase()}`;
+  $("heroBalance").innerHTML = `${bal < 0 ? "−" : ""}${fmt.format(Math.abs(bal))}<small>Kč</small>`;
+  $("heroIncome").textContent = money(m.income);
+  $("heroExpense").textContent = money(m.expense);
+
+  const cats = m.expenses_by_category;
+  if (!cats.length) {
+    $("spend").innerHTML = `<p class="spend-empty">Расходов в этом месяце пока нет — здесь появится, на что уходят деньги.</p>`;
+  } else {
+    $("spend").innerHTML =
+      `<div class="spend-bar" role="img" aria-label="Расходы по категориям">${cats.map((c) => `<i style="flex-basis:${c.percent}%;background:${catColor(c.category_id)}" title="${esc(c.category_name)}: ${money(c.total)}"></i>`).join("")}</div>
+       <div class="spend-legend">${cats.slice(0, 6).map((c) => `<span><i style="background:${catColor(c.category_id)}"></i>${esc(c.category_name)} ${Math.round(c.percent)}%</span>`).join("")}</div>`;
+  }
+
+  // analytics facts
+  $("fCount").textContent = m.transactions_count;
+  $("fAvg").textContent = money(m.daily_avg_expense);
+  $("fTop").textContent = cats.length ? cats[0].category_name : "—";
+  $("catHint").textContent = `На что ушли деньги в ${MONTHS_PREP[state.month - 1]}`;
+  $("monthViewTitle").textContent = `Итоги: ${MONTHS[state.month - 1].toLowerCase()} ${state.year}`;
+  $("catBreakdown").innerHTML = cats.length
+    ? cats.map((c) => `<div class="cat-line"><div class="cat-line-top"><span>${esc(c.category_name)}</span><span class="num">${money(c.total)} · ${pct(c.percent)}</span></div><div class="track"><i style="width:${c.percent}%;background:${catColor(c.category_id)}"></i></div></div>`).join("")
+    : `<p class="hint">В этом месяце расходов не было.</p>`;
+}
+
+async function loadTrend() {
+  const data = await api(`/stats/trend?months=6`);
+  const max = Math.max(1, ...data.flatMap((d) => [Number(d.income), Number(d.expense)]));
+  const W = 520, H = 230, top = 26, bottom = 34, left = 64, colW = (W - left) / data.length, bw = Math.min(26, colW / 3.2);
+  const y = (v) => top + (H - top - bottom) * (1 - v / max);
+  const bars = data.map((d, i) => {
+    const cx = left + colW * i + colW / 2, [yy, mm] = d.month.split("-").map(Number);
+    const inc = Number(d.income), exp = Number(d.expense);
+    return `
+      <rect x="${cx - bw - 2}" y="${y(inc)}" width="${bw}" height="${H - bottom - y(inc)}" rx="5" fill="var(--income)"><title>Доходы: ${money(inc)}</title></rect>
+      <rect x="${cx + 2}" y="${y(exp)}" width="${bw}" height="${H - bottom - y(exp)}" rx="5" fill="var(--expense)"><title>Расходы: ${money(exp)}</title></rect>
+      <text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="13" fill="var(--muted)">${MONTHS_SHORT[mm - 1]}</text>`;
+  }).join("");
+  const grid = [0.5, 1].map((k) => `<line x1="${left}" x2="${W}" y1="${y(max * k)}" y2="${y(max * k)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="0" y="${y(max * k) + 4}" font-size="12" fill="var(--muted)">${fmt.format(Math.round(max * k))} Kč</text>`).join("");
+  $("trend").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="График доходов и расходов по месяцам">${grid}<line x1="${left}" x2="${W}" y1="${H - bottom}" y2="${H - bottom}" stroke="var(--line)"/>${bars}</svg>`;
+}
+
+/* ---------- Budgets ---------- */
+async function loadBudgets() {
+  state.budgets = await api(`/budgets?year=${state.year}&month=${state.month}`);
+  renderBudgets(); renderAlerts();
+}
+function renderAlerts() {
+  const bad = state.budgets.filter((b) => b.status !== "ok");
+  $("alerts").innerHTML = bad.map((b) => b.status === "over"
+    ? `<div class="alert over"><span><b>${esc(b.category_name)}</b>: лимит превышен на ${money(-b.remaining)}</span><button data-goto="budgets">Бюджеты</button></div>`
+    : `<div class="alert"><span><b>${esc(b.category_name)}</b>: осталось ${money(b.remaining)} из ${money(b.limit)}</span><button data-goto="budgets">Бюджеты</button></div>`).join("");
+}
+function renderBudgets() {
+  const expenseCats = state.categories.filter((c) => c.type === "expense");
+  if (!expenseCats.length) {
+    $("budgets").innerHTML = `<div class="empty"><h3>Нет категорий расходов</h3><p>Бюджет задаётся для категории. Сначала создайте категории на вкладке «Категории».</p></div>`;
+    return;
+  }
+  const byCat = new Map(state.budgets.map((b) => [b.category_id, b]));
+  const editRow = (id, value) => state.budgetEdit === id ? `
+    <form class="budget-edit" data-budget-form="${id}">
+      <input inputmode="decimal" value="${value ?? ""}" placeholder="Лимит, Kč" aria-label="Лимит в месяц" autofocus>
+      <button class="btn btn-primary">Сохранить</button>
+      <button type="button" class="btn btn-ghost" data-budget-cancel>Отмена</button>
+      ${value != null ? `<button type="button" class="link-btn" style="color:var(--expense)" data-budget-del="${id}">Убрать лимит</button>` : ""}
+    </form>` : "";
+
+  const withB = state.budgets.map((b) => {
+    const left = Number(b.remaining);
+    const note = left >= 0 ? `Осталось ${money(left)}` : `Перерасход ${money(-left)}`;
+    return `<div class="budget ${b.status}">
+      <div class="budget-top"><span class="name">${esc(b.category_name)}</span>
+        <span class="nums num"><b>${money(b.spent)}</b> из ${money(b.limit)}</span>
+        <button class="icon-btn" data-budget-edit="${b.category_id}" aria-label="Изменить лимит">✎</button></div>
+      <div class="track"><i style="width:${Math.min(100, b.percent)}%"></i></div>
+      <div class="budget-note"><span>${note}</span><span>${pct(b.percent)}</span></div>
+      ${editRow(b.category_id, Number(b.limit))}
+    </div>`;
+  }).join("");
+  const without = expenseCats.filter((c) => !byCat.has(c.id)).map((c) => `
+    <div class="budget-none" style="flex-wrap:wrap"><span class="name">${esc(c.name)}</span>
+      ${state.budgetEdit === c.id ? "" : `<button class="link-btn" data-budget-edit="${c.id}">Задать лимит</button>`}
+      ${state.budgetEdit === c.id ? `<div style="flex-basis:100%">${editRow(c.id, null)}</div>` : ""}
+    </div>`).join("");
+
+  $("budgets").innerHTML =
+    (withB ? `<div class="budget-list">${withB}</div>` : `<div class="empty" style="padding:28px"><h3>Лимитов пока нет</h3><p>Выберите категорию ниже и задайте, сколько готовы тратить на неё в месяц.</p></div>`)
+    + (without ? `<h3 class="sub-title">Без лимита</h3><div class="budget-list">${without}</div>` : "");
+  $("budgets").querySelector("[autofocus]")?.focus();
+}
+$("budgets").addEventListener("click", async (e) => {
+  const ed = e.target.closest("[data-budget-edit]"), cancel = e.target.closest("[data-budget-cancel]"), del = e.target.closest("[data-budget-del]");
+  if (ed) { state.budgetEdit = Number(ed.dataset.budgetEdit); renderBudgets(); }
+  if (cancel) { state.budgetEdit = null; renderBudgets(); }
+  if (del) {
+    try { await api(`/budgets/${del.dataset.budgetDel}`, { method: "DELETE" }); } catch (err) { toast(err.message, true); return; }
+    state.budgetEdit = null; toast("Лимит убран"); loadBudgets();
+  }
+});
+$("budgets").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target.closest("[data-budget-form]"), input = form.querySelector("input");
+  const amount = Number(input.value.replace(/\s/g, "").replace(",", "."));
+  if (!isFinite(amount) || amount <= 0) { toast("Введите лимит больше нуля", true); input.focus(); return; }
+  try { await api(`/budgets/${form.dataset.budgetForm}`, { method: "PUT", body: JSON.stringify({ amount: amount.toFixed(2) }) }); }
+  catch (err) { toast(err.message, true); return; }
+  state.budgetEdit = null; toast("Лимит сохранён"); loadBudgets();
+});
+
+/* ---------- Recurring ---------- */
+const ICON_PAUSE = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="2" width="3" height="10" rx="1" fill="currentColor"/><rect x="8" y="2" width="3" height="10" rx="1" fill="currentColor"/></svg>`;
+const ICON_PLAY = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5v9l7.5-4.5z" fill="currentColor"/></svg>`;
+const dayWord = (d) => d >= 29 ? `${d}-го числа (или в последний день месяца)` : `${d}-го числа`;
+function niceDate(s) { const d = new Date(s + "T00:00:00"); return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`; }
+async function loadRules() {
+  state.rules = await api("/recurring");
+  if (!state.rules.length) {
+    $("rules").innerHTML = `<div class="empty"><h3>Регулярных платежей пока нет</h3><p>Добавьте то, что платите или получаете каждый месяц, — например аренду или зарплату. Больше не придётся вводить это вручную.</p><button class="btn btn-primary" id="emptyRule">+ Регулярный платёж</button></div>`;
+    $("emptyRule").onclick = () => openRule();
+    return;
+  }
+  const sum = (type) => state.rules.filter((r) => r.active && r.type === type).reduce((s, r) => s + Number(r.amount), 0);
+  $("rules").innerHTML = `<div class="rows">${state.rules.map((r) => {
+    const name = r.category ? r.category.name : (r.type === "income" ? "Доход" : "Расход");
+    return `<div class="row rule ${r.active ? "" : "paused"}">
+      <div class="dot" style="background:${catColor(r.category?.id)}" aria-hidden="true">${esc(name[0].toUpperCase())}</div>
+      <div class="row-main"><div class="row-title">${esc(r.description || name)}${r.active ? "" : `<span class="pill">на паузе</span>`}</div>
+        <div class="row-note">Каждый месяц ${dayWord(r.day_of_month)}${r.next_date ? ` · следующий <b>${niceDate(r.next_date)}</b>` : ""}${r.description ? ` · ${esc(name)}` : ""}</div></div>
+      <div class="amt num ${r.type}">${r.type === "income" ? "+" : "−"}${money(r.amount)}</div>
+      <div class="row-actions">
+        <button class="icon-btn" data-rule-toggle="${r.id}" aria-label="${r.active ? "Поставить на паузу" : "Возобновить"}" title="${r.active ? "Пауза" : "Возобновить"}">${r.active ? ICON_PAUSE : ICON_PLAY}</button>
+        <button class="icon-btn" data-rule-edit="${r.id}" aria-label="Изменить">✎</button>
+        <button class="icon-btn" data-rule-del="${r.id}" aria-label="Удалить">✕</button>
+      </div></div>`;
+  }).join("")}</div>
+  <div class="list-foot"><span>В месяц: расходы ${money(sum("expense"))}, доходы ${money(sum("income"))}</span></div>`;
+}
+$("rules").addEventListener("click", async (e) => {
+  const t = e.target.closest("[data-rule-toggle]"), ed = e.target.closest("[data-rule-edit]"), del = e.target.closest("[data-rule-del]");
+  if (t) {
+    const r = state.rules.find((x) => x.id === Number(t.dataset.ruleToggle));
+    try { await api(`/recurring/${r.id}`, { method: "PATCH", body: JSON.stringify({ active: !r.active }) }); } catch (err) { toast(err.message, true); return; }
+    toast(r.active ? "Платёж на паузе" : "Платёж возобновлён"); refresh();
+  }
+  if (ed) openRule(state.rules.find((x) => x.id === Number(ed.dataset.ruleEdit)));
+  if (del) {
+    const r = state.rules.find((x) => x.id === Number(del.dataset.ruleDel));
+    const ok = await confirmBox("Удалить регулярный платёж?", `«${r.description || r.category?.name || "Платёж"}» больше не будет добавляться. Уже добавленные операции останутся в истории.`);
+    if (!ok) return;
+    try { await api(`/recurring/${r.id}`, { method: "DELETE" }); } catch (err) { toast(err.message, true); return; }
+    toast("Регулярный платёж удалён"); loadRules();
+  }
+});
+
+/* ---------- Categories ---------- */
+async function loadCategories() {
+  state.categories = await api("/categories");
+  const sel = $("fCat"), cur = sel.value;
+  sel.innerHTML = `<option value="">Все категории</option>` + state.categories.map((c) => `<option value="${c.id}">${esc(c.name)} (${c.type === "income" ? "доход" : "расход"})</option>`).join("");
+  sel.value = cur;
+  for (const [type, box] of [["expense", "catsExpense"], ["income", "catsIncome"]]) {
+    const list = state.categories.filter((c) => c.type === type);
+    $(box).innerHTML = list.length ? list.map((c) => `
+      <div class="cat-item">
+        <span class="dot" style="width:28px;height:28px;border-radius:8px;background:${catColor(c.id)}" aria-hidden="true"></span>
+        <span class="name">${esc(c.name)}</span>
+        <button class="icon-btn" data-rename="${c.id}" aria-label="Переименовать ${esc(c.name)}">✎</button>
+        <button class="icon-btn" data-delcat="${c.id}" aria-label="Удалить ${esc(c.name)}">✕</button>
+      </div>`).join("") : `<p class="hint" style="color:var(--muted)">Пока пусто.</p>`;
+  }
+}
+
+/* ---------- Transactions list ---------- */
+function listQuery(offset) {
+  const p = new URLSearchParams({ limit: 50, offset, sort: "-date" });
+  if (state.period === "month") { const [a, b] = monthRange(); p.set("date_from", a); p.set("date_to", b); }
+  if (state.period === "range") {
+    if ($("dateFrom").value) p.set("date_from", $("dateFrom").value);
+    if ($("dateTo").value) p.set("date_to", $("dateTo").value);
+  }
+  if ($("fType").value) p.set("type", $("fType").value);
+  if ($("fCat").value) p.set("category_id", $("fCat").value);
+  if ($("fSearch").value.trim()) p.set("search", $("fSearch").value.trim());
+  return p;
+}
+async function loadList(append = false) {
+  const offset = append ? state.items.length : 0;
+  let page;
+  try { page = await api("/transactions?" + listQuery(offset)); }
+  catch (e) { toast(e.message, true); return; }
+  state.items = append ? state.items.concat(page.items) : page.items;
+  state.total = page.total;
+  renderList();
+}
+function dayTitle(s) {
+  const d = new Date(s + "T00:00:00"), today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.round((today - d) / 86400000);
+  if (diff === 0) return "Сегодня";
+  if (diff === 1) return "Вчера";
+  return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}${d.getFullYear() !== today.getFullYear() ? " " + d.getFullYear() : ""}`;
+}
+function renderList() {
+  const box = $("list");
+  if (!state.items.length) {
+    const noData = !state.categories.length;
+    box.innerHTML = `<div class="empty">
+      <h3>${noData ? "Начнём вести учёт" : "Здесь пока ничего нет"}</h3>
+      <p>${noData
+        ? "Сначала создайте категории — например «Еда» или «Зарплата». Можно взять готовый набор и потом поменять под себя."
+        : "За выбранный период операций нет. Добавьте первую — покупку, зарплату или перевод."}</p>
+      ${noData ? `<button class="btn btn-primary" id="seedBtn">Создать базовые категории</button>`
+               : `<button class="btn btn-primary" id="emptyAdd">Добавить операцию</button>`}
+    </div>`;
+    $("seedBtn")?.addEventListener("click", seedCategories);
+    $("emptyAdd")?.addEventListener("click", () => openTx());
+    return;
+  }
+  const groups = new Map();
+  for (const t of state.items) { if (!groups.has(t.date)) groups.set(t.date, []); groups.get(t.date).push(t); }
+  let html = "";
+  for (const [day, txs] of groups) {
+    const sum = txs.reduce((s, t) => s + (t.type === "income" ? 1 : -1) * Number(t.amount), 0);
+    html += `<div class="day"><h3><span>${dayTitle(day)}</span><span class="num">${sum >= 0 ? "+" : "−"}${money(Math.abs(sum))}</span></h3><div class="rows">`;
+    for (const t of txs) {
+      const name = t.category ? t.category.name : (t.type === "income" ? "Доход" : "Расход");
+      html += `<div class="row">
+        <div class="dot" style="background:${catColor(t.category?.id)}" aria-hidden="true">${esc(name[0].toUpperCase())}</div>
+        <div class="row-main"><div class="row-title">${esc(name)}</div>${t.description ? `<div class="row-note">${esc(t.description)}</div>` : ""}</div>
+        <div class="amt num ${t.type}">${t.type === "income" ? "+" : "−"}${money(t.amount)}</div>
+        <div class="row-actions">
+          <button class="icon-btn" data-edit="${t.id}" aria-label="Изменить">✎</button>
+          <button class="icon-btn" data-del="${t.id}" aria-label="Удалить">✕</button>
+        </div></div>`;
+    }
+    html += `</div></div>`;
+  }
+  html += `<div class="list-foot"><span>Показано ${state.items.length} из ${state.total}</span>${state.items.length < state.total ? `<button class="link-btn" id="moreBtn">Показать ещё</button>` : ""}</div>`;
+  box.innerHTML = html;
+  $("moreBtn")?.addEventListener("click", () => loadList(true));
+}
+
+async function seedCategories() {
+  for (const [type, names] of Object.entries(DEFAULT_CATS))
+    for (const name of names) { try { await api("/categories", { method: "POST", body: JSON.stringify({ name, type }) }); } catch {} }
+  await loadCategories(); renderList(); toast("Категории созданы");
+}
+
+/* ---------- Add / edit dialog ---------- */
+function renderTxCats() {
+  const list = state.categories.filter((c) => c.type === state.txType);
+  $("txCats").innerHTML = list.map((c) => `<button type="button" class="chip" data-cat="${c.id}" aria-pressed="${state.txCat === c.id}">${esc(c.name)}</button>`).join("")
+    + `<button type="button" class="chip new" id="chipNew">+ Новая</button>`;
+}
+function setTxType(type) {
+  state.txType = type;
+  document.querySelectorAll(".type-switch button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.type === type));
+  const c = state.categories.find((c) => c.id === state.txCat);
+  if (!c || c.type !== type) state.txCat = null;
+  renderTxCats();
+}
+function setMode(mode, editing) {
+  state.mode = mode;
+  $("rowDate").hidden = mode === "rule";
+  $("rowDay").hidden = mode !== "rule";
+  $("rowRepeat").hidden = mode === "rule" || !!editing;
+  document.querySelector(".type-switch").hidden = mode === "rule" && !!editing; // type of an existing rule can't change
+  $("txRepeat").checked = false;
+}
+function openRule(rule = null) {
+  setMode("rule", rule);
+  state.editing = rule;
+  $("txTitle").textContent = rule ? "Изменить регулярный платёж" : "Регулярный платёж";
+  $("txAmount").value = rule ? String(Number(rule.amount)).replace(".", ",") : "";
+  $("txDay").value = rule ? rule.day_of_month : new Date().getDate();
+  $("txNote").value = rule?.description ?? "";
+  $("txNote").placeholder = "Например, аренда комнаты";
+  $("txError").textContent = "";
+  $("txDelete").hidden = true;
+  state.txCat = rule?.category?.id ?? null;
+  setTxType(rule ? rule.type : "expense");
+  $("txDialog").showModal();
+  setTimeout(() => $("txAmount").focus(), 30);
+}
+function openTx(tx = null) {
+  setMode("tx", tx);
+  $("txNote").placeholder = "Например, продукты в Lidl";
+  state.editing = tx;
+  $("txTitle").textContent = tx ? "Изменить операцию" : "Новая операция";
+  $("txAmount").value = tx ? String(Number(tx.amount)).replace(".", ",") : "";
+  $("txDate").value = tx ? tx.date : iso(new Date());
+  $("txNote").value = tx?.description ?? "";
+  $("txError").textContent = "";
+  $("txDelete").hidden = !tx;
+  state.txCat = tx?.category?.id ?? null;
+  setTxType(tx ? tx.type : "expense");
+  $("txDialog").showModal();
+  setTimeout(() => $("txAmount").focus(), 30);
+}
+async function saveTx(e) {
+  e.preventDefault();
+  const raw = $("txAmount").value.replace(/\s/g, "").replace(",", ".");
+  const amount = Number(raw);
+  if (!raw || !isFinite(amount) || amount <= 0) { $("txError").textContent = "Введите сумму больше нуля, например 250 или 99,90"; $("txAmount").focus(); return; }
+  if (state.mode === "rule") return saveRule(amount);
+  if (!$("txDate").value) { $("txError").textContent = "Укажите дату"; return; }
+  const body = { amount: amount.toFixed(2), type: state.txType, date: $("txDate").value, description: $("txNote").value.trim() || null, category_id: state.txCat };
+  try {
+    if (state.editing) await api(`/transactions/${state.editing.id}`, { method: "PATCH", body: JSON.stringify(body) });
+    else await api("/transactions", { method: "POST", body: JSON.stringify(body) });
+  } catch (err) { $("txError").textContent = err.message; return; }
+  let repeatNote = "";
+  if (!state.editing && $("txRepeat").checked) {
+    // this month's payment was just added by hand, so the rule starts next month
+    const d = new Date(body.date + "T00:00:00"), next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+    try {
+      await api("/recurring", { method: "POST", body: JSON.stringify({
+        amount: body.amount, type: body.type, category_id: body.category_id, description: body.description,
+        day_of_month: d.getDate(), start_date: iso(next) }) });
+      repeatNote = " и будет повторяться каждый месяц";
+    } catch (err) { toast("Операция сохранена, но повтор не создан: " + err.message, true); }
+  }
+  $("txDialog").close();
+  let msg = state.editing ? "Изменения сохранены" : (state.txType === "income" ? "Доход добавлен" : "Расход добавлен") + repeatNote;
+  if (body.type === "expense" && body.category_id) {
+    const [by, bm] = body.date.split("-").map(Number);
+    try {
+      const b = (await api(`/budgets?year=${by}&month=${bm}`)).find((x) => x.category_id === body.category_id);
+      if (b) msg += Number(b.remaining) >= 0 ? ` · по «${b.category_name}» осталось ${money(b.remaining)}` : ` · лимит «${b.category_name}» превышен на ${money(-b.remaining)}`;
+    } catch {}
+  }
+  toast(msg, msg.includes("превышен"));
+  // jump to the month of the saved operation so the person sees it
+  const [y, m] = body.date.split("-").map(Number);
+  if (state.period === "month") { state.year = y; state.month = m; }
+  refresh();
+}
+async function saveRule(amount) {
+  const body = { amount: amount.toFixed(2), category_id: state.txCat, description: $("txNote").value.trim() || null, day_of_month: Number($("txDay").value) };
+  try {
+    if (state.editing) await api(`/recurring/${state.editing.id}`, { method: "PATCH", body: JSON.stringify(body) });
+    else await api("/recurring", { method: "POST", body: JSON.stringify({ ...body, type: state.txType }) });
+  } catch (err) { $("txError").textContent = err.message; return; }
+  $("txDialog").close();
+  toast(state.editing ? "Регулярный платёж изменён" : "Регулярный платёж создан");
+  refresh();
+}
+async function deleteTx(id) {
+  const t = state.items.find((x) => x.id === id) || state.editing;
+  const ok = await confirmBox("Удалить операцию?", t ? `${t.category?.name ?? (t.type === "income" ? "Доход" : "Расход")}, ${money(t.amount)}. Вернуть её не получится.` : "");
+  if (!ok) return;
+  try { await api(`/transactions/${id}`, { method: "DELETE" }); } catch (e) { toast(e.message, true); return; }
+  $("txDialog").close(); toast("Операция удалена"); refresh();
+}
+
+/* ---------- Wiring ---------- */
+function refresh() {
+  return Promise.all([loadHero(), loadTrend(), loadList(), loadBudgets(), loadRules(), $("calDialog").open ? loadCalendar() : null])
+    .catch((e) => toast(e.message, true));
+}
+function showTab(name) {
+  document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === name));
+  document.querySelectorAll(".panel").forEach((p) => (p.hidden = p.id !== "panel-" + name));
+}
+$("alerts").addEventListener("click", (e) => { const b = e.target.closest("[data-goto]"); if (b) showTab(b.dataset.goto); });
+$("addRule").onclick = () => openRule();
+$("txDay").innerHTML = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}-го числа${i + 1 >= 29 ? " (или последний день месяца)" : ""}</option>`).join("");
+$("txDate").addEventListener("change", () => {
+  const d = $("txDate").value ? new Date($("txDate").value + "T00:00:00").getDate() : null;
+  $("repeatHint").textContent = d ? `Добавится само каждый следующий месяц ${dayWord(d)}` : "Добавится само в этот же день следующих месяцев";
+});
+
+$("prevMonth").onclick = () => { if (--state.month < 1) { state.month = 12; state.year--; } refresh(); };
+$("nextMonth").onclick = () => { if (++state.month > 12) { state.month = 1; state.year++; } refresh(); };
+$("addBtn").onclick = () => openTx();
+
+document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => showTab(tab.dataset.tab)));
+
+$("periodSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  state.period = b.dataset.period;
+  $("periodSeg").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  $("rangeBox").classList.toggle("on", state.period === "range");
+  loadList();
+});
+let searchTimer;
+$("fSearch").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => loadList(), 300); });
+["fCat", "dateFrom", "dateTo"].forEach((id) => $(id).addEventListener("change", () => { updateFilterBadge(); loadList(); }));
+
+/* ---------- Filter popover (income / expense / category) ---------- */
+function updateFilterBadge() {
+  const n = ($("fType").value ? 1 : 0) + ($("fCat").value ? 1 : 0);
+  $("filterBadge").hidden = !n; $("filterBadge").textContent = n;
+}
+function setFilterType(v) {
+  $("fType").value = v;
+  $("fTypeSeg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ftype === v));
+  updateFilterBadge(); loadList();
+}
+$("filterBtn").onclick = (e) => {
+  e.stopPropagation();
+  const pop = $("filterPop"); pop.hidden = !pop.hidden;
+  $("filterBtn").setAttribute("aria-expanded", String(!pop.hidden));
+};
+$("fTypeSeg").onclick = (e) => { const b = e.target.closest("[data-ftype]"); if (b) setFilterType(b.dataset.ftype); };
+$("filterReset").onclick = () => { $("fCat").value = ""; setFilterType(""); };
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".filter-wrap")) { $("filterPop").hidden = true; $("filterBtn").setAttribute("aria-expanded", "false"); }
+});
+
+/* ---------- "?" help buttons ---------- */
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-help]"); if (!b) return;
+  const box = $("help-" + b.dataset.help), open = box.hidden;
+  box.hidden = !open; b.setAttribute("aria-expanded", String(open));
+});
+
+/* ---------- Theme ---------- */
+const ICON_MOON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>`;
+const ICON_SUN = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $("themeBtn").innerHTML = t === "dark" ? ICON_SUN : ICON_MOON;
+  $("themeBtn").setAttribute("aria-label", t === "dark" ? "Включить светлую тему" : "Включить тёмную тему");
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", t === "dark" ? "#0E121B" : "#1B2130");
+}
+$("themeBtn").onclick = () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  store.set("md_theme", t); applyTheme(t);
+};
+applyTheme(document.documentElement.dataset.theme || "light");
+
+/* ---------- Calendar + analytics ---------- */
+const DOW = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+const shortMoney = (v) => { v = Number(v); return v >= 10000 ? fmt.format(Math.round(v / 1000)) + "k" : fmt.format(Math.round(v)); };
+state.calDay = null; state.calDays = [];
+async function loadCalendar() {
+  $("calMonth").textContent = `${MONTHS[state.month - 1]} ${state.year}`;
+  state.calDays = await api(`/stats/daily?year=${state.year}&month=${state.month}`);
+  renderCalendar();
+  if (state.calDay && state.calDay.slice(0, 7) === `${state.year}-${pad(state.month)}`) showDay(state.calDay);
+  else showMonthView();
+}
+function renderCalendar() {
+  const byDate = new Map(state.calDays.map((d) => [d.date, d]));
+  const maxExp = Math.max(1, ...state.calDays.map((d) => Number(d.expense)));
+  const first = new Date(state.year, state.month - 1, 1);
+  const lead = (first.getDay() + 6) % 7; // Monday-first
+  const days = new Date(state.year, state.month, 0).getDate();
+  const today = iso(new Date());
+  let html = DOW.map((d) => `<div class="cal-dow">${d}</div>`).join("");
+  for (let i = 0; i < lead; i++) html += `<div class="cal-day empty" aria-hidden="true"></div>`;
+  for (let d = 1; d <= days; d++) {
+    const key = `${state.year}-${pad(state.month)}-${pad(d)}`, st = byDate.get(key);
+    const exp = st ? Number(st.expense) : 0, inc = st ? Number(st.income) : 0;
+    const label = `${d} ${MONTHS_GEN[state.month - 1]}: ` + (st ? `потрачено ${money(exp)}, пришло ${money(inc)}` : "операций нет");
+    html += `<button class="cal-day${key === today ? " today" : ""}${key > today ? " future" : ""}" data-day="${key}" aria-pressed="${state.calDay === key}" aria-label="${label}">
+      <span class="d">${d}</span>
+      ${exp ? `<span class="e num">−${shortMoney(exp)}</span>` : ""}
+      ${inc ? `<span class="i num">+${shortMoney(inc)}</span>` : ""}
+      ${exp ? `<span class="heat" style="width:${Math.max(12, exp / maxExp * 100)}%"></span>` : ""}
+    </button>`;
+  }
+  $("calGrid").innerHTML = html;
+}
+function showMonthView() {
+  state.calDay = null;
+  $("dayView").hidden = true; $("monthView").hidden = false;
+  $("calGrid").querySelectorAll("[data-day]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+}
+async function showDay(key) {
+  state.calDay = key;
+  $("calGrid").querySelectorAll("[data-day]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.day === key)));
+  $("monthView").hidden = true; $("dayView").hidden = false;
+  const d = new Date(key + "T00:00:00");
+  $("dayView").innerHTML = `<button class="back-link" id="dayBack">← Весь месяц</button><h3>${d.getDate()} ${MONTHS_GEN[d.getMonth()]}, ${["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"][d.getDay()]}</h3><p class="hint" style="color:var(--muted)">Загружаю…</p>`;
+  $("dayBack").onclick = showMonthView;
+  let page;
+  try { page = await api(`/transactions?date_from=${key}&date_to=${key}&limit=200&sort=-amount`); } catch (e) { toast(e.message, true); return; }
+  if (state.calDay !== key) return; // user clicked another day meanwhile
+  const inc = page.items.filter((t) => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
+  const exp = page.items.filter((t) => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
+  const avg = Number(state.monthStats?.daily_avg_expense || 0);
+  const cmp = exp && avg ? (exp > avg ? `на ${money(exp - avg)} больше, чем в среднем за день` : `на ${money(avg - exp)} меньше, чем в среднем за день`) : "";
+  $("dayView").innerHTML = `<button class="back-link" id="dayBack">← Весь месяц</button>
+    <h3>${d.getDate()} ${MONTHS_GEN[d.getMonth()]}, ${["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"][d.getDay()]}</h3>
+    <div class="facts">
+      <div class="fact"><span>Потрачено</span><b class="num" style="color:var(--expense)">${money(exp)}</b></div>
+      <div class="fact"><span>Пришло</span><b class="num" style="color:var(--income)">${money(inc)}</b></div>
+      <div class="fact"><span>Операций</span><b class="num">${page.total}</b></div>
+    </div>
+    ${cmp ? `<p style="color:var(--muted);font-size:14px;margin:-6px 0 12px">Расходы ${cmp}.</p>` : ""}
+    <div class="day-ops">${page.items.length ? `<div class="rows">${page.items.map((t) => {
+      const name = t.category ? t.category.name : (t.type === "income" ? "Доход" : "Расход");
+      return `<div class="row"><div class="dot" style="background:${catColor(t.category?.id)}" aria-hidden="true">${esc(name[0].toUpperCase())}</div>
+        <div class="row-main"><div class="row-title">${esc(name)}</div>${t.description ? `<div class="row-note">${esc(t.description)}</div>` : ""}</div>
+        <div class="amt num ${t.type}">${t.type === "income" ? "+" : "−"}${money(t.amount)}</div>
+        <div class="row-actions"><button class="icon-btn" data-cal-edit="${t.id}" aria-label="Изменить">✎</button></div></div>`;
+    }).join("")}</div>` : `<p style="color:var(--muted)">В этот день операций не было.</p>`}
+    <button class="btn btn-ghost" id="dayAdd" style="margin-top:12px">+ Добавить операцию на этот день</button></div>`;
+  $("dayBack").onclick = showMonthView;
+  $("dayAdd").onclick = () => { $("calDialog").close(); openTx(); $("txDate").value = key; $("txDate").dispatchEvent(new Event("change")); };
+  state.dayItems = page.items;
+}
+$("calGrid").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-day]"); if (!b) return;
+  if (state.calDay === b.dataset.day) showMonthView(); else showDay(b.dataset.day);
+});
+$("dayView").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cal-edit]"); if (!b) return;
+  const tx = state.dayItems.find((t) => t.id === Number(b.dataset.calEdit));
+  $("calDialog").close(); openTx(tx);
+});
+$("openCal").onclick = () => { state.calDay = null; $("calDialog").showModal(); loadCalendar().catch((e) => toast(e.message, true)); };
+$("calClose").onclick = () => $("calDialog").close();
+$("calDialog").addEventListener("click", (e) => { if (e.target === $("calDialog")) $("calDialog").close(); });
+$("calPrev").onclick = () => { state.calDay = null; if (--state.month < 1) { state.month = 12; state.year--; } refresh(); };
+$("calNext").onclick = () => { state.calDay = null; if (++state.month > 12) { state.month = 1; state.year++; } refresh(); };
+
+$("list").addEventListener("click", (e) => {
+  const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-del]");
+  if (ed) openTx(state.items.find((t) => t.id === Number(ed.dataset.edit)));
+  if (del) deleteTx(Number(del.dataset.del));
+});
+
+document.querySelector(".type-switch").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setTxType(b.dataset.type); });
+$("txCats").addEventListener("click", async (e) => {
+  const chip = e.target.closest("[data-cat]");
+  if (chip) { const id = Number(chip.dataset.cat); state.txCat = state.txCat === id ? null : id; renderTxCats(); return; }
+  if (e.target.closest("#chipNew")) {
+    const name = prompt(state.txType === "income" ? "Название категории дохода" : "Название категории расхода");
+    if (!name || !name.trim()) return;
+    try {
+      const c = await api("/categories", { method: "POST", body: JSON.stringify({ name: name.trim(), type: state.txType }) });
+      await loadCategories(); state.txCat = c.id; renderTxCats();
+    } catch (err) { $("txError").textContent = err.message; }
+  }
+});
+$("txForm").addEventListener("submit", saveTx);
+$("txCancel").onclick = () => $("txDialog").close();
+$("txDelete").onclick = () => deleteTx(state.editing.id);
+
+document.querySelectorAll(".cat-add").forEach((form) => form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = form.querySelector("input"), name = input.value.trim();
+  if (!name) { input.focus(); return; }
+  try { await api("/categories", { method: "POST", body: JSON.stringify({ name, type: form.dataset.type }) }); }
+  catch (err) { toast(err.message, true); return; }
+  input.value = ""; toast("Категория добавлена"); await loadCategories(); renderList(); renderBudgets();
+}));
+$("panel-cats").addEventListener("click", async (e) => {
+  const ren = e.target.closest("[data-rename]"), del = e.target.closest("[data-delcat]");
+  if (ren) {
+    const c = state.categories.find((x) => x.id === Number(ren.dataset.rename));
+    const name = prompt("Новое название", c.name);
+    if (!name || !name.trim() || name.trim() === c.name) return;
+    try { await api(`/categories/${c.id}`, { method: "PATCH", body: JSON.stringify({ name: name.trim() }) }); }
+    catch (err) { toast(err.message, true); return; }
+    toast("Категория переименована"); await loadCategories(); refresh();
+  }
+  if (del) {
+    const c = state.categories.find((x) => x.id === Number(del.dataset.delcat));
+    const ok = await confirmBox(`Удалить категорию «${c.name}»?`, "Операции из неё останутся, но будут без категории.");
+    if (!ok) return;
+    try { await api(`/categories/${c.id}`, { method: "DELETE" }); } catch (err) { toast(err.message, true); return; }
+    toast("Категория удалена"); await loadCategories(); refresh();
+  }
+});
+
+/* ---------- Auth ---------- */
+let authMode = "login";
+function renderAuth(message = "") {
+  $("authScreen").innerHTML = `
+    <div class="auth-card">
+      <div class="auth-brand"><div class="brand-mark" aria-hidden="true">Kč</div>Мои деньги</div>
+      <p class="auth-lead">Доходы, расходы, бюджеты и регулярные платежи — в одном месте.</p>
+      <form class="auth-box" id="authForm" novalidate>
+        <div class="seg" role="group" aria-label="Вход или регистрация">
+          <button type="button" data-auth="login" aria-pressed="${authMode === "login"}">Вход</button>
+          <button type="button" data-auth="register" aria-pressed="${authMode === "register"}">Регистрация</button>
+        </div>
+        <div class="form-row"><label for="authEmail">Email</label>
+          <input id="authEmail" type="email" autocomplete="email" inputmode="email" required value="${esc(store.get(EMAIL_KEY) || "")}"></div>
+        <div class="form-row"><label for="authPass">Пароль${authMode === "register" ? " (минимум 8 символов)" : ""}</label>
+          <input id="authPass" type="password" autocomplete="${authMode === "register" ? "new-password" : "current-password"}" required minlength="8"></div>
+        <div class="form-error" id="authError" role="alert">${esc(message)}</div>
+        <button class="btn btn-primary" id="authSubmit">${authMode === "register" ? "Создать аккаунт" : "Войти"}</button>
+        ${authMode === "register" ? `<p class="auth-note">Если вы уже вели учёт до появления аккаунтов, эти записи перейдут в первый созданный аккаунт.</p>` : ""}
+      </form>
+    </div>`;
+  $("authScreen").querySelector(".seg").onclick = (e) => {
+    const b = e.target.closest("[data-auth]"); if (!b) return;
+    authMode = b.dataset.auth; renderAuth();
+  };
+  $("authForm").onsubmit = submitAuth;
+  setTimeout(() => ($("authEmail").value ? $("authPass") : $("authEmail")).focus(), 30);
+}
+async function submitAuth(e) {
+  e.preventDefault();
+  const email = $("authEmail").value.trim(), password = $("authPass").value;
+  if (!email || !password) { $("authError").textContent = "Введите email и пароль"; return; }
+  $("authSubmit").disabled = true;
+  try {
+    const r = await api(`/auth/${authMode}`, { method: "POST", body: JSON.stringify({ email, password }) });
+    store.set(TOKEN_KEY, r.access_token); store.set(EMAIL_KEY, r.email);
+    startApp(authMode === "register" ? "Аккаунт создан" : "");
+  } catch (err) { $("authError").textContent = err.message; }
+  finally { const b = $("authSubmit"); if (b) b.disabled = false; }
+}
+function logout(message = "") {
+  store.del(TOKEN_KEY);
+  $("app").hidden = true; $("authScreen").hidden = false;
+  authMode = "login"; renderAuth(message);
+}
+$("accountBtn").onclick = (e) => {
+  e.stopPropagation();
+  const menu = $("accountMenu"); menu.hidden = !menu.hidden;
+  $("accountBtn").setAttribute("aria-expanded", String(!menu.hidden));
+};
+document.addEventListener("click", (e) => { if (!e.target.closest(".account")) $("accountMenu").hidden = true; });
+$("logoutBtn").onclick = () => logout();
+
+async function startApp(greeting = "") {
+  const email = store.get(EMAIL_KEY) || "";
+  $("accountBtn").textContent = (email[0] || "?").toUpperCase();
+  $("accountEmail").textContent = email;
+  $("authScreen").hidden = true; $("app").hidden = false;
+  if (greeting) toast(greeting);
+  try { await loadCategories(); } catch (e) { if (store.get(TOKEN_KEY)) toast("Сервер не отвечает. Проверьте, что он запущен.", true); return; }
+  try {
+    const { created } = await api("/recurring/apply", { method: "POST" });
+    if (created) toast(`Добавлено регулярных платежей: ${created}`);
+  } catch {}
+  refresh();
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+if (store.get(TOKEN_KEY)) startApp(); else { $("authScreen").hidden = false; renderAuth(); }
+</script>
+</body>
+</html>

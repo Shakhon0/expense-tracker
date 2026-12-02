@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Превью: компьютер и iPhone</title>
+<link rel="icon" href="/static/icons/icon-192.png">
+<style>
+  :root { --bg: #DCE0E8; --ink: #1B2130; --muted: #5F6779; font-family: "Onest", system-ui, -apple-system, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); min-height: 100vh; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 24px; }
+  header h1 { font-size: 17px; margin: 0; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; flex: 1; min-width: 240px; }
+  .controls { display: flex; gap: 6px; flex-wrap: wrap; }
+  .controls button { border: 0; background: #fff; padding: 8px 12px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 14px; }
+  .controls button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  main { display: flex; gap: 32px; align-items: flex-start; justify-content: center; padding: 8px 24px 40px; }
+  .label { font-size: 13px; color: var(--muted); text-align: center; margin-bottom: 10px; }
+
+  /* Desktop: a browser window, scaled to fit */
+  .desktop { flex: 1 1 auto; min-width: 0; max-width: 1100px; }
+  .browser { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 50px rgba(20, 26, 45, .18); }
+  .browser-bar { height: 34px; background: #F3F4F7; display: flex; align-items: center; gap: 7px; padding: 0 12px; }
+  .browser-bar i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .browser-bar span { margin-left: 12px; font-size: 12px; color: var(--muted); background: #fff; padding: 3px 12px; border-radius: 6px; }
+  .desk-viewport { position: relative; overflow: hidden; }
+  .desk-viewport iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
+
+  /* iPhone frame */
+  .phone { flex: 0 0 auto; }
+  .device { position: relative; background: #111; border-radius: 58px; padding: 13px; box-shadow: 0 30px 60px rgba(20, 26, 45, .28), inset 0 0 0 2px #3a3a3c; }
+  .screen { position: relative; border-radius: 46px; overflow: hidden; background: #EEF0F4; }
+  .screen iframe { display: block; border: 0; }
+  .status { height: 54px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 30px 8px 36px; font-size: 15px; font-weight: 600; color: #1B2130; background: #EEF0F4; }
+  .status.dark { color: #E9EDF5; background: #0E121B; }
+  .status.dark svg * { fill: #E9EDF5; stroke: #E9EDF5; }
+  .status svg { display: block; }
+  .device.se .status { height: 20px; padding: 0 8px 2px; font-size: 12px; align-items: center; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 122px; height: 35px; background: #000; border-radius: 20px; z-index: 2; pointer-events: none; }
+  .device.se { border-radius: 40px; padding: 60px 12px; }
+  .device.se .screen { border-radius: 4px; }
+  .device.se .island { display: none; }
+  .device.se::after { content: ""; position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); width: 40px; height: 40px; border-radius: 50%; border: 2px solid #3a3a3c; }
+
+  body.only-phone .desktop { display: none; }
+  @media (max-width: 900px) { .desktop { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Превью сайта</h1>
+  <p>Слева — как на компьютере, справа — как на iPhone. Это настоящий сайт: всё, что вы делаете в одном окне, сразу видно в другом после «Обновить».</p>
+  <div class="controls" role="group" aria-label="Модель телефона">
+    <button data-model="pro" aria-pressed="true">iPhone 15 Pro</button>
+    <button data-model="max" aria-pressed="false">iPhone 15 Pro Max</button>
+    <button data-model="se" aria-pressed="false">iPhone SE</button>
+  </div>
+  <div class="controls">
+    <button id="onlyPhone" aria-pressed="false">Только телефон</button>
+    <button id="reload">Обновить оба</button>
+  </div>
+</header>
+<main>
+  <section class="desktop" aria-label="Компьютер">
+    <div class="label">Компьютер · 1280 px</div>
+    <div class="browser">
+      <div class="browser-bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><span id="deskUrl"></span></div>
+      <div class="desk-viewport" id="deskViewport"><iframe id="desk" src="/" title="Компьютерная версия"></iframe></div>
+    </div>
+  </section>
+  <section class="phone" aria-label="iPhone">
+    <div class="label" id="phoneLabel"></div>
+    <div class="device" id="device">
+      <div class="island"></div>
+      <div class="screen">
+        <div class="status" aria-hidden="true"><span id="clock">9:41</span>
+          <svg width="66" height="12" viewBox="0 0 66 12"><rect x="0" y="7" width="3" height="5" rx="1" fill="#1B2130"/><rect x="5" y="5" width="3" height="7" rx="1" fill="#1B2130"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#1B2130"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#1B2130"/><path d="M29 3.5a8 8 0 0 1 11 0l-1.4 1.5a6 6 0 0 0-8.2 0zM31.5 6.2a4.5 4.5 0 0 1 6 0L34.5 9.5z" fill="#1B2130"/><rect x="44" y="1" width="19" height="10" rx="3" fill="none" stroke="#1B2130" opacity=".5"/><rect x="46" y="3" width="14" height="6" rx="1.5" fill="#1B2130"/><rect x="64" y="4" width="1.5" height="4" rx=".7" fill="#1B2130" opacity=".5"/></svg>
+        </div>
+        <iframe id="phoneFrame" src="/" title="Версия для iPhone"></iframe>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const MODELS = {
+  pro: { w: 393, h: 852, name: "iPhone 15 Pro · 393×852" },
+  max: { w: 430, h: 932, name: "iPhone 15 Pro Max · 430×932" },
+  se:  { w: 375, h: 667, name: "iPhone SE · 375×667" },
+};
+const DESK_W = 1280;
+const phone = document.getElementById("phoneFrame"), desk = document.getElementById("desk");
+document.getElementById("deskUrl").textContent = location.host + "/";
+
+function setModel(key) {
+  const m = MODELS[key];
+  // leave room for the frame on small laptop screens
+  const maxH = window.innerHeight - 150, scale = Math.min(1, maxH / (m.h + 26));
+  const statusH = key === "se" ? 20 : 54; // the system status bar sits above the app, like in a home-screen app
+  phone.style.width = m.w + "px"; phone.style.height = (m.h - statusH) + "px";
+  const dev = document.getElementById("device");
+  dev.className = "device" + (key === "se" ? " se" : "");
+  dev.style.transform = `scale(${scale})`; dev.style.transformOrigin = "top center";
+  dev.style.marginBottom = `${(m.h + 26) * (scale - 1)}px`;
+  document.getElementById("phoneLabel").textContent = m.name;
+  document.querySelectorAll("[data-model]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.model === key));
+}
+function fitDesktop() {
+  const vp = document.getElementById("deskViewport"), w = vp.clientWidth || 800;
+  const scale = w / DESK_W, h = Math.max(520, window.innerHeight - 170);
+  desk.style.width = DESK_W + "px"; desk.style.height = h / scale + "px";
+  desk.style.transform = `scale(${scale})`; vp.style.height = h + "px";
+}
+document.querySelectorAll("[data-model]").forEach((b) => b.onclick = () => setModel(b.dataset.model));
+document.getElementById("reload").onclick = () => { phone.contentWindow.location.reload(); desk.contentWindow.location.reload(); };
+document.getElementById("onlyPhone").onclick = (e) => {
+  const on = document.body.classList.toggle("only-phone"); e.currentTarget.setAttribute("aria-pressed", on);
+};
+addEventListener("resize", () => { fitDesktop(); setModel(document.querySelector('[data-model][aria-pressed="true"]').dataset.model); });
+setModel("pro"); fitDesktop();
+const tick = () => { const d = new Date(); document.getElementById("clock").textContent = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
+tick(); setInterval(tick, 30000);
+// Status bar follows the site's light/dark theme (the site saves it in localStorage)
+function syncTheme() {
+  let t = null; try { t = localStorage.getItem("md_theme"); } catch (e) {}
+  if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.querySelector(".status").classList.toggle("dark", t === "dark");
+}
+syncTheme(); addEventListener("storage", syncTheme);
+</script>
+</body>
+</html>

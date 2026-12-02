@@ -1,0 +1,10 @@
+.venv
+__pycache__
+*.pyc
+*.db
+.secret_key
+.pytest_cache
+.git
+tests
+.DS_Store
+reset_password.py

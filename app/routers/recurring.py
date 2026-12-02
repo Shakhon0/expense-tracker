@@ -1,0 +1,155 @@
+import calendar
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session, joinedload
+
+from ..auth import get_current_user
+from ..database import get_db
+from ..models import RecurringRule, RecurringRun, Transaction, User
+from .transactions import check_category
+from ..schemas import RecurringApplyResult, RecurringCreate, RecurringOut, RecurringUpdate
+
+router = APIRouter(prefix="/recurring", tags=["recurring"])
+
+
+def _date_in_month(year: int, month: int, day: int) -> date:
+    """Day 31 in a 30-day month becomes the 30th, in February the 28th/29th."""
+    return date(year, month, min(day, calendar.monthrange(year, month)[1]))
+
+
+def _months(start: date, end: date):
+    y, m = start.year, start.month
+    while (y, m) <= (end.year, end.month):
+        yield y, m
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+
+
+def _next_date(rule: RecurringRule, today: date) -> date | None:
+    if not rule.active:
+        return None
+    y, m = today.year, today.month
+    for _ in range(2):
+        d = _date_in_month(y, m, rule.day_of_month)
+        # today's payment is already created by apply_recurring, so "next" is strictly after today
+        if d > today and d >= rule.start_date:
+            return d
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return _date_in_month(y, m, rule.day_of_month)
+
+
+def apply_recurring(db: Session, today: date | None = None, user_id: int | None = None) -> int:
+    """Create every transaction that is due up to today and wasn't created yet.
+
+    Safe to call many times: each (rule, month) pair is recorded in recurring_runs,
+    so nothing is ever created twice.
+    """
+    today = today or date.today()
+    created = 0
+    stmt = select(RecurringRule).where(RecurringRule.active.is_(True))
+    if user_id is not None:
+        stmt = stmt.where(RecurringRule.user_id == user_id)
+    rules = db.scalars(stmt).all()
+    for rule in rules:
+        done = set(
+            db.scalars(select(RecurringRun.period).where(RecurringRun.rule_id == rule.id)).all()
+        )
+        for y, m in _months(rule.start_date, today):
+            period = f"{y}-{m:02d}"
+            due = _date_in_month(y, m, rule.day_of_month)
+            if period in done or due < rule.start_date or due > today:
+                continue
+            tx = Transaction(
+                amount=rule.amount,
+                type=rule.type,
+                date=due,
+                description=rule.description,
+                category_id=rule.category_id,
+                user_id=rule.user_id,
+            )
+            db.add(tx)
+            db.flush()
+            db.add(RecurringRun(rule_id=rule.id, period=period, transaction_id=tx.id))
+            created += 1
+    db.commit()
+    return created
+
+
+def _out(rule: RecurringRule) -> RecurringOut:
+    out = RecurringOut.model_validate(rule)
+    out.next_date = _next_date(rule, date.today())
+    return out
+
+
+def _get_or_404(db: Session, rule_id: int, user: User) -> RecurringRule:
+    rule = db.get(RecurringRule, rule_id, options=[joinedload(RecurringRule.category)])
+    if not rule or rule.user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Recurring payment not found")
+    return rule
+
+
+@router.get("", response_model=list[RecurringOut])
+def list_rules(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    rules = db.scalars(
+        select(RecurringRule)
+        .options(joinedload(RecurringRule.category))
+        .where(RecurringRule.user_id == user.id)
+        .order_by(RecurringRule.active.desc(), RecurringRule.day_of_month)
+    ).all()
+    return [_out(r) for r in rules]
+
+
+@router.post("", response_model=RecurringOut, status_code=status.HTTP_201_CREATED)
+def create_rule(
+    data: RecurringCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Создать регулярный платёж. Операции создаются начиная с start_date:
+    если день оплаты сегодня, операция появится сразу, иначе в ближайший день оплаты."""
+    check_category(db, data.category_id, data.type, user)
+    values = data.model_dump()
+    values["start_date"] = values["start_date"] or date.today()
+    rule = RecurringRule(**values, user_id=user.id)
+    db.add(rule)
+    db.commit()
+    apply_recurring(db)
+    return _out(_get_or_404(db, rule.id, user))
+
+
+@router.patch("/{rule_id}", response_model=RecurringOut)
+def update_rule(
+    rule_id: int,
+    data: RecurringUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Изменения действуют на будущие месяцы; уже созданные операции не трогаются."""
+    rule = _get_or_404(db, rule_id, user)
+    changes = data.model_dump(exclude_unset=True)
+    for field in ("amount", "day_of_month", "active"):
+        if field in changes and changes[field] is None:
+            raise HTTPException(422, f"{field} cannot be null")
+    if "category_id" in changes:
+        check_category(db, changes["category_id"], rule.type, user)
+    for key, value in changes.items():
+        setattr(rule, key, value)
+    db.commit()
+    apply_recurring(db)
+    db.expire(rule)
+    return _out(_get_or_404(db, rule_id, user))
+
+
+@router.delete("/{rule_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_rule(rule_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Удаляет только правило; уже созданные операции остаются в истории."""
+    rule = _get_or_404(db, rule_id, user)
+    for run in db.scalars(select(RecurringRun).where(RecurringRun.rule_id == rule_id)):
+        db.delete(run)
+    db.delete(rule)
+    db.commit()
+
+
+@router.post("/apply", response_model=RecurringApplyResult)
+def apply_now(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Создать все наступившие регулярные операции (сайт вызывает это при открытии)."""
+    return RecurringApplyResult(created=apply_recurring(db, user_id=user.id))
