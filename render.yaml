@@ -5,6 +5,7 @@ services:
     name: moi-dengi
     runtime: docker
     plan: free
+    region: frankfurt       # next to the Neon database (AWS eu-central-1)
     healthCheckPath: /health
     autoDeploy: true          # every git push to main redeploys the site
     envVars:
