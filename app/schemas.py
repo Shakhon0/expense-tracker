@@ -25,6 +25,7 @@ class CategoryOut(BaseModel):
 
 # ---------- Transactions ----------
 class TransactionCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     type: TransactionType
     date: Date
@@ -33,6 +34,7 @@ class TransactionCreate(BaseModel):
 
 
 class TransactionUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
     type: TransactionType | None = None
     date: Date | None = None
@@ -108,6 +110,7 @@ class BudgetStatus(BaseModel):
 
 # ---------- Recurring ----------
 class RecurringCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     type: TransactionType
     category_id: int | None = None
@@ -117,6 +120,7 @@ class RecurringCreate(BaseModel):
 
 
 class RecurringUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
     category_id: int | None = None
     description: str | None = Field(default=None, max_length=255)
@@ -146,3 +150,12 @@ class DayStat(BaseModel):
     income: Decimal
     expense: Decimal
     count: int
+
+
+class QuickSuggestion(BaseModel):
+    """A frequent operation the user can repeat in one tap."""
+    type: TransactionType
+    category: CategoryOut | None
+    description: str | None
+    amount: Decimal        # amount used the last time
+    count: int             # how often it happened in the period

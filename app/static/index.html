@@ -266,6 +266,18 @@
   .filter-pop .seg { display: grid; grid-template-columns: repeat(3, 1fr); }
   .filter-pop .seg button { padding: 7px 4px; font-size: 14px; }
 
+  /* Quick entry */
+  .quick { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-bottom: 16px; padding-bottom: 2px; align-items: center; }
+  .quick::-webkit-scrollbar { display: none; }
+  .quick-label { flex: none; font-size: 14px; color: var(--muted); margin-right: 2px; }
+  .qchip { flex: none; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 7px 14px 7px 8px; cursor: pointer; font-size: 15px; white-space: nowrap; }
+  .qchip:hover { border-color: var(--primary); }
+  .qchip i { width: 22px; height: 22px; border-radius: 7px; display: inline-grid; place-items: center; color: #fff; font-style: normal; font-size: 12px; font-weight: 700; }
+  .qchip b { font-weight: 700; }
+  .qchip b.income { color: var(--income); }
+  .quick-dlg { margin: -6px 0 14px; }
+  .quick-dlg .qchip { font-size: 14px; padding: 5px 12px 5px 6px; }
+
   /* Help "?" */
   .panel-head { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 14px; }
   .help-btn { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-weight: 700; font-size: 15px; cursor: pointer; line-height: 1; }
@@ -429,6 +441,7 @@
   <!-- Operations -->
   <section class="panel" id="panel-ops" role="tabpanel">
     <div class="alerts" id="alerts"></div>
+    <div class="quick" id="quickRow" hidden aria-label="Быстрый ввод: частые операции"></div>
     <div class="filters">
       <div class="seg" role="group" aria-label="Период" id="periodSeg">
         <button data-period="month" aria-pressed="true">Этот месяц</button>
@@ -468,6 +481,7 @@
     <div class="help" id="help-ops" hidden>
       <p>Здесь все ваши доходы и расходы, сгруппированные по дням.</p>
       <p><b>Добавить:</b> нажмите «+ Добавить операцию», выберите «Расход» или «Доход», введите сумму и категорию — операция сразу появится в списке и в сумме сверху. Галочка «Повторять каждый месяц» сделает её регулярной.</p>
+      <p><b>Быстрый ввод:</b> строка «Часто» показывает траты, которые вы делаете чаще всего. Нажмите на неё — окно откроется уже заполненным (сумма из прошлого раза), останется нажать «Сохранить». В комментарии работает автоподсказка из ваших прошлых записей.</p>
       <p><b>Изменить или удалить:</b> значки ✎ и ✕ справа от операции.</p>
       <p><b>Фильтры:</b> кнопка с полосками — показать только расходы, только доходы или одну категорию. Цифра на ней — сколько фильтров включено.</p>
     </div>
@@ -541,6 +555,7 @@
       <button type="button" data-type="expense" aria-pressed="true">Расход</button>
       <button type="button" data-type="income" aria-pressed="false">Доход</button>
     </div>
+    <div class="quick quick-dlg" id="quickDlg" hidden aria-label="Частые операции"></div>
     <div class="amount-input">
       <input id="txAmount" inputmode="decimal" placeholder="0" aria-label="Сумма" autocomplete="off">
       <span>Kč</span>
@@ -559,7 +574,8 @@
     </div>
     <div class="form-row">
       <label for="txNote">Комментарий (необязательно)</label>
-      <input id="txNote" maxlength="255" placeholder="Например, продукты в Lidl">
+      <input id="txNote" maxlength="255" placeholder="Например, продукты в Lidl" list="noteList" autocomplete="off">
+      <datalist id="noteList"></datalist>
     </div>
     <label class="repeat-box" id="rowRepeat">
       <input type="checkbox" id="txRepeat">
@@ -878,6 +894,55 @@ $("rules").addEventListener("click", async (e) => {
   }
 });
 
+/* ---------- Quick entry ---------- */
+state.quick = []; state.notesLoaded = false;
+function quickChip(q, i) {
+  const name = q.description || q.category?.name || (q.type === "income" ? "Доход" : "Расход");
+  const letter = (q.category?.name || name)[0].toUpperCase();
+  const title = `${name}${q.description && q.category ? " · " + q.category.name : ""}: ${money(q.amount)}`;
+  return `<button type="button" class="qchip" data-quick="${i}" title="${esc(title)}" aria-label="Добавить: ${esc(title)}">
+    <i style="background:${catColor(q.category?.id)}" aria-hidden="true">${esc(letter)}</i>${esc(name)}
+    <b class="num ${q.type}">${q.type === "income" ? "+" : ""}${money(q.amount)}</b></button>`;
+}
+async function loadQuick() {
+  try { state.quick = await api("/transactions/suggestions?limit=8"); } catch { state.quick = []; }
+  const row = $("quickRow");
+  row.hidden = !state.quick.length;
+  row.innerHTML = state.quick.length ? `<span class="quick-label">Часто:</span>` + state.quick.map(quickChip).join("") : "";
+}
+function renderQuickDlg() {
+  const box = $("quickDlg");
+  const show = state.mode === "tx" && !state.editing;
+  const items = state.quick.map((q, i) => [q, i]).filter(([q]) => q.type === state.txType);
+  box.hidden = !show || !items.length;
+  box.innerHTML = show ? items.map(([q, i]) => quickChip(q, i)).join("") : "";
+}
+function applyQuick(q) {
+  setTxType(q.type);
+  state.txCat = q.category ? q.category.id : null;
+  renderTxCats();
+  $("txAmount").value = String(Number(q.amount)).replace(".", ",");
+  $("txNote").value = q.description || "";
+  $("txError").textContent = "";
+  setTimeout(() => { $("txAmount").focus(); $("txAmount").select(); }, 30); // easy to type a different sum
+}
+async function loadNotes() {
+  if (state.notesLoaded) return;
+  try {
+    const list = await api("/transactions/descriptions?limit=50");
+    $("noteList").innerHTML = list.map((d) => `<option value="${esc(d)}"></option>`).join("");
+    state.notesLoaded = true;
+  } catch {}
+}
+$("quickRow").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-quick]"); if (!b) return;
+  openTx(); applyQuick(state.quick[Number(b.dataset.quick)]);
+});
+$("quickDlg").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-quick]"); if (!b) return;
+  applyQuick(state.quick[Number(b.dataset.quick)]);
+});
+
 /* ---------- Categories ---------- */
 async function loadCategories() {
   state.categories = await api("/categories");
@@ -983,6 +1048,7 @@ function setTxType(type) {
   const c = state.categories.find((c) => c.id === state.txCat);
   if (!c || c.type !== type) state.txCat = null;
   renderTxCats();
+  renderQuickDlg();
 }
 function setMode(mode, editing) {
   state.mode = mode;
@@ -1019,6 +1085,7 @@ function openTx(tx = null) {
   $("txDelete").hidden = !tx;
   state.txCat = tx?.category?.id ?? null;
   setTxType(tx ? tx.type : "expense");
+  loadNotes();
   $("txDialog").showModal();
   setTimeout(() => $("txAmount").focus(), 30);
 }
@@ -1080,7 +1147,8 @@ async function deleteTx(id) {
 
 /* ---------- Wiring ---------- */
 function refresh() {
-  return Promise.all([loadHero(), loadTrend(), loadList(), loadBudgets(), loadRules(), $("calDialog").open ? loadCalendar() : null])
+  state.notesLoaded = false;
+  return Promise.all([loadHero(), loadTrend(), loadList(), loadBudgets(), loadRules(), loadQuick(), $("calDialog").open ? loadCalendar() : null])
     .catch((e) => toast(e.message, true));
 }
 function showTab(name) {

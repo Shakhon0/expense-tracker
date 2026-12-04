@@ -1,4 +1,5 @@
-from datetime import date
+from collections import defaultdict
+from datetime import date, timedelta
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -7,8 +8,8 @@ from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_user
 from ..database import get_db
-from ..models import Category, Transaction, TransactionType, User
-from ..schemas import TransactionCreate, TransactionOut, TransactionPage, TransactionUpdate
+from ..models import Category, RecurringRun, Transaction, TransactionType, User
+from ..schemas import QuickSuggestion, TransactionCreate, TransactionOut, TransactionPage, TransactionUpdate
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
@@ -93,6 +94,72 @@ def list_transactions(
     )
     items = db.scalars(stmt).all()
     return TransactionPage(items=items, total=total, limit=limit, offset=offset)
+
+
+@router.get("/suggestions", response_model=list[QuickSuggestion])
+def quick_suggestions(
+    limit: int = Query(6, ge=1, le=20),
+    days: int = Query(90, ge=7, le=365, description="За сколько последних дней смотреть"),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Частые операции для быстрого ввода: одинаковые тип + категория + комментарий,
+    с суммой из последнего раза. Операции, созданные регулярными платежами, не учитываются —
+    они и так добавляются сами."""
+    since = date.today() - timedelta(days=days)
+    auto_ids = select(RecurringRun.transaction_id).where(RecurringRun.transaction_id.is_not(None))
+    rows = db.scalars(
+        select(Transaction)
+        .options(joinedload(Transaction.category))
+        .where(
+            Transaction.user_id == user.id,
+            Transaction.date >= since,
+            Transaction.id.not_in(auto_ids),
+        )
+        .order_by(Transaction.date.desc(), Transaction.id.desc())
+        .limit(2000)
+    ).all()
+
+    groups: dict[tuple, dict] = defaultdict(lambda: {"count": 0})
+    for i, tx in enumerate(rows):  # newest first, so the first hit holds the latest amount
+        key = (tx.type, tx.category_id, (tx.description or "").strip().lower())
+        g = groups[key]
+        if g["count"] == 0:
+            g.update(tx=tx, recency=i)
+        g["count"] += 1
+
+    ranked = sorted(groups.values(), key=lambda g: (-g["count"], g["recency"]))[:limit]
+    return [
+        QuickSuggestion(
+            type=g["tx"].type,
+            category=g["tx"].category,
+            description=(g["tx"].description or "").strip() or None,
+            amount=g["tx"].amount,
+            count=g["count"],
+        )
+        for g in ranked
+    ]
+
+
+@router.get("/descriptions", response_model=list[str])
+def frequent_descriptions(
+    q: str | None = Query(None, max_length=100),
+    limit: int = Query(30, ge=1, le=100),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Комментарии, которые вы уже писали (самые частые первыми) — для автоподсказки."""
+    filters = [Transaction.user_id == user.id, Transaction.description.is_not(None), Transaction.description != ""]
+    if q:
+        filters.append(Transaction.description.ilike(f"%{q}%"))
+    rows = db.execute(
+        select(Transaction.description, func.count(Transaction.id).label("n"))
+        .where(*filters)
+        .group_by(Transaction.description)
+        .order_by(func.count(Transaction.id).desc(), Transaction.description)
+        .limit(limit)
+    ).all()
+    return [r[0] for r in rows]
 
 
 @router.get("/{tx_id}", response_model=TransactionOut)

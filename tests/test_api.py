@@ -203,3 +203,29 @@ def test_daily_stats(client):
         {"date": "2026-11-03", "income": "1000.00", "expense": "150.50", "count": 3},
         {"date": "2026-11-20", "income": "0.00", "expense": "20.00", "count": 1},
     ]
+
+
+def test_quick_suggestions_and_descriptions(client):
+    from datetime import timedelta
+    today = date.today()
+    d = lambda n: (today - timedelta(days=n)).isoformat()
+    cafe = make_cat(client, "Кафе", "expense")
+    food = make_cat(client, "Еда", "expense")
+    for n, amt in [(5, 89), (3, 95), (1, 99)]:  # coffee 3 times, latest 99
+        make_tx(client, amt, "expense", d(n), cafe, "Кофе")
+    make_tx(client, 300, "expense", d(2), food, "Lidl")
+    make_tx(client, 320, "expense", d(4), food, "lidl ")  # same, different case/spaces
+    make_tx(client, 50, "expense", d(200), food, "Old")  # too old
+    # created by a recurring rule -> not suggested
+    rent = make_cat(client, "Жильё", "expense")
+    client.post("/recurring", json={"amount": 12500, "type": "expense", "category_id": rent,
+                                    "description": "Аренда", "day_of_month": today.day,
+                                    "start_date": today.isoformat()})
+
+    s = client.get("/transactions/suggestions").json()
+    assert [(x["description"], x["count"], x["amount"]) for x in s] == [("Кофе", 3, "99.00"), ("Lidl", 2, "300.00")]
+    assert s[0]["category"]["name"] == "Кафе"
+
+    descs = client.get("/transactions/descriptions").json()
+    assert descs[0] == "Кофе" and "Аренда" in descs
+    assert client.get("/transactions/descriptions?q=lid").json() == ["Lidl", "lidl"]  # spaces stripped on save
