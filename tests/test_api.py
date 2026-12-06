@@ -1,3 +1,4 @@
+import os
 from datetime import date
 
 import pytest
@@ -6,12 +7,17 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base, get_db
+from app.database import Base, get_db, normalize_url
 from app.main import app
 
-engine = create_engine(
-    "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-)
+# By default the tests use an in-memory SQLite database. Set TEST_POSTGRES_URL to run the
+# same tests on PostgreSQL, like the live server (CI does both).
+if os.getenv("TEST_POSTGRES_URL"):
+    engine = create_engine(normalize_url(os.environ["TEST_POSTGRES_URL"]))
+else:
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
 TestingSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

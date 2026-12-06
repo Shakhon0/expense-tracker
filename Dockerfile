@@ -12,6 +12,8 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt "psycopg[binary]>=3.2"   # + PostgreSQL driver for the server
 
 COPY app ./app
+COPY migrations ./migrations
+COPY alembic.ini .
 
 # Don't run as root inside the container.
 RUN useradd --create-home appuser && chown -R appuser /app

@@ -1,0 +1,37 @@
+# GitLab CI: runs the tests on every push and merge request.
+# Results: GitLab → project → Build → Pipelines.
+# Two jobs run in parallel: a fast one on SQLite (like the local app) and one on PostgreSQL (like the server).
+
+default:
+  image: python:3.12-slim
+  cache:
+    key:
+      files: [requirements.txt]
+    paths: [.cache/pip]
+  before_script:
+    - pip install -r requirements.txt "psycopg[binary]>=3.2"
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+stages: [test]
+
+tests-sqlite:
+  stage: test
+  script:
+    - python -m pytest -q
+
+tests-postgres:
+  stage: test
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+  variables:
+    POSTGRES_DB: ci
+    POSTGRES_USER: ci
+    POSTGRES_PASSWORD: ci
+    POSTGRES_HOST_AUTH_METHOD: trust
+    TEST_POSTGRES_URL: "postgresql://ci:ci@postgres:5432/ci"
+  script:
+    - python -m pytest -q

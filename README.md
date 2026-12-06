@@ -1,8 +1,12 @@
 # Expense Tracker API
 
+[![tests](https://gitlab.com/fjn_group-group/expense-tracker/badges/main/pipeline.svg)](https://gitlab.com/fjn_group-group/expense-tracker/-/pipelines)
+
 Учёт доходов и расходов: REST API + веб-приложение (PWA) с аккаунтами, бюджетами, регулярными платежами и аналитикой.
 
-**Стек:** Python, FastAPI, SQLAlchemy 2.0, Pydantic v2, JWT-аутентификация, SQLite локально / PostgreSQL на сервере, Docker, Render, pytest.
+**Стек:** Python, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, JWT-аутентификация, SQLite локально / PostgreSQL на сервере, Docker, Render, pytest, GitLab CI / GitHub Actions.
+
+Живая версия: https://moi-dengi.onrender.com
 
 Подробная пошаговая инструкция (запуск, превью iPhone, деплой): **[ИНСТРУКЦИЯ.md](ИНСТРУКЦИЯ.md)**.
 
@@ -20,7 +24,17 @@ uvicorn app.main:app --reload
 Тесты:
 
 ```bash
-pytest -q
+pytest -q                                                    # на SQLite в памяти
+TEST_POSTGRES_URL=postgresql://user:pass@localhost/db pytest -q   # те же тесты на PostgreSQL
+```
+
+CI (`.gitlab-ci.yml`, `.github/workflows/tests.yml`) на каждый push запускает тесты дважды: на SQLite и на PostgreSQL.
+
+Миграции базы — Alembic. При старте приложение само применяет новые миграции (`app/db_setup.py`). Новая миграция после изменения моделей:
+
+```bash
+alembic revision --autogenerate -m "что изменилось"
+alembic upgrade head
 ```
 
 ## Структура
@@ -29,13 +43,22 @@ pytest -q
 app/
   main.py            # создание приложения, подключение роутеров
   database.py        # engine, сессия, get_db
-  models.py          # таблицы Category и Transaction
+  db_setup.py        # применение миграций Alembic при старте
+  models.py          # таблицы SQLAlchemy
   schemas.py         # Pydantic-схемы запросов и ответов
+  auth.py            # хеширование паролей, JWT, текущий пользователь
+  emailer.py         # отправка писем по SMTP
   routers/
+    auth.py          # регистрация, вход, восстановление и смена пароля
     categories.py    # CRUD категорий
-    transactions.py  # CRUD транзакций + фильтры
+    transactions.py  # CRUD транзакций + фильтры + быстрый ввод
     stats.py         # баланс, статистика за месяц, тренд
-tests/test_api.py
+    budgets.py       # лимиты по категориям
+    recurring.py     # регулярные платежи
+    data_io.py       # экспорт CSV/Excel, импорт CSV
+  static/            # веб-приложение (PWA)
+migrations/          # миграции Alembic
+tests/
 ```
 
 ## Эндпоинты
@@ -67,6 +90,11 @@ tests/test_api.py
 | POST | `/auth/register` | регистрация `{email, password}` → токен |
 | POST | `/auth/login` | вход → токен |
 | GET | `/auth/me` | кто я |
+| POST | `/auth/forgot-password` | письмо со ссылкой для сброса пароля (действует 1 час) |
+| POST | `/auth/reset-password` | новый пароль по ссылке `{token, password}` → токен |
+| POST | `/auth/change-password` | сменить пароль `{current_password, new_password}` |
+
+После смены пароля старые токены перестают работать (выход на других устройствах).
 
 Все остальные эндпоинты требуют заголовок `Authorization: Bearer <token>`, и каждый пользователь видит только свои данные.
 
@@ -78,6 +106,15 @@ tests/test_api.py
 | GET / POST | `/recurring` | список / создать регулярный платёж |
 | PATCH / DELETE | `/recurring/{id}` | изменить, поставить на паузу / удалить |
 | POST | `/recurring/apply` | создать наступившие платежи (вызывается автоматически) |
+
+### Экспорт и импорт
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/export/transactions.csv` | CSV (те же фильтры: `date_from`, `date_to`, `type`, `category_id`) |
+| GET | `/export/transactions.xlsx` | Excel: лист операций и лист итогов по категориям (формулы) |
+| POST | `/import/transactions?dry_run=` | загрузка CSV (тело запроса = файл); `dry_run=true` — только проверить |
+
+Импорт понимает `,` / `;`, заголовки на русском и английском, даты `2026-12-01` и `01.12.2026`, суммы вида `1 250,50 Kč`; одинаковые операции не дублируются.
 
 ### Статистика
 | Метод | Путь | Описание |
@@ -110,7 +147,5 @@ curl "localhost:8000/stats/balance"
 ## Идеи для развития
 
 1. Мультивалютность (CZK/EUR/KZT) с курсами ЧНБ.
-2. Экспорт/импорт CSV, импорт банковской выписки.
-3. Alembic вместо самописной миграции.
-4. GitHub Actions: тесты на каждый push.
-5. Восстановление пароля по email.
+2. Несколько счетов (карта, наличные) и переводы между ними.
+3. Цели накоплений.

@@ -6,9 +6,9 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import migrations
-from .database import Base, SessionLocal, engine
-from .routers import auth, budgets, categories, recurring, stats, transactions
+from .database import SessionLocal, engine
+from .db_setup import upgrade_database
+from .routers import auth, budgets, categories, data_io, recurring, stats, transactions
 
 log = logging.getLogger("uvicorn.error")
 STATIC_DIR = Path(__file__).parent / "static"
@@ -16,9 +16,7 @@ STATIC_DIR = Path(__file__).parent / "static"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)  # creates only missing tables, existing data is kept
-    for change in migrations.upgrade(engine):
-        log.info("DB upgrade: %s", change)
+    upgrade_database(engine)  # Alembic: create or update tables, existing data is kept
     with SessionLocal() as db:
         recurring.apply_recurring(db)  # catch up on payments that came due while the server was off
     yield
@@ -41,6 +39,7 @@ app.include_router(transactions.router)
 app.include_router(stats.router)
 app.include_router(budgets.router)
 app.include_router(recurring.router)
+app.include_router(data_io.router)
 
 
 @app.get("/health", tags=["system"])

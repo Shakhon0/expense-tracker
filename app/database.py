@@ -4,8 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 
-def _database_url() -> str:
-    url = os.getenv("DATABASE_URL", "sqlite:///./expenses.db")
+def normalize_url(url: str) -> str:
     # Hosting providers (Render, Neon, Heroku) give "postgres://..." - SQLAlchemy needs the driver name.
     if url.startswith("postgres://"):
         url = "postgresql+psycopg://" + url[len("postgres://"):]
@@ -14,7 +13,7 @@ def _database_url() -> str:
     return url
 
 
-DATABASE_URL = _database_url()
+DATABASE_URL = normalize_url(os.getenv("DATABASE_URL", "sqlite:///./expenses.db"))
 IS_SQLITE = DATABASE_URL.startswith("sqlite")
 
 connect_args = {"check_same_thread": False} if IS_SQLITE else {}

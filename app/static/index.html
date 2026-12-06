@@ -93,6 +93,18 @@
   .account-menu p { margin: 6px 10px 10px; color: var(--muted); font-size: 14px; word-break: break-all; }
   .account-menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 500; }
   .account-menu button:hover { background: var(--bg); }
+  .data-block { padding: 16px 0; border-top: 1px solid var(--line); }
+  .data-block:first-of-type { border-top: 0; padding-top: 4px; }
+  .data-block h3 { margin: 0 0 12px; font-size: 16px; }
+  .data-period { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+  .data-actions { display: flex; gap: 10px; margin: 12px 0 8px; flex-wrap: wrap; }
+  .data-hint { color: var(--muted); font-size: 14px; margin: 0 0 12px; line-height: 1.45; }
+  .file-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; }
+  .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .file-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .import-result { margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--bg); font-size: 14px; line-height: 1.5; }
+  .import-result ul { margin: 6px 0 0; padding-left: 18px; color: var(--expense); }
+  .import-result .btn { margin-top: 10px; }
 
   /* Auth screen */
   .auth { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
@@ -105,6 +117,10 @@
   .auth-box .seg button { padding: 9px; }
   .auth-box .btn { width: 100%; padding: 14px; font-size: 16px; margin-top: 6px; }
   .auth-note { font-size: 14px; color: var(--muted); margin: 14px 0 0; }
+  .auth-links { display: flex; justify-content: space-between; margin-top: 12px; }
+  .auth-box h2 { margin: 0 0 6px; font-size: 20px; }
+  .auth-box .lead { color: var(--muted); margin: 0 0 18px; font-size: 15px; }
+  .auth-done { background: var(--income-soft); color: var(--ink); border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: 14px; font-size: 15px; }
 
   /* Top bar */
   .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
@@ -412,6 +428,8 @@
         <button id="accountBtn" aria-haspopup="true" aria-expanded="false" aria-label="Аккаунт"></button>
         <div class="account-menu" id="accountMenu" hidden>
           <p id="accountEmail"></p>
+          <button id="dataBtn">Скачать или загрузить данные</button>
+          <button id="changePwBtn">Сменить пароль</button>
           <button id="logoutBtn">Выйти</button>
         </div>
       </div>
@@ -638,6 +656,54 @@
   </div>
 </dialog>
 
+<!-- Change password dialog -->
+<dialog id="pwDialog" aria-labelledby="pwTitle">
+  <form class="dlg" id="pwForm" novalidate>
+    <h2 id="pwTitle">Сменить пароль</h2>
+    <div class="form-row"><label for="pwCurrent">Текущий пароль</label>
+      <input id="pwCurrent" type="password" autocomplete="current-password"></div>
+    <div class="form-row"><label for="pwNew">Новый пароль (минимум 8 символов)</label>
+      <input id="pwNew" type="password" autocomplete="new-password" minlength="8"></div>
+    <div class="form-row"><label for="pwNew2">Повторите новый пароль</label>
+      <input id="pwNew2" type="password" autocomplete="new-password" minlength="8"></div>
+    <p style="color:var(--muted);font-size:14px;margin:0">После смены пароля выход произойдёт на всех других устройствах.</p>
+    <div class="form-error" id="pwError" role="alert"></div>
+    <div class="dlg-actions"><div class="right">
+      <button type="button" class="btn btn-ghost" id="pwCancel">Отмена</button>
+      <button class="btn btn-primary" id="pwSave">Сменить пароль</button>
+    </div></div>
+  </form>
+</dialog>
+
+<!-- Export / import dialog -->
+<dialog id="dataDialog" aria-labelledby="dataTitle">
+  <div class="dlg">
+    <h2 id="dataTitle">Ваши данные</h2>
+    <section class="data-block">
+      <h3>Скачать операции</h3>
+      <div class="seg data-period" role="group" aria-label="За какой период">
+        <button type="button" data-xp="month" aria-pressed="true" id="xpMonth">Месяц</button>
+        <button type="button" data-xp="year" aria-pressed="false" id="xpYear">Год</button>
+        <button type="button" data-xp="all" aria-pressed="false">Всё время</button>
+      </div>
+      <div class="data-actions">
+        <button type="button" class="btn btn-primary" data-dl="xlsx">Скачать Excel</button>
+        <button type="button" class="btn btn-ghost" data-dl="csv">Скачать CSV</button>
+      </div>
+      <p class="data-hint">В Excel-файле два листа: все операции и итоги по категориям. CSV подойдёт для Google Таблиц и других программ.</p>
+    </section>
+    <section class="data-block">
+      <h3>Загрузить из CSV</h3>
+      <p class="data-hint">Нужны колонки «Дата» и «Сумма»; «Тип», «Категория» и «Описание» — по желанию. Отрицательная сумма считается расходом. Подойдёт файл, скачанный отсюда же, или выписка из банка, сохранённая как CSV.</p>
+      <label class="btn btn-ghost file-btn">Выбрать файл…<input type="file" id="importFile" accept=".csv,text/csv,text/plain"></label>
+      <div id="importPreview" aria-live="polite"></div>
+    </section>
+    <div class="dlg-actions"><div class="right">
+      <button type="button" class="btn btn-ghost" id="dataClose">Закрыть</button>
+    </div></div>
+  </div>
+</dialog>
+
 <!-- Confirm dialog -->
 <dialog id="confirmDialog">
   <div class="dlg">
@@ -685,7 +751,7 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
 async function api(path, opts = {}) {
-  const headers = { "Content-Type": "application/json" };
+  const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
   const token = store.get(TOKEN_KEY);
   if (token) headers.Authorization = "Bearer " + token;
   const res = await fetch(path, { ...opts, headers });
@@ -707,6 +773,14 @@ async function api(path, opts = {}) {
 }
 function translate(msg) {
   if (msg.includes("Email already registered")) return "Этот email уже зарегистрирован — попробуйте войти";
+  if (msg.includes("needs columns date and amount")) return "В первой строке файла нужны колонки «Дата» и «Сумма»";
+  if (msg.includes("The file is empty")) return "Файл пустой";
+  if (msg.includes("too large")) return "Файл слишком большой (максимум 2 МБ)";
+  if (msg.includes("Too many rows")) return "Слишком много строк (максимум 5000) — разделите файл";
+  if (msg.includes("unknown text encoding")) return "Не удалось прочитать файл — сохраните его как CSV в кодировке UTF-8";
+  if (msg.includes("Reset link is invalid")) return "Ссылка недействительна или устарела. Запросите новую.";
+  if (msg.includes("Current password is wrong")) return "Текущий пароль введён неверно";
+  if (msg.includes("not configured")) return "Восстановление пароля по почте на этом сервере пока не настроено";
   if (msg.includes("Wrong email or password")) return "Неверный email или пароль";
   if (msg.includes("already exists")) return "Такая категория уже есть";
   if (msg.includes("not found")) return "Запись не найдена — возможно, её уже удалили";
@@ -1361,43 +1435,107 @@ $("panel-cats").addEventListener("click", async (e) => {
 });
 
 /* ---------- Auth ---------- */
-let authMode = "login";
-function renderAuth(message = "") {
-  $("authScreen").innerHTML = `
-    <div class="auth-card">
+let authMode = "login", resetToken = null, authCfg = { password_reset_email: false };
+fetch("/auth/config").then((r) => r.json()).then((c) => { authCfg = c; if (!$("authScreen").hidden) renderAuth(); }).catch(() => {});
+
+function authShell(inner) {
+  return `<div class="auth-card">
       <div class="auth-brand"><div class="brand-mark" aria-hidden="true">Kč</div>Мои деньги</div>
       <p class="auth-lead">Доходы, расходы, бюджеты и регулярные платежи — в одном месте.</p>
+      ${inner}
+    </div>`;
+}
+function renderAuth(message = "") {
+  const emailValue = esc(store.get(EMAIL_KEY) || "");
+  if (authMode === "forgot") {
+    $("authScreen").innerHTML = authShell(`
+      <form class="auth-box" id="authForm" novalidate>
+        <h2>Восстановление пароля</h2>
+        <p class="lead">Введите email аккаунта — пришлём ссылку, по которой можно задать новый пароль.</p>
+        <div class="form-row"><label for="authEmail">Email</label>
+          <input id="authEmail" type="email" autocomplete="email" inputmode="email" value="${emailValue}"></div>
+        <div class="form-error" id="authError" role="alert">${esc(message)}</div>
+        <button class="btn btn-primary" id="authSubmit">Отправить ссылку</button>
+        <div class="auth-links"><button type="button" class="link-btn" data-goto-auth="login">← Назад ко входу</button></div>
+      </form>`);
+  } else if (authMode === "forgot-sent") {
+    $("authScreen").innerHTML = authShell(`
+      <div class="auth-box">
+        <h2>Проверьте почту</h2>
+        <div class="auth-done">Если этот адрес зарегистрирован, мы отправили на него письмо со ссылкой. Она действует 1 час.</div>
+        <p class="lead">Письма нет через пару минут? Загляните в папку «Спам» или запросите ссылку ещё раз.</p>
+        <div class="auth-links"><button type="button" class="link-btn" data-goto-auth="login">← Назад ко входу</button>
+          <button type="button" class="link-btn" data-goto-auth="forgot">Отправить ещё раз</button></div>
+      </div>`);
+  } else if (authMode === "reset") {
+    $("authScreen").innerHTML = authShell(`
+      <form class="auth-box" id="authForm" novalidate>
+        <h2>Новый пароль</h2>
+        <p class="lead">Придумайте новый пароль — после сохранения вы сразу войдёте.</p>
+        <div class="form-row"><label for="authPass">Новый пароль (минимум 8 символов)</label>
+          <input id="authPass" type="password" autocomplete="new-password" minlength="8"></div>
+        <div class="form-row"><label for="authPass2">Повторите пароль</label>
+          <input id="authPass2" type="password" autocomplete="new-password" minlength="8"></div>
+        <div class="form-error" id="authError" role="alert">${esc(message)}</div>
+        <button class="btn btn-primary" id="authSubmit">Сохранить пароль</button>
+        <div class="auth-links"><button type="button" class="link-btn" data-goto-auth="login">← Назад ко входу</button></div>
+      </form>`);
+  } else {
+    $("authScreen").innerHTML = authShell(`
       <form class="auth-box" id="authForm" novalidate>
         <div class="seg" role="group" aria-label="Вход или регистрация">
           <button type="button" data-auth="login" aria-pressed="${authMode === "login"}">Вход</button>
           <button type="button" data-auth="register" aria-pressed="${authMode === "register"}">Регистрация</button>
         </div>
         <div class="form-row"><label for="authEmail">Email</label>
-          <input id="authEmail" type="email" autocomplete="email" inputmode="email" required value="${esc(store.get(EMAIL_KEY) || "")}"></div>
+          <input id="authEmail" type="email" autocomplete="email" inputmode="email" required value="${emailValue}"></div>
         <div class="form-row"><label for="authPass">Пароль${authMode === "register" ? " (минимум 8 символов)" : ""}</label>
           <input id="authPass" type="password" autocomplete="${authMode === "register" ? "new-password" : "current-password"}" required minlength="8"></div>
         <div class="form-error" id="authError" role="alert">${esc(message)}</div>
         <button class="btn btn-primary" id="authSubmit">${authMode === "register" ? "Создать аккаунт" : "Войти"}</button>
+        ${authMode === "login" && authCfg.password_reset_email ? `<div class="auth-links"><button type="button" class="link-btn" data-goto-auth="forgot">Забыли пароль?</button></div>` : ""}
         ${authMode === "register" ? `<p class="auth-note">Если вы уже вели учёт до появления аккаунтов, эти записи перейдут в первый созданный аккаунт.</p>` : ""}
-      </form>
-    </div>`;
-  $("authScreen").querySelector(".seg").onclick = (e) => {
-    const b = e.target.closest("[data-auth]"); if (!b) return;
-    authMode = b.dataset.auth; renderAuth();
-  };
-  $("authForm").onsubmit = submitAuth;
-  setTimeout(() => ($("authEmail").value ? $("authPass") : $("authEmail")).focus(), 30);
+      </form>`);
+    $("authScreen").querySelector(".seg").onclick = (e) => {
+      const b = e.target.closest("[data-auth]"); if (!b) return;
+      authMode = b.dataset.auth; renderAuth();
+    };
+  }
+  $("authScreen").querySelectorAll("[data-goto-auth]").forEach((b) => b.onclick = () => { authMode = b.dataset.gotoAuth; renderAuth(); });
+  const form = $("authForm");
+  if (form) form.onsubmit = submitAuth;
+  setTimeout(() => {
+    const first = authMode === "reset" ? $("authPass") : ($("authEmail")?.value && $("authPass") ? $("authPass") : $("authEmail"));
+    first?.focus();
+  }, 30);
 }
 async function submitAuth(e) {
   e.preventDefault();
-  const email = $("authEmail").value.trim(), password = $("authPass").value;
-  if (!email || !password) { $("authError").textContent = "Введите email и пароль"; return; }
+  const err = (t) => ($("authError").textContent = t);
   $("authSubmit").disabled = true;
   try {
+    if (authMode === "forgot") {
+      const email = $("authEmail").value.trim();
+      if (!email) return err("Введите email");
+      await api("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
+      store.set(EMAIL_KEY, email);
+      authMode = "forgot-sent"; renderAuth(); return;
+    }
+    if (authMode === "reset") {
+      const p1 = $("authPass").value, p2 = $("authPass2").value;
+      if (p1.length < 8) return err("Пароль должен быть не короче 8 символов");
+      if (p1 !== p2) return err("Пароли не совпадают");
+      const r = await api("/auth/reset-password", { method: "POST", body: JSON.stringify({ token: resetToken, password: p1 }) });
+      resetToken = null;
+      store.set(TOKEN_KEY, r.access_token); store.set(EMAIL_KEY, r.email);
+      authMode = "login"; startApp("Пароль изменён — вы вошли"); return;
+    }
+    const email = $("authEmail").value.trim(), password = $("authPass").value;
+    if (!email || !password) return err("Введите email и пароль");
     const r = await api(`/auth/${authMode}`, { method: "POST", body: JSON.stringify({ email, password }) });
     store.set(TOKEN_KEY, r.access_token); store.set(EMAIL_KEY, r.email);
     startApp(authMode === "register" ? "Аккаунт создан" : "");
-  } catch (err) { $("authError").textContent = err.message; }
+  } catch (ex) { err(ex.message); }
   finally { const b = $("authSubmit"); if (b) b.disabled = false; }
 }
 function logout(message = "") {
@@ -1412,6 +1550,102 @@ $("accountBtn").onclick = (e) => {
 };
 document.addEventListener("click", (e) => { if (!e.target.closest(".account")) $("accountMenu").hidden = true; });
 $("logoutBtn").onclick = () => logout();
+/* ---------- Export / import ---------- */
+let exportPeriod = "month", importBody = null;
+function exportParams() {
+  if (exportPeriod === "month") { const [f, t] = monthRange(); return `?date_from=${f}&date_to=${t}`; }
+  if (exportPeriod === "year") return `?date_from=${state.year}-01-01&date_to=${state.year}-12-31`;
+  return "";
+}
+$("dataBtn").onclick = () => {
+  $("accountMenu").hidden = true;
+  $("xpMonth").textContent = MONTHS[state.month - 1];
+  $("xpYear").textContent = String(state.year);
+  $("importPreview").innerHTML = ""; $("importFile").value = ""; importBody = null;
+  $("dataDialog").showModal();
+};
+$("dataClose").onclick = () => $("dataDialog").close();
+$("dataDialog").querySelector(".data-period").onclick = (e) => {
+  const b = e.target.closest("[data-xp]"); if (!b) return;
+  exportPeriod = b.dataset.xp;
+  $("dataDialog").querySelectorAll("[data-xp]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+};
+$("dataDialog").querySelectorAll("[data-dl]").forEach((b) => b.onclick = async () => {
+  b.disabled = true;
+  try {
+    const res = await fetch(`/export/transactions.${b.dataset.dl}${exportParams()}`, { headers: { Authorization: "Bearer " + store.get(TOKEN_KEY) } });
+    if (res.status === 401) return logout("Сессия закончилась — войдите снова");
+    if (!res.ok) throw new Error();
+    const name = (res.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || `moi-dengi.${b.dataset.dl}`;
+    const url = URL.createObjectURL(await res.blob());
+    const a = Object.assign(document.createElement("a"), { href: url, download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast("Файл скачан");
+  } catch { toast("Не удалось скачать файл", true); }
+  finally { b.disabled = false; }
+});
+function plural(n, one, few, many) {
+  const m10 = n % 10, m100 = n % 100;
+  return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
+}
+async function sendImport(dryRun) {
+  return api(`/import/transactions${dryRun ? "?dry_run=true" : ""}`, { method: "POST", body: importBody, headers: { "Content-Type": "text/csv" } });
+}
+function importSummary(r) {
+  const parts = [`${r.dry_run ? "Будет добавлено" : "Добавлено"}: <b>${r.imported} ${plural(r.imported, "операция", "операции", "операций")}</b>`];
+  if (r.duplicates) parts.push(`Уже есть в учёте, ${r.dry_run ? "пропустим" : "пропущено"}: ${r.duplicates}`);
+  if (r.created_categories.length) parts.push(`Новые категории: ${r.created_categories.map(esc).join(", ")}`);
+  let html = parts.join("<br>");
+  if (r.error_count) {
+    html += `<br>${r.dry_run ? "Не загрузим строки с ошибками" : "Не загружено строк с ошибками"}: ${r.error_count}<ul>` +
+      r.errors.slice(0, 5).map((e) => `<li>строка ${e.row}: ${esc(e.error)}</li>`).join("") +
+      (r.error_count > 5 ? `<li>и ещё ${r.error_count - 5}</li>` : "") + "</ul>";
+  }
+  return html;
+}
+$("importFile").onchange = async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const box = $("importPreview");
+  if (file.size > 2 * 1024 * 1024) { box.innerHTML = `<div class="import-result">Файл больше 2 МБ — разделите его на части.</div>`; return; }
+  importBody = await file.arrayBuffer();
+  box.innerHTML = `<div class="import-result">Проверяю файл…</div>`;
+  try {
+    const r = await sendImport(true);
+    box.innerHTML = `<div class="import-result">${importSummary(r)}` +
+      (r.imported ? `<br><button type="button" class="btn btn-primary" id="importGo">Загрузить ${r.imported} ${plural(r.imported, "операцию", "операции", "операций")}</button>` : "") + `</div>`;
+    if (r.imported) $("importGo").onclick = async () => {
+      $("importGo").disabled = true;
+      try {
+        const done = await sendImport(false);
+        box.innerHTML = `<div class="import-result">${importSummary(done)}</div>`;
+        importBody = null; $("importFile").value = "";
+        await loadCategories(); refresh();
+        toast(`Загружено: ${done.imported}`);
+      } catch (ex) { box.innerHTML = `<div class="import-result">${esc(ex.message)}</div>`; }
+    };
+  } catch (ex) { box.innerHTML = `<div class="import-result">${esc(ex.message)}</div>`; }
+};
+
+$("changePwBtn").onclick = () => {
+  $("accountMenu").hidden = true;
+  ["pwCurrent", "pwNew", "pwNew2"].forEach((id) => ($(id).value = ""));
+  $("pwError").textContent = "";
+  $("pwDialog").showModal(); setTimeout(() => $("pwCurrent").focus(), 30);
+};
+$("pwCancel").onclick = () => $("pwDialog").close();
+$("pwForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const cur = $("pwCurrent").value, p1 = $("pwNew").value, p2 = $("pwNew2").value;
+  if (!cur) return ($("pwError").textContent = "Введите текущий пароль");
+  if (p1.length < 8) return ($("pwError").textContent = "Новый пароль должен быть не короче 8 символов");
+  if (p1 !== p2) return ($("pwError").textContent = "Новые пароли не совпадают");
+  try {
+    const r = await api("/auth/change-password", { method: "POST", body: JSON.stringify({ current_password: cur, new_password: p1 }) });
+    store.set(TOKEN_KEY, r.access_token);
+    $("pwDialog").close(); toast("Пароль изменён");
+  } catch (ex) { $("pwError").textContent = ex.message; }
+};
 
 async function startApp(greeting = "") {
   const email = store.get(EMAIL_KEY) || "";
@@ -1428,7 +1662,20 @@ async function startApp(greeting = "") {
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-if (store.get(TOKEN_KEY)) startApp(); else { $("authScreen").hidden = false; renderAuth(); }
+function openResetFromHash() {
+  const m = location.hash.match(/^#reset=([\w-]+)/);
+  if (!m) return false;
+  resetToken = m[1];
+  history.replaceState(null, "", location.pathname); // don't keep the token in the address bar
+  store.del(TOKEN_KEY);
+  $("app").hidden = true; $("authScreen").hidden = false;
+  authMode = "reset"; renderAuth();
+  return true;
+}
+window.addEventListener("hashchange", openResetFromHash);
+if (!openResetFromHash()) {
+  if (store.get(TOKEN_KEY)) startApp(); else { $("authScreen").hidden = false; renderAuth(); }
+}
 </script>
 </body>
 </html>

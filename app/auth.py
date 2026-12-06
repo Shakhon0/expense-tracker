@@ -53,6 +53,11 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
+def utcnow() -> datetime:
+    """Naive UTC time, the way it's stored in the database."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 # ---------- tokens ----------
 def create_token(user_id: int) -> str:
     now = datetime.now(timezone.utc)
@@ -79,4 +84,9 @@ def get_current_user(
         raise unauthorized
     if user is None:
         raise unauthorized
+    # After a password change, tokens issued before it no longer work (e.g. on a lost phone).
+    if user.password_changed_at is not None:
+        changed = int(user.password_changed_at.replace(tzinfo=timezone.utc).timestamp())
+        if int(payload.get("iat", 0)) < changed:
+            raise unauthorized
     return user
