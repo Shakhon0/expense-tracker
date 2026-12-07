@@ -10,6 +10,7 @@ from ..auth import get_current_user
 from ..database import get_db
 from ..models import Category, RecurringRun, Transaction, TransactionType, User
 from ..schemas import QuickSuggestion, TransactionCreate, TransactionOut, TransactionPage, TransactionUpdate
+from .accounts import base_amount, resolve_account
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
@@ -28,8 +29,11 @@ def check_category(db: Session, category_id: int | None, tx_type: TransactionTyp
         )
 
 
+TX_OPTIONS = (joinedload(Transaction.category), joinedload(Transaction.account))
+
+
 def _get_or_404(db: Session, tx_id: int, user: User) -> Transaction:
-    tx = db.get(Transaction, tx_id, options=[joinedload(Transaction.category)])
+    tx = db.get(Transaction, tx_id, options=list(TX_OPTIONS))
     if not tx or tx.user_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Transaction not found")
     return tx
@@ -40,7 +44,10 @@ def create_transaction(
     data: TransactionCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ):
     check_category(db, data.category_id, data.type, user)
-    tx = Transaction(**data.model_dump(), user_id=user.id)
+    account = resolve_account(db, data.account_id, user)
+    values = data.model_dump(exclude={"account_id"})
+    tx = Transaction(**values, user_id=user.id, account_id=account.id,
+                     amount_base=base_amount(db, data.amount, account.currency, data.date))
     db.add(tx)
     db.commit()
     return _get_or_404(db, tx.id, user)
@@ -52,6 +59,7 @@ def list_transactions(
     date_to: date | None = Query(None, description="YYYY-MM-DD, включительно"),
     type: TransactionType | None = None,
     category_id: int | None = None,
+    account_id: int | None = None,
     min_amount: Decimal | None = Query(None, ge=0),
     max_amount: Decimal | None = Query(None, ge=0),
     search: str | None = Query(None, description="Поиск по описанию"),
@@ -73,6 +81,8 @@ def list_transactions(
         filters.append(Transaction.type == type)
     if category_id is not None:
         filters.append(Transaction.category_id == category_id)
+    if account_id is not None:
+        filters.append(Transaction.account_id == account_id)
     if min_amount is not None:
         filters.append(Transaction.amount >= min_amount)
     if max_amount is not None:
@@ -86,7 +96,7 @@ def list_transactions(
     order = column.desc() if sort.startswith("-") else column.asc()
     stmt = (
         select(Transaction)
-        .options(joinedload(Transaction.category))
+        .options(*TX_OPTIONS)
         .where(*filters)
         .order_by(order, Transaction.id.desc())
         .limit(limit)
@@ -110,7 +120,7 @@ def quick_suggestions(
     auto_ids = select(RecurringRun.transaction_id).where(RecurringRun.transaction_id.is_not(None))
     rows = db.scalars(
         select(Transaction)
-        .options(joinedload(Transaction.category))
+        .options(*TX_OPTIONS)
         .where(
             Transaction.user_id == user.id,
             Transaction.date >= since,
@@ -122,7 +132,7 @@ def quick_suggestions(
 
     groups: dict[tuple, dict] = defaultdict(lambda: {"count": 0})
     for i, tx in enumerate(rows):  # newest first, so the first hit holds the latest amount
-        key = (tx.type, tx.category_id, (tx.description or "").strip().lower())
+        key = (tx.type, tx.category_id, tx.account_id, (tx.description or "").strip().lower())
         g = groups[key]
         if g["count"] == 0:
             g.update(tx=tx, recency=i)
@@ -136,6 +146,7 @@ def quick_suggestions(
             description=(g["tx"].description or "").strip() or None,
             amount=g["tx"].amount,
             count=g["count"],
+            account=g["tx"].account,
         )
         for g in ranked
     ]
@@ -183,9 +194,15 @@ def update_transaction(
     new_type = changes.get("type", tx.type)
     new_category = changes.get("category_id", tx.category_id)
     check_category(db, new_category, new_type, user)
+    if "account_id" in changes:
+        changes["account_id"] = resolve_account(db, changes["account_id"], user).id
 
     for key, value in changes.items():
         setattr(tx, key, value)
+    if {"amount", "date", "account_id"} & changes.keys():
+        db.flush()
+        db.refresh(tx, ["account"])
+        tx.amount_base = base_amount(db, tx.amount, tx.account.currency if tx.account else "CZK", tx.date)
     db.commit()
     db.expire(tx)
     return _get_or_404(db, tx_id, user)

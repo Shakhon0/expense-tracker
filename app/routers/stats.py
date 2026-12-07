@@ -13,6 +13,9 @@ from ..schemas import Balance, CategoryStat, DayStat, MonthlyStats, MonthTrend
 
 router = APIRouter(prefix="/stats", tags=["stats"])
 
+# All totals are in CZK: the amount converted at the ČNB rate of the operation's day.
+BASE = func.coalesce(Transaction.amount_base, Transaction.amount)
+
 CENT = Decimal("0.01")
 
 
@@ -22,8 +25,8 @@ def _money(value) -> Decimal:
 
 def _sum_by_type(db: Session, *filters) -> tuple[Decimal, Decimal, int]:
     stmt = select(
-        func.sum(case((Transaction.type == TransactionType.income, Transaction.amount), else_=0)),
-        func.sum(case((Transaction.type == TransactionType.expense, Transaction.amount), else_=0)),
+        func.sum(case((Transaction.type == TransactionType.income, BASE), else_=0)),
+        func.sum(case((Transaction.type == TransactionType.expense, BASE), else_=0)),
         func.count(Transaction.id),
     ).where(*filters)
     income, expense, count = db.execute(stmt).one()
@@ -35,13 +38,13 @@ def _by_category(db: Session, tx_type: TransactionType, total: Decimal, *filters
         select(
             Transaction.category_id,
             Category.name,
-            func.sum(Transaction.amount),
+            func.sum(BASE),
             func.count(Transaction.id),
         )
         .outerjoin(Category, Transaction.category_id == Category.id)
         .where(Transaction.type == tx_type, *filters)
         .group_by(Transaction.category_id, Category.name)
-        .order_by(func.sum(Transaction.amount).desc())
+        .order_by(func.sum(BASE).desc())
     )
     result = []
     for cat_id, name, amount, count in db.execute(stmt):
@@ -148,8 +151,8 @@ def daily_stats(
     rows = db.execute(
         select(
             Transaction.date,
-            func.sum(case((Transaction.type == TransactionType.income, Transaction.amount), else_=0)),
-            func.sum(case((Transaction.type == TransactionType.expense, Transaction.amount), else_=0)),
+            func.sum(case((Transaction.type == TransactionType.income, BASE), else_=0)),
+            func.sum(case((Transaction.type == TransactionType.expense, BASE), else_=0)),
             func.count(Transaction.id),
         )
         .where(Transaction.user_id == user.id, Transaction.date >= start, Transaction.date <= end)

@@ -42,6 +42,25 @@ class Category(Base):
     transactions: Mapped[list["Transaction"]] = relationship(back_populates="category")
 
 
+class Account(Base):
+    """Where money lives: a bank card, cash, a savings account... Each has its own currency."""
+
+    __tablename__ = "accounts"
+    __table_args__ = (UniqueConstraint("user_id", "name", name="uq_account_user_name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = _owner()
+    name: Mapped[str] = mapped_column(String(50))
+    currency: Mapped[str] = mapped_column(String(3), default="CZK")
+    kind: Mapped[str] = mapped_column(String(20), default="card")  # card | cash | savings | other
+    initial_balance: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=Decimal(0))
+    # Name of the card in Apple Wallet / Google Wallet, to file automatic payments here.
+    wallet_card: Mapped[str | None] = mapped_column(String(80))
+    archived: Mapped[bool] = mapped_column(default=False)
+    position: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class Transaction(Base):
     __tablename__ = "transactions"
 
@@ -54,9 +73,17 @@ class Transaction(Base):
     category_id: Mapped[int | None] = mapped_column(
         ForeignKey("categories.id", ondelete="SET NULL"), index=True
     )
+    account_id: Mapped[int | None] = mapped_column(
+        ForeignKey("accounts.id", ondelete="SET NULL"), index=True
+    )
+    # The amount in CZK (ČNB rate on the operation's date). Totals, charts and budgets use this.
+    amount_base: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    # "apple_pay", "android", "import"... None = entered by hand.
+    source: Mapped[str | None] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     category: Mapped[Category | None] = relationship(back_populates="transactions")
+    account: Mapped[Account | None] = relationship()
 
 
 class Budget(Base):
@@ -87,11 +114,13 @@ class RecurringRule(Base):
         ForeignKey("categories.id", ondelete="SET NULL")
     )
     description: Mapped[str | None] = mapped_column(String(255))
+    account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id", ondelete="SET NULL"))
     day_of_month: Mapped[int]  # 1..31, clamped to month length (31 -> 28 in February)
     start_date: Mapped[date] = mapped_column(Date)
     active: Mapped[bool] = mapped_column(default=True)
 
     category: Mapped[Category | None] = relationship()
+    account: Mapped[Account | None] = relationship()
 
 
 class RecurringRun(Base):
@@ -119,3 +148,82 @@ class PasswordReset(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     used_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class ExchangeRate(Base):
+    """ČNB rate: CZK for 1 unit of `currency`, as declared on `date`."""
+
+    __tablename__ = "exchange_rates"
+
+    currency: Mapped[str] = mapped_column(String(3), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    rate: Mapped[Decimal] = mapped_column(Numeric(18, 6))
+
+
+class Transfer(Base):
+    """Money moved between two of the user's accounts. Not income, not expense.
+
+    amount_to can differ from amount_from when the accounts have different currencies."""
+
+    __tablename__ = "transfers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = _owner()
+    from_account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
+    to_account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
+    amount_from: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    amount_to: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    date: Mapped[date] = mapped_column(Date, index=True)
+    description: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    from_account: Mapped[Account] = relationship(foreign_keys=[from_account_id])
+    to_account: Mapped[Account] = relationship(foreign_keys=[to_account_id])
+
+
+class SavingsGoal(Base):
+    """"Save 30 000 Kč for a laptop by May." Progress = sum of contributions."""
+
+    __tablename__ = "savings_goals"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = _owner()
+    name: Mapped[str] = mapped_column(String(80))
+    target_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    currency: Mapped[str] = mapped_column(String(3), default="CZK")
+    target_date: Mapped[date | None] = mapped_column(Date)
+    archived: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    contributions: Mapped[list["GoalContribution"]] = relationship(
+        back_populates="goal", cascade="all, delete-orphan", order_by="GoalContribution.date"
+    )
+
+
+class GoalContribution(Base):
+    """Money put aside for a goal (negative = taken back)."""
+
+    __tablename__ = "goal_contributions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    goal_id: Mapped[int] = mapped_column(ForeignKey("savings_goals.id", ondelete="CASCADE"), index=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    date: Mapped[date] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    goal: Mapped[SavingsGoal] = relationship(back_populates="contributions")
+
+
+class ApiKey(Base):
+    """Personal key for automations (Apple Pay via Shortcuts, Android apps). Only a hash is stored."""
+
+    __tablename__ = "api_keys"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(50))
+    prefix: Mapped[str] = mapped_column(String(12))  # first characters, to recognise the key in the list
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime)

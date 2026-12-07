@@ -13,6 +13,9 @@ from ..schemas import BudgetSet, BudgetStatus
 
 router = APIRouter(prefix="/budgets", tags=["budgets"])
 
+# Budgets are in CZK; operations in other currencies count at the ČNB rate of their day.
+BASE = func.coalesce(Transaction.amount_base, Transaction.amount)
+
 WARNING_AT = 80  # percent
 
 
@@ -28,7 +31,7 @@ def budgets_status(
     end = date(year, month, calendar.monthrange(year, month)[1])
 
     spent_rows = db.execute(
-        select(Transaction.category_id, func.sum(Transaction.amount))
+        select(Transaction.category_id, func.sum(BASE))
         .where(
             Transaction.user_id == user.id,
             Transaction.type == TransactionType.expense,

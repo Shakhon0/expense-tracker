@@ -1,5 +1,7 @@
 from datetime import date as Date
+from datetime import datetime as DateTime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -23,6 +25,84 @@ class CategoryOut(BaseModel):
     type: TransactionType
 
 
+# ---------- Accounts ----------
+Currency = Literal["CZK", "EUR", "USD", "KZT"]
+AccountKind = Literal["card", "cash", "savings", "other"]
+
+
+class AccountRef(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    currency: str
+    kind: str
+
+
+class AccountCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=50)
+    currency: Currency = "CZK"
+    kind: AccountKind = "card"
+    initial_balance: Decimal = Field(default=Decimal(0), max_digits=14, decimal_places=2)
+    wallet_card: str | None = Field(default=None, max_length=80)
+
+
+class AccountUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str | None = Field(default=None, min_length=1, max_length=50)
+    currency: Currency | None = None
+    kind: AccountKind | None = None
+    initial_balance: Decimal | None = Field(default=None, max_digits=14, decimal_places=2)
+    wallet_card: str | None = Field(default=None, max_length=80)
+    archived: bool | None = None
+    position: int | None = None
+
+
+class AccountOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    currency: str
+    kind: str
+    initial_balance: Decimal
+    wallet_card: str | None
+    archived: bool
+    position: int
+    balance: Decimal = Decimal(0)              # in the account's currency
+    balance_base: Decimal | None = None        # in CZK at today's ČNB rate (None if no rate yet)
+    operations_count: int = 0
+
+
+class AccountsOverview(BaseModel):
+    accounts: list[AccountOut]
+    total_base: Decimal                        # everything together, in CZK
+    rates: dict[str, Decimal]                  # CZK for 1 unit, used for total_base
+
+
+class TransferCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    from_account_id: int
+    to_account_id: int
+    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2, description="Сколько ушло со счёта-источника")
+    amount_to: Decimal | None = Field(
+        default=None, gt=0, max_digits=12, decimal_places=2,
+        description="Сколько пришло (для разных валют; если не указано — по курсу ЧНБ)",
+    )
+    date: Date | None = None
+    description: str | None = Field(default=None, max_length=255)
+
+
+class TransferOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    from_account: AccountRef
+    to_account: AccountRef
+    amount_from: Decimal
+    amount_to: Decimal
+    date: Date
+    description: str | None
+
+
 # ---------- Transactions ----------
 class TransactionCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -31,6 +111,7 @@ class TransactionCreate(BaseModel):
     date: Date
     description: str | None = Field(default=None, max_length=255)
     category_id: int | None = None
+    account_id: int | None = Field(default=None, description="Если не указан — основной счёт")
 
 
 class TransactionUpdate(BaseModel):
@@ -40,6 +121,7 @@ class TransactionUpdate(BaseModel):
     date: Date | None = None
     description: str | None = Field(default=None, max_length=255)
     category_id: int | None = None
+    account_id: int | None = None
 
 
 class TransactionOut(BaseModel):
@@ -50,6 +132,9 @@ class TransactionOut(BaseModel):
     date: Date
     description: str | None
     category: CategoryOut | None
+    account: AccountRef | None = None
+    amount_base: Decimal | None = None   # in CZK
+    source: str | None = None
 
 
 class TransactionPage(BaseModel):
@@ -117,6 +202,7 @@ class RecurringCreate(BaseModel):
     description: str | None = Field(default=None, max_length=255)
     day_of_month: int = Field(ge=1, le=31)
     start_date: Date | None = None  # default: today
+    account_id: int | None = None
 
 
 class RecurringUpdate(BaseModel):
@@ -126,6 +212,7 @@ class RecurringUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=255)
     day_of_month: int | None = Field(default=None, ge=1, le=31)
     active: bool | None = None
+    account_id: int | None = None
 
 
 class RecurringOut(BaseModel):
@@ -134,6 +221,7 @@ class RecurringOut(BaseModel):
     amount: Decimal
     type: TransactionType
     category: CategoryOut | None
+    account: AccountRef | None = None
     description: str | None
     day_of_month: int
     start_date: Date
@@ -159,3 +247,91 @@ class QuickSuggestion(BaseModel):
     description: str | None
     amount: Decimal        # amount used the last time
     count: int             # how often it happened in the period
+    account: AccountRef | None = None
+
+
+# ---------- Savings goals ----------
+class GoalCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=80)
+    target_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    currency: Currency = "CZK"
+    target_date: Date | None = None
+    saved: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2,
+                                  description="Сколько уже отложено (необязательно)")
+
+
+class GoalUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    target_amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+    target_date: Date | None = None
+    archived: bool | None = None
+
+
+class ContributionCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    amount: Decimal = Field(max_digits=12, decimal_places=2, description="Отрицательная сумма — забрать из цели")
+    date: Date | None = None
+    note: str | None = Field(default=None, max_length=255)
+
+
+class ContributionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    amount: Decimal
+    date: Date
+    note: str | None
+
+
+class GoalOut(BaseModel):
+    id: int
+    name: str
+    target_amount: Decimal
+    currency: str
+    target_date: Date | None
+    archived: bool
+    saved: Decimal
+    remaining: Decimal
+    percent: float
+    reached: bool
+    months_left: int | None        # full months until target_date
+    monthly_needed: Decimal | None  # how much to put aside per month to make it in time
+    contributions: list[ContributionOut] = []
+
+
+# ---------- Automations (Apple Pay / Android) ----------
+class ApiKeyCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(default="iPhone", min_length=1, max_length=50)
+
+
+class ApiKeyOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    prefix: str
+    created_at: DateTime
+    last_used_at: DateTime | None
+
+
+class ApiKeyCreated(ApiKeyOut):
+    key: str  # shown once
+
+
+class PaymentHook(BaseModel):
+    """What Shortcuts (Apple Pay) or an Android automation sends after a payment."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+    amount: str | float | None = Field(default=None, description="«149,90 Kč», «€12.50», 149.9 …")
+    merchant: str | None = Field(default=None, max_length=255)
+    card: str | None = Field(default=None, max_length=255, description="Название карты в Wallet")
+    currency: str | None = Field(default=None, max_length=8)
+    type: TransactionType = TransactionType.expense
+    date: Date | None = None
+    text: str | None = Field(default=None, max_length=1000, description="Текст уведомления (Android)")
+    source: str | None = Field(default=None, max_length=20)
+
+
+class PaymentHookResult(BaseModel):
+    status: str  # "created" | "duplicate"
+    transaction: TransactionOut

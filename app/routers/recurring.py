@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session, joinedload
 from ..auth import get_current_user
 from ..database import get_db
 from ..models import RecurringRule, RecurringRun, Transaction, User
+from .. import rates
+from .accounts import default_account, resolve_account
 from .transactions import check_category
 from ..schemas import RecurringApplyResult, RecurringCreate, RecurringOut, RecurringUpdate
 
@@ -60,12 +62,19 @@ def apply_recurring(db: Session, today: date | None = None, user_id: int | None 
             due = _date_in_month(y, m, rule.day_of_month)
             if period in done or due < rule.start_date or due > today:
                 continue
+            account = rule.account or (default_account(db, rule.user_id) if rule.user_id else None)
+            try:
+                base = rates.to_base(db, rule.amount, account.currency if account else "CZK", due)
+            except rates.RateUnavailable:
+                base = None  # filled in later by accounts.backfill
             tx = Transaction(
                 amount=rule.amount,
                 type=rule.type,
                 date=due,
                 description=rule.description,
                 category_id=rule.category_id,
+                account_id=account.id if account else None,
+                amount_base=base,
                 user_id=rule.user_id,
             )
             db.add(tx)
@@ -83,7 +92,7 @@ def _out(rule: RecurringRule) -> RecurringOut:
 
 
 def _get_or_404(db: Session, rule_id: int, user: User) -> RecurringRule:
-    rule = db.get(RecurringRule, rule_id, options=[joinedload(RecurringRule.category)])
+    rule = db.get(RecurringRule, rule_id, options=[joinedload(RecurringRule.category), joinedload(RecurringRule.account)])
     if not rule or rule.user_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Recurring payment not found")
     return rule
@@ -93,7 +102,7 @@ def _get_or_404(db: Session, rule_id: int, user: User) -> RecurringRule:
 def list_rules(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     rules = db.scalars(
         select(RecurringRule)
-        .options(joinedload(RecurringRule.category))
+        .options(joinedload(RecurringRule.category), joinedload(RecurringRule.account))
         .where(RecurringRule.user_id == user.id)
         .order_by(RecurringRule.active.desc(), RecurringRule.day_of_month)
     ).all()
@@ -109,6 +118,7 @@ def create_rule(
     check_category(db, data.category_id, data.type, user)
     values = data.model_dump()
     values["start_date"] = values["start_date"] or date.today()
+    values["account_id"] = resolve_account(db, data.account_id, user).id
     rule = RecurringRule(**values, user_id=user.id)
     db.add(rule)
     db.commit()
@@ -131,6 +141,8 @@ def update_rule(
             raise HTTPException(422, f"{field} cannot be null")
     if "category_id" in changes:
         check_category(db, changes["category_id"], rule.type, user)
+    if "account_id" in changes:
+        changes["account_id"] = resolve_account(db, changes["account_id"], user).id
     for key, value in changes.items():
         setattr(rule, key, value)
     db.commit()

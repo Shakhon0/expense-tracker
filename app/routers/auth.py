@@ -12,6 +12,7 @@ from .. import emailer
 from ..auth import create_token, get_current_user, hash_password, utcnow, verify_password
 from ..database import get_db
 from ..migrations import claim_orphans
+from .accounts import backfill
 from ..models import PasswordReset, User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -82,6 +83,8 @@ def register(data: Credentials, db: Session = Depends(get_db)):
         # Data entered before accounts existed belongs to whoever registers first.
         claim_orphans(db.connection(), user.id)
     db.commit()
+    if is_first:
+        backfill(db)  # the claimed old operations go to the new «Основной» account
     return TokenOut(access_token=create_token(user.id), email=user.email)
 
 

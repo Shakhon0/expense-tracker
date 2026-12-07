@@ -2,15 +2,16 @@
 
 CSV format (the same one export produces, so a file can be exported and re-imported):
 
-    date,type,amount,category,description
-    2026-12-01,expense,250.00,Еда,Обед
+    date,type,amount,currency,account,category,description,amount_czk
+    2026-12-01,expense,250.00,CZK,Основной,Еда,Обед,250.00
 
 Import is forgiving, so files from Excel or a bank also work:
   * delimiter "," or ";" (or tab), optional UTF-8 BOM;
   * headers in English or Russian (Дата, Тип, Сумма, Категория, Описание/Комментарий);
   * dates as 2026-12-01, 01.12.2026 or 01/12/2026;
   * amounts like "1 250,50", "1250.50 Kč" or "-250" (a minus means expense when there is no type column);
-  * unknown categories are created; rows identical to an existing operation are skipped as duplicates.
+  * unknown categories are created; rows identical to an existing operation are skipped as duplicates;
+  * an "account" column puts rows on that account (by name), otherwise on the main account.
 """
 
 import csv
@@ -26,7 +27,8 @@ from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_user
 from ..database import get_db
-from ..models import Category, Transaction, TransactionType, User
+from ..models import Account, Category, Transaction, TransactionType, User
+from .accounts import base_amount, default_account
 
 router = APIRouter(tags=["import / export"])
 
@@ -35,7 +37,7 @@ MAX_IMPORT_ROWS = 5000
 TYPE_RU = {TransactionType.income: "Доход", TransactionType.expense: "Расход"}
 
 
-def _transactions(db: Session, user: User, date_from, date_to, type_, category_id) -> list[Transaction]:
+def _transactions(db: Session, user: User, date_from, date_to, type_, category_id, account_id=None) -> list[Transaction]:
     if date_from and date_to and date_from > date_to:
         raise HTTPException(422, "date_from must be <= date_to")
     filters = [Transaction.user_id == user.id]
@@ -47,9 +49,11 @@ def _transactions(db: Session, user: User, date_from, date_to, type_, category_i
         filters.append(Transaction.type == type_)
     if category_id is not None:
         filters.append(Transaction.category_id == category_id)
+    if account_id is not None:
+        filters.append(Transaction.account_id == account_id)
     stmt = (
         select(Transaction)
-        .options(joinedload(Transaction.category))
+        .options(joinedload(Transaction.category), joinedload(Transaction.account))
         .where(*filters)
         .order_by(Transaction.date, Transaction.id)
     )
@@ -82,20 +86,24 @@ def export_csv(
     date_to: date | None = None,
     type: TransactionType | None = None,
     category_id: int | None = None,
+    account_id: int | None = None,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
     """CSV: comma-separated, dot as the decimal separator, UTF-8 with BOM (so Excel shows Cyrillic)."""
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerow(["date", "type", "amount", "category", "description"])
-    for tx in _transactions(db, user, date_from, date_to, type, category_id):
+    w.writerow(["date", "type", "amount", "currency", "account", "category", "description", "amount_czk"])
+    for tx in _transactions(db, user, date_from, date_to, type, category_id, account_id):
         w.writerow([
             tx.date.isoformat(),
             tx.type.value,
             f"{tx.amount:.2f}",
+            tx.account.currency if tx.account else "CZK",
+            tx.account.name if tx.account else "",
             tx.category.name if tx.category else "",
             tx.description or "",
+            f"{(tx.amount_base if tx.amount_base is not None else tx.amount):.2f}",
         ])
     return _download(
         ("﻿" + buf.getvalue()).encode("utf-8"),
@@ -110,6 +118,7 @@ def export_xlsx(
     date_to: date | None = None,
     type: TransactionType | None = None,
     category_id: int | None = None,
+    account_id: int | None = None,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -118,41 +127,47 @@ def export_xlsx(
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
 
-    rows = _transactions(db, user, date_from, date_to, type, category_id)
-    money = '#,##0.00 "Kč"'
+    rows = _transactions(db, user, date_from, date_to, type, category_id, account_id)
+    money = '#,##0.00'
+    czk = '#,##0.00 "Kč"'
     head_font = Font(bold=True, color="FFFFFF")
     head_fill = PatternFill("solid", fgColor="2E3A9E")
 
     wb = Workbook()
     ws = wb.active
     ws.title = "Операции"
-    ws.append(["Дата", "Тип", "Сумма", "Категория", "Описание"])
+    ws.append(["Дата", "Тип", "Сумма", "Валюта", "Счёт", "Категория", "Описание", "Сумма в Kč"])
     for tx in rows:
-        signed = tx.amount if tx.type == TransactionType.income else -tx.amount
-        ws.append([tx.date, TYPE_RU[tx.type], float(signed),
-                   tx.category.name if tx.category else "Без категории", tx.description or ""])
+        sign = 1 if tx.type == TransactionType.income else -1
+        base = tx.amount_base if tx.amount_base is not None else tx.amount
+        ws.append([tx.date, TYPE_RU[tx.type], float(sign * tx.amount),
+                   tx.account.currency if tx.account else "CZK",
+                   tx.account.name if tx.account else "",
+                   tx.category.name if tx.category else "Без категории", tx.description or "",
+                   float(sign * base)])
     for cell in ws[1]:
         cell.font, cell.fill = head_font, head_fill
         cell.alignment = Alignment(vertical="center")
     for r in range(2, ws.max_row + 1):
         ws.cell(r, 1).number_format = "DD.MM.YYYY"
         ws.cell(r, 3).number_format = money
+        ws.cell(r, 8).number_format = czk
     last = ws.max_row
     if rows:
         ws.append([])
-        ws.append(["Итого", None, f"=SUM(C2:C{last})"])
+        ws.append(["Итого в кронах"] + [None] * 6 + [f"=SUM(H2:H{last})"])
         total_row = ws.max_row
         ws.cell(total_row, 1).font = Font(bold=True)
-        ws.cell(total_row, 3).font = Font(bold=True)
-        ws.cell(total_row, 3).number_format = money
-        ws.auto_filter.ref = f"A1:E{last}"
-    for col, width in zip("ABCDE", (12, 10, 14, 22, 40)):
+        ws.cell(total_row, 8).font = Font(bold=True)
+        ws.cell(total_row, 8).number_format = czk
+        ws.auto_filter.ref = f"A1:H{last}"
+    for col, width in zip("ABCDEFGH", (12, 10, 13, 8, 16, 22, 36, 15)):
         ws.column_dimensions[col].width = width
     ws.freeze_panes = "A2"
 
-    # Totals per category, as formulas over the first sheet so they update if the user edits it.
+    # Totals per category in CZK, as formulas over the first sheet so they update if the user edits it.
     ss = wb.create_sheet("Итоги")
-    ss.append(["Категория", "Тип", "Сумма", "Операций"])
+    ss.append(["Категория", "Тип", "Сумма, Kč", "Операций"])
     seen: list[tuple[str, str]] = []
     for tx in rows:
         key = (tx.category.name if tx.category else "Без категории", TYPE_RU[tx.type])
@@ -163,11 +178,11 @@ def export_xlsx(
         r = ss.max_row + 1
         ss.append([
             name, kind,
-            f"=ABS(SUMIFS('Операции'!$C$2:$C${last},"
-            f"'Операции'!$D$2:$D${last},A{r},'Операции'!$B$2:$B${last},B{r}))",
-            f"=COUNTIFS('Операции'!$D$2:$D${last},A{r},'Операции'!$B$2:$B${last},B{r})",
+            f"=ABS(SUMIFS('Операции'!$H$2:$H${last},"
+            f"'Операции'!$F$2:$F${last},A{r},'Операции'!$B$2:$B${last},B{r}))",
+            f"=COUNTIFS('Операции'!$F$2:$F${last},A{r},'Операции'!$B$2:$B${last},B{r})",
         ])
-        ss.cell(r, 3).number_format = money
+        ss.cell(r, 3).number_format = czk
     for cell in ss[1]:
         cell.font, cell.fill = head_font, head_fill
     for col, width in zip("ABCD", (24, 10, 16, 11)):
@@ -191,6 +206,7 @@ HEADER_ALIASES = {
     "amount": {"amount", "сумма", "částka", "castka", "sum", "summa"},
     "category": {"category", "категория", "kategorie"},
     "description": {"description", "описание", "комментарий", "comment", "note", "заметка", "popis"},
+    "account": {"account", "счёт", "счет", "účet", "ucet"},
 }
 TYPE_WORDS = {
     "income": TransactionType.income, "доход": TransactionType.income, "приход": TransactionType.income,
@@ -291,8 +307,12 @@ async def import_csv(
         (c.name.lower(), c.type): c
         for c in db.scalars(select(Category).where(Category.user_id == user.id))
     }
+    accounts_by_name = {
+        a.name.casefold(): a for a in db.scalars(select(Account).where(Account.user_id == user.id))
+    }
+    main_account = default_account(db, user.id)
     existing = {
-        (t.date, t.type, t.amount, t.category_id, (t.description or "").strip())
+        (t.date, t.type, t.amount, t.category_id, t.account_id, (t.description or "").strip())
         for t in db.scalars(select(Transaction).where(Transaction.user_id == user.id))
     }
 
@@ -327,13 +347,19 @@ async def import_csv(
                         db.flush()
                     categories[(cat_name.lower(), tx_type)] = category
                     created_categories.append(cat_name)
+            account = main_account
+            acc_name = cell(row, "account")
+            if acc_name:
+                account = accounts_by_name.get(acc_name.casefold())
+                if account is None:
+                    raise RowError(f"нет счёта «{acc_name}» — создайте его или уберите колонку")
         except RowError as exc:
             error_count += 1
             if len(errors) < 50:
                 errors.append({"row": line_no, "error": str(exc)})
             continue
 
-        key = (tx_date, tx_type, amount, category.id if category else None, description or "")
+        key = (tx_date, tx_type, amount, category.id if category else None, account.id, description or "")
         if key in existing:
             duplicates += 1
             continue
@@ -343,6 +369,8 @@ async def import_csv(
             db.add(Transaction(
                 user_id=user.id, date=tx_date, type=tx_type, amount=amount,
                 description=description, category_id=category.id if category else None,
+                account_id=account.id, amount_base=base_amount(db, amount, account.currency, tx_date),
+                source="import",
             ))
 
     if dry_run:

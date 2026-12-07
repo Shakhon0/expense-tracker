@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .database import SessionLocal, engine
 from .db_setup import upgrade_database
-from .routers import auth, budgets, categories, data_io, recurring, stats, transactions
+from .routers import accounts, auth, budgets, categories, data_io, goals, hooks, recurring, stats, transactions
 
 log = logging.getLogger("uvicorn.error")
 STATIC_DIR = Path(__file__).parent / "static"
@@ -18,6 +18,7 @@ STATIC_DIR = Path(__file__).parent / "static"
 async def lifespan(app: FastAPI):
     upgrade_database(engine)  # Alembic: create or update tables, existing data is kept
     with SessionLocal() as db:
+        accounts.backfill(db)  # every user gets an account; old operations go to «Основной»
         recurring.apply_recurring(db)  # catch up on payments that came due while the server was off
     yield
 
@@ -25,11 +26,12 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Expense Tracker API",
     description=(
-        "Доходы, расходы, категории, бюджеты, регулярные платежи и статистика.\n\n"
+        "Доходы, расходы, счета в разных валютах, переводы, бюджеты, цели накоплений, "
+        "регулярные платежи, статистика и приём оплат из Apple Pay.\n\n"
         "Чтобы пробовать эндпоинты здесь: вызовите **POST /auth/login**, скопируйте "
         "`access_token` и вставьте его в кнопку **Authorize** справа вверху."
     ),
-    version="2.0.0",
+    version="3.0.0",
     lifespan=lifespan,
 )
 
@@ -40,6 +42,9 @@ app.include_router(stats.router)
 app.include_router(budgets.router)
 app.include_router(recurring.router)
 app.include_router(data_io.router)
+app.include_router(accounts.router)
+app.include_router(goals.router)
+app.include_router(hooks.router)
 
 
 @app.get("/health", tags=["system"])

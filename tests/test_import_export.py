@@ -46,9 +46,9 @@ def test_export_csv(client):
     assert 'filename="moi-dengi_all.csv"' in r.headers["content-disposition"]
     assert r.content.startswith("﻿".encode())
     rows = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))
-    assert rows[0] == ["date", "type", "amount", "category", "description"]
-    assert rows[1] == ["2026-11-01", "income", "30000.00", "Зарплата", ""]
-    assert rows[2] == ["2026-11-03", "expense", "250.50", "Еда", "Обед, с другом"]
+    assert rows[0] == ["date", "type", "amount", "currency", "account", "category", "description", "amount_czk"]
+    assert rows[1] == ["2026-11-01", "income", "30000.00", "CZK", "Основной", "Зарплата", "", "30000.00"]
+    assert rows[2] == ["2026-11-03", "expense", "250.50", "CZK", "Основной", "Еда", "Обед, с другом", "250.50"]
     assert len(rows) == 4
 
     r = client.get("/export/transactions.csv", params={"date_from": "2026-11-01", "date_to": "2026-11-30"})
@@ -62,10 +62,10 @@ def test_export_xlsx(client):
     assert r.status_code == 200
     wb = load_workbook(io.BytesIO(r.content))
     ws = wb["Операции"]
-    assert [c.value for c in ws[1]] == ["Дата", "Тип", "Сумма", "Категория", "Описание"]
-    assert ws["C2"].value == -250.5 and ws["B2"].value == "Расход"
-    assert ws["D3"].value == "Без категории"
-    assert ws["C5"].value == "=SUM(C2:C3)"
+    assert [c.value for c in ws[1]] == ["Дата", "Тип", "Сумма", "Валюта", "Счёт", "Категория", "Описание", "Сумма в Kč"]
+    assert ws["C2"].value == -250.5 and ws["B2"].value == "Расход" and ws["H2"].value == -250.5
+    assert ws["F3"].value == "Без категории" and ws["E3"].value == "Основной"
+    assert ws["H5"].value == "=SUM(H2:H3)"
     summary = wb["Итоги"]
     assert [summary.cell(r, 1).value for r in (2, 3)] == ["Без категории", "Еда"]
 
@@ -124,3 +124,12 @@ def test_import_is_per_user(client, other_client):
     client.post("/import/transactions", content="date,amount\n2026-12-01,-5\n".encode())
     assert other_client.get("/transactions").json()["total"] == 0
     assert client.get("/transactions").json()["total"] == 1
+
+
+def test_import_to_named_account(client):
+    card = client.post("/accounts", json={"name": "Карта Fio"}).json()
+    text = "date,amount,account\n2026-12-01,-5,карта fio\n2026-12-02,-7,\n2026-12-03,-9,Нет такого\n"
+    body = client.post("/import/transactions", content=text.encode()).json()
+    assert body["imported"] == 2 and body["error_count"] == 1 and "нет счёта" in body["errors"][0]["error"]
+    on_card = client.get("/transactions", params={"account_id": card["id"]}).json()["items"]
+    assert [i["amount"] for i in on_card] == ["5.00"] and on_card[0]["source"] == "import"
