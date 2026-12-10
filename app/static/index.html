@@ -19,10 +19,8 @@
 </script>
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <title>Мои деньги</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="icon" href="/static/icons/icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/fonts/onest.css">
 <style>
   :root {
     --bg: #EEF0F4;
@@ -92,7 +90,11 @@
   .account-menu { position: absolute; right: 0; top: 52px; background: var(--surface); border-radius: var(--radius); box-shadow: 0 16px 40px var(--shadow); padding: 8px; min-width: 220px; z-index: 20; }
   .account-menu p { margin: 6px 10px 10px; color: var(--muted); font-size: 14px; word-break: break-all; }
   .account-menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 500; }
-  .account-menu button:hover { background: var(--bg); }
+  .account-menu button:hover, .account-menu .menu-link:hover { background: var(--bg); }
+  .account-menu .menu-link { display: block; text-decoration: none; color: inherit; padding: 10px; border-radius: 8px; font-weight: 500; }
+  .account-menu .danger-item { color: var(--expense); }
+  .auth-privacy { margin: 16px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+  .auth-privacy a { color: inherit; }
   .data-block { padding: 16px 0; border-top: 1px solid var(--line); }
   .data-block:first-of-type { border-top: 0; padding-top: 4px; }
   .data-block h3 { margin: 0 0 12px; font-size: 16px; }
@@ -464,6 +466,8 @@
           <button id="dataBtn">Скачать или загрузить данные</button>
           <button id="autoBtn">Apple Pay и Android: траты сами</button>
           <button id="changePwBtn">Сменить пароль</button>
+          <a href="/privacy" target="_blank" rel="noopener" class="menu-link">Конфиденциальность</a>
+          <button id="deleteAccBtn" class="danger-item">Удалить аккаунт</button>
           <button id="logoutBtn">Выйти</button>
         </div>
       </div>
@@ -870,6 +874,22 @@
   </div>
 </dialog>
 
+<!-- Delete account dialog -->
+<dialog id="delAccDialog" aria-labelledby="delAccTitle">
+  <form class="dlg" id="delAccForm" novalidate>
+    <h2 id="delAccTitle">Удалить аккаунт?</h2>
+    <p style="margin:0 0 12px">Будут удалены <b>навсегда</b>: все операции, счета, переводы, категории, бюджеты, регулярные платежи, цели и ключи Apple Pay. Восстановить их будет нельзя.</p>
+    <p class="data-hint">Если данные ещё нужны, сначала скачайте их: меню → «Скачать или загрузить данные».</p>
+    <div class="form-row"><label for="delAccPass">Введите пароль, чтобы подтвердить</label>
+      <input id="delAccPass" type="password" autocomplete="current-password"></div>
+    <div class="form-error" id="delAccError" role="alert"></div>
+    <div class="dlg-actions"><div class="right">
+      <button type="button" class="btn btn-ghost" id="delAccCancel">Отмена</button>
+      <button class="btn btn-danger" id="delAccSave">Удалить навсегда</button>
+    </div></div>
+  </form>
+</dialog>
+
 <!-- Change password dialog -->
 <dialog id="pwDialog" aria-labelledby="pwTitle">
   <form class="dlg" id="pwForm" novalidate>
@@ -999,6 +1019,8 @@ function translate(msg) {
   if (msg.includes("Current password is wrong")) return "Текущий пароль введён неверно";
   if (msg.includes("not configured")) return "Восстановление пароля по почте на этом сервере пока не настроено";
   if (msg.includes("Wrong email or password")) return "Неверный email или пароль";
+  const wait = msg.match(/Too many attempts, try again in (\d+) seconds/);
+  if (wait) { const sec = Number(wait[1]); return `Слишком много попыток. Попробуйте через ${sec < 90 ? sec + " сек." : Math.ceil(sec / 60) + " мин."}`; }
   if (msg.includes("Account with this name")) return "Счёт с таким названием уже есть";
   if (msg.includes("Currency can't be changed")) return "Валюту нельзя поменять: на счёте уже есть операции";
   if (msg.includes("at least one active account")) return "Нужен хотя бы один активный счёт";
@@ -1990,8 +2012,9 @@ fetch("/auth/config").then((r) => r.json()).then((c) => { authCfg = c; if (!$("a
 function authShell(inner) {
   return `<div class="auth-card">
       <div class="auth-brand"><div class="brand-mark" aria-hidden="true">Kč</div>Мои деньги</div>
-      <p class="auth-lead">Доходы, расходы, бюджеты и регулярные платежи — в одном месте.</p>
+      <p class="auth-lead">Доходы, расходы, счета, бюджеты и цели — в одном месте.</p>
       ${inner}
+      <p class="auth-privacy"><a href="/privacy" target="_blank" rel="noopener">Как мы храним ваши данные</a></p>
     </div>`;
 }
 function renderAuth(message = "") {
@@ -2174,6 +2197,26 @@ $("importFile").onchange = async (e) => {
       } catch (ex) { box.innerHTML = `<div class="import-result">${esc(ex.message)}</div>`; }
     };
   } catch (ex) { box.innerHTML = `<div class="import-result">${esc(ex.message)}</div>`; }
+};
+
+$("deleteAccBtn").onclick = () => {
+  $("accountMenu").hidden = true;
+  $("delAccPass").value = ""; $("delAccError").textContent = "";
+  $("delAccDialog").showModal(); setTimeout(() => $("delAccPass").focus(), 30);
+};
+$("delAccCancel").onclick = () => $("delAccDialog").close();
+$("delAccForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const password = $("delAccPass").value;
+  if (!password) return ($("delAccError").textContent = "Введите пароль");
+  $("delAccSave").disabled = true;
+  try {
+    await api("/auth/me", { method: "DELETE", body: JSON.stringify({ password }) });
+  } catch (ex) { $("delAccError").textContent = ex.message; return; }
+  finally { $("delAccSave").disabled = false; }
+  $("delAccDialog").close();
+  store.del(EMAIL_KEY);
+  logout("Аккаунт и все данные удалены");
 };
 
 $("changePwBtn").onclick = () => {

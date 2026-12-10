@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Конфиденциальность — Мои деньги</title>
+<link rel="icon" href="/static/icons/icon-192.png">
+<link rel="stylesheet" href="/static/fonts/onest.css">
+<style>
+  :root { --bg: #F3F4F7; --surface: #fff; --ink: #1B2130; --muted: #5F6779; --line: #E3E6EC; --primary: #2F3DB8; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0F1320; --surface: #171C2C; --ink: #E8EAF0; --muted: #9AA2B5; --line: #262C3F; --primary: #8B97FF; } }
+  html { background: var(--bg); }
+  body { margin: 0; font-family: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); line-height: 1.6; font-size: 17px; }
+  main { max-width: 68ch; margin: 0 auto; padding: 28px 20px 64px; }
+  .back { display: inline-block; color: var(--primary); text-decoration: none; font-weight: 600; margin-bottom: 18px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; }
+  .updated { color: var(--muted); margin: 0 0 26px; font-size: 15px; }
+  .short { background: var(--surface); border-radius: 16px; padding: 18px 22px; margin-bottom: 28px; }
+  .short p { margin: 0 0 8px; }
+  .short ul { margin: 0; padding-left: 20px; }
+  h2 { font-size: 20px; margin: 32px 0 8px; }
+  ul { padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--primary); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--surface); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { border-top: 0; color: var(--muted); font-weight: 600; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/">← Мои деньги</a>
+  <h1>Как «Мои деньги» обращаются с вашими данными</h1>
+  <p class="updated">Действует с 9 декабря 2026 года</p>
+
+  <div class="short">
+    <p><b>Коротко:</b></p>
+    <ul>
+      <li>Мы храним только то, что нужно для работы учёта: email, пароль в зашифрованном виде и ваши записи о деньгах.</li>
+      <li>Не продаём и не передаём данные рекламщикам, нет рекламы, аналитики и следящих cookie.</li>
+      <li>Все данные можно скачать (Excel/CSV) и удалить вместе с аккаунтом в любой момент — прямо в приложении.</li>
+    </ul>
+  </div>
+
+  <h2>Кто отвечает за данные</h2>
+  <p>«Мои деньги» — личный некоммерческий проект<span id="operator"></span>. Он отвечает за ваши данные как их администратор (správce) по Общему регламенту ЕС о защите данных (GDPR).</p>
+  <p id="contactLine">По любым вопросам о данных пишите на <a id="contactLink" href="#"></a>. Отвечаем в течение 30 дней, обычно быстрее.</p>
+
+  <h2>Какие данные мы храним</h2>
+  <table>
+    <tr><th>Что</th><th>Зачем</th></tr>
+    <tr><td>Email</td><td>Вход в аккаунт и письмо для сброса пароля.</td></tr>
+    <tr><td>Пароль</td><td>Только в виде необратимого хеша (PBKDF2): сам пароль не знает никто, включая нас.</td></tr>
+    <tr><td>Ваши записи: операции, суммы, комментарии, категории, счета, переводы, бюджеты, регулярные платежи, цели</td><td>Это и есть учёт — без них приложение не работает.</td></tr>
+    <tr><td>Траты из Apple Pay / Android, если вы сами включили автоматизацию: сумма, магазин, название карты</td><td>Чтобы операция добавилась сама. Номер карты не передаётся и не хранится.</td></tr>
+    <tr><td>Личные ключи для автоматизаций</td><td>Только хеш ключа и дата последнего использования.</td></tr>
+    <tr><td>IP-адрес</td><td>Временно, только в памяти сервера, чтобы ограничить подбор паролей. Не записывается в базу. Хостинг Render сам хранит технические журналы запросов (IP, время) ограниченное время.</td></tr>
+  </table>
+  <p class="muted">Мы не просим и не храним номера карт, банковские пароли, паспортные данные. Пожалуйста, не пишите их в комментарии к операциям.</p>
+
+  <h2>На каком основании</h2>
+  <p>Данные нужны, чтобы предоставить вам сервис, которым вы решили пользоваться (статья 6(1)(b) GDPR — исполнение договора). Ничего сверх этого мы с данными не делаем.</p>
+
+  <h2>Кто ещё имеет к ним доступ</h2>
+  <p>Только технические подрядчики, без которых сайт не может работать. Они обрабатывают данные по нашему поручению и не используют их в своих целях:</p>
+  <ul>
+    <li><b>Render Services, Inc.</b> (США) — хостинг сайта; сервер находится во Франкфурте (Германия).</li>
+    <li><b>Neon, Inc.</b> (США) — база данных PostgreSQL, где хранятся ваши записи.</li>
+    <li><b>Google</b> (Gmail) — только для отправки писем «Сброс пароля», если вы его запросили.</li>
+  </ul>
+  <p>Поскольку подрядчики — компании из США, данные могут обрабатываться и за пределами ЕС. Курсы валют мы загружаем с сайта Чешского национального банка — при этом никакие ваши данные туда не отправляются. Шрифты и все файлы сайта загружаются с нашего сервера, без Google Fonts и подобных сервисов.</p>
+
+  <h2>Сколько храним</h2>
+  <p>Пока у вас есть аккаунт. Когда вы удаляете аккаунт, все ваши данные сразу удаляются из базы. В резервных копиях базы у провайдера они могут оставаться до окончания срока хранения этих копий, после чего исчезают и там.</p>
+
+  <h2>Что хранится в вашем браузере</h2>
+  <p>В памяти браузера (localStorage) — ключ входа, ваш email для подстановки в форму и выбранная тема. Это нужно для работы приложения; cookie для рекламы и аналитики нет, поэтому и баннера с согласием нет.</p>
+
+  <h2>Ваши права</h2>
+  <ul>
+    <li><b>Получить свои данные</b> — меню аккаунта → «Скачать или загрузить данные» (Excel или CSV).</li>
+    <li><b>Исправить</b> — любую запись можно изменить в приложении.</li>
+    <li><b>Удалить всё</b> — меню аккаунта → «Удалить аккаунт». Это необратимо.</li>
+    <li><b>Узнать подробности, возразить или ограничить обработку</b> — напишите нам<span id="contactShort"></span>.</li>
+    <li><b>Пожаловаться</b> в надзорный орган — Úřad pro ochranu osobních údajů, <a href="https://uoou.gov.cz" rel="noopener">uoou.gov.cz</a>.</li>
+  </ul>
+
+  <h2>Безопасность</h2>
+  <p>Соединение с сайтом шифруется (HTTPS). Пароли хранятся только в виде хеша, вход защищён от подбора: после нескольких неверных попыток он временно блокируется. После смены пароля все старые входы на других устройствах закрываются.</p>
+
+  <h2>Возраст</h2>
+  <p>Сервис не предназначен для детей младше 15 лет.</p>
+
+  <h2>Изменения</h2>
+  <p>Если правила изменятся, мы обновим эту страницу и дату вверху. О существенных изменениях сообщим в приложении.</p>
+</main>
+<script>
+fetch("/auth/config").then((r) => r.json()).then((c) => {
+  if (c.operator_name) document.getElementById("operator").textContent = ", который ведёт " + c.operator_name;
+  if (c.contact_email) {
+    const a = document.getElementById("contactLink");
+    a.href = "mailto:" + c.contact_email; a.textContent = c.contact_email;
+    document.getElementById("contactShort").textContent = " на " + c.contact_email;
+  } else {
+    document.getElementById("contactLine").hidden = true;
+  }
+}).catch(() => { document.getElementById("contactLine").hidden = true; });
+</script>
+</body>
+</html>

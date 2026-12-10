@@ -26,7 +26,7 @@ def link_token(text):
 def test_reset_not_available_without_smtp(monkeypatch):
     monkeypatch.delenv("SMTP_HOST", raising=False)
     anon = TestClient(app)
-    assert anon.get("/auth/config").json() == {"password_reset_email": False}
+    assert anon.get("/auth/config").json()["password_reset_email"] is False
     assert anon.post("/auth/forgot-password", json={"email": "a@b.cz"}).status_code == 503
 
 
@@ -34,7 +34,7 @@ def test_forgot_and_reset_password(outbox, monkeypatch):
     me = new_client("me@x.cz", "oldpassword")
     old_token = me.headers["Authorization"]
     anon = TestClient(app)
-    assert anon.get("/auth/config").json() == {"password_reset_email": True}
+    assert anon.get("/auth/config").json()["password_reset_email"] is True
 
     # unknown email: same answer, nothing sent
     r = anon.post("/auth/forgot-password", json={"email": "nobody@x.cz"})

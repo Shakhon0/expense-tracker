@@ -1,0 +1,73 @@
+"""Simple in-memory rate limits against password guessing and spam.
+
+Each rule allows `limit` events per `window` for one key (an IP address, an email...).
+Kept in memory: enough for one server process (Render runs one); after a restart the counters
+start from zero, which is fine for this purpose.
+"""
+
+import math
+import threading
+import time
+from collections import defaultdict, deque
+
+from fastapi import HTTPException, Request
+
+
+class Limiter:
+    def __init__(self) -> None:
+        self._hits: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def reset(self) -> None:
+        with self._lock:
+            self._hits.clear()
+
+    def _window(self, rule: str, key: str, window: float, now: float) -> deque[float]:
+        hits = self._hits[(rule, key)]
+        while hits and hits[0] <= now - window:
+            hits.popleft()
+        return hits
+
+    def check(self, rule: str, key: str, limit: int, window: float) -> None:
+        """Raise 429 if the key already used up its attempts (does not count this one)."""
+        now = time.monotonic()
+        with self._lock:
+            hits = self._window(rule, key, window, now)
+            if len(hits) >= limit:
+                retry = max(1, math.ceil(hits[0] + window - now))
+                raise HTTPException(
+                    429,
+                    f"Too many attempts, try again in {retry} seconds",
+                    headers={"Retry-After": str(retry)},
+                )
+
+    def hit(self, rule: str, key: str, limit: int, window: float) -> None:
+        """Check and count one attempt."""
+        self.check(rule, key, limit, window)
+        with self._lock:
+            self._hits[(rule, key)].append(time.monotonic())
+
+    def clear(self, rule: str, key: str) -> None:
+        with self._lock:
+            self._hits.pop((rule, key), None)
+
+
+limiter = Limiter()
+
+MINUTE, HOUR = 60, 3600
+# rule: (attempts, seconds)
+LOGIN_IP = (20, 10 * MINUTE)         # any login attempts from one address
+LOGIN_FAILS = (5, 15 * MINUTE)       # wrong passwords for one email
+REGISTER_IP = (10, HOUR)
+FORGOT_IP = (5, HOUR)
+RESET_IP = (20, HOUR)
+PASSWORD_CHECK = (5, 15 * MINUTE)    # change password / delete account: wrong current password
+HOOK_KEY = (60, MINUTE)              # Apple Pay / Android payments per key
+
+
+def client_ip(request: Request) -> str:
+    """Render puts the real visitor address first in X-Forwarded-For."""
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"

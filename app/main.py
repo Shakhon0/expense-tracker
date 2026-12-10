@@ -67,6 +67,12 @@ def phone_preview():
     return FileResponse(STATIC_DIR / "phone.html")
 
 
+@app.get("/privacy", include_in_schema=False)
+def privacy():
+    """Политика конфиденциальности (GDPR)."""
+    return FileResponse(STATIC_DIR / "privacy.html")
+
+
 @app.get("/manifest.webmanifest", include_in_schema=False)
 def manifest():
     return FileResponse(STATIC_DIR / "manifest.webmanifest", media_type="application/manifest+json")

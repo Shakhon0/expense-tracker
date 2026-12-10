@@ -5,15 +5,29 @@ import os
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from .. import emailer
+from .. import emailer, ratelimit
+from ..ratelimit import client_ip, limiter
 from ..auth import create_token, get_current_user, hash_password, utcnow, verify_password
 from ..database import get_db
 from ..migrations import claim_orphans
 from .accounts import backfill
-from ..models import PasswordReset, User
+from ..models import (
+    Account,
+    ApiKey,
+    Budget,
+    Category,
+    GoalContribution,
+    PasswordReset,
+    RecurringRule,
+    RecurringRun,
+    SavingsGoal,
+    Transaction,
+    Transfer,
+    User,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -56,8 +70,14 @@ class ChangeIn(BaseModel):
     new_password: str = Field(min_length=8, max_length=128)
 
 
+class DeleteIn(BaseModel):
+    password: str = Field(max_length=128)
+
+
 class AuthConfig(BaseModel):
     password_reset_email: bool
+    contact_email: str | None = None
+    operator_name: str | None = None
 
 
 def _hash_token(token: str) -> str:
@@ -67,11 +87,23 @@ def _hash_token(token: str) -> str:
 @router.get("/config", response_model=AuthConfig)
 def auth_config():
     """Что доступно на этом сервере (например, отправка писем для сброса пароля)."""
-    return AuthConfig(password_reset_email=emailer.is_configured())
+    contact = os.getenv("CONTACT_EMAIL") or os.getenv("SMTP_FROM") or os.getenv("SMTP_USER") or None
+    return AuthConfig(password_reset_email=emailer.is_configured(), contact_email=contact,
+                      operator_name=os.getenv("OPERATOR_NAME") or None)
+
+
+def _check_password(user: User, password: str, request: Request) -> None:
+    """For actions that need the current password; limits guessing it with a stolen session."""
+    key = f"user:{user.id}"
+    limiter.check("password-check", key, *ratelimit.PASSWORD_CHECK)
+    if not verify_password(password, user.password_hash):
+        limiter.hit("password-check", key, *ratelimit.PASSWORD_CHECK)
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is wrong")
 
 
 @router.post("/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
-def register(data: Credentials, db: Session = Depends(get_db)):
+def register(data: Credentials, request: Request, db: Session = Depends(get_db)):
+    limiter.hit("register-ip", client_ip(request), *ratelimit.REGISTER_IP)
     email = data.email.strip().lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
@@ -89,10 +121,17 @@ def register(data: Credentials, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenOut)
-def login(data: LoginIn, db: Session = Depends(get_db)):
-    user = db.scalar(select(User).where(User.email == data.email.strip().lower()))
+def login(data: LoginIn, request: Request, db: Session = Depends(get_db)):
+    """Вход. После 5 неверных паролей к одному email вход для него закрывается на 15 минут,
+    а с одного адреса можно не больше 20 попыток за 10 минут."""
+    email = data.email.strip().lower()
+    limiter.hit("login-ip", client_ip(request), *ratelimit.LOGIN_IP)
+    limiter.check("login-fail", email, *ratelimit.LOGIN_FAILS)
+    user = db.scalar(select(User).where(User.email == email))
     if not user or not verify_password(data.password, user.password_hash):
+        limiter.hit("login-fail", email, *ratelimit.LOGIN_FAILS)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
+    limiter.clear("login-fail", email)
     return TokenOut(access_token=create_token(user.id), email=user.email)
 
 
@@ -110,6 +149,7 @@ def forgot_password(data: ForgotIn, request: Request, background: BackgroundTask
     """
     if not emailer.is_configured():
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Password reset by email is not configured")
+    limiter.hit("forgot-ip", client_ip(request), *ratelimit.FORGOT_IP)
     done = {"detail": "If this email is registered, a reset link has been sent"}
 
     user = db.scalar(select(User).where(User.email == data.email.strip().lower()))
@@ -143,8 +183,9 @@ def forgot_password(data: ForgotIn, request: Request, background: BackgroundTask
 
 
 @router.post("/reset-password", response_model=TokenOut)
-def reset_password(data: ResetIn, db: Session = Depends(get_db)):
+def reset_password(data: ResetIn, request: Request, db: Session = Depends(get_db)):
     """Задать новый пароль по ссылке из письма. Сразу выполняет вход."""
+    limiter.hit("reset-ip", client_ip(request), *ratelimit.RESET_IP)
     reset = db.scalar(select(PasswordReset).where(PasswordReset.token_hash == _hash_token(data.token)))
     if not reset or reset.used_at is not None or reset.expires_at < utcnow():
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Reset link is invalid or expired")
@@ -160,11 +201,32 @@ def reset_password(data: ResetIn, db: Session = Depends(get_db)):
 
 
 @router.post("/change-password", response_model=TokenOut)
-def change_password(data: ChangeIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def change_password(
+    data: ChangeIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
     """Сменить пароль, зная текущий. Входы на других устройствах после этого закроются."""
-    if not verify_password(data.current_password, user.password_hash):
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is wrong")
+    _check_password(user, data.current_password, request)
     user.password_hash = hash_password(data.new_password)
     user.password_changed_at = utcnow()
     db.commit()
     return TokenOut(access_token=create_token(user.id), email=user.email)
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account(
+    data: DeleteIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    """Удалить аккаунт и все его данные навсегда: операции, счета, переводы, категории,
+    бюджеты, регулярные платежи, цели, ключи. Нужен текущий пароль. Отменить нельзя."""
+    _check_password(user, data.password, request)
+    uid = user.id
+    goal_ids = select(SavingsGoal.id).where(SavingsGoal.user_id == uid)
+    rule_ids = select(RecurringRule.id).where(RecurringRule.user_id == uid)
+    # Explicit order instead of relying on ON DELETE CASCADE: SQLite only enforces
+    # foreign keys when asked to, and this must work the same everywhere.
+    db.execute(delete(GoalContribution).where(GoalContribution.goal_id.in_(goal_ids)))
+    db.execute(delete(RecurringRun).where(RecurringRun.rule_id.in_(rule_ids)))
+    for model in (Transaction, Transfer, RecurringRule, Budget, SavingsGoal, Account, Category, ApiKey, PasswordReset):
+        db.execute(delete(model).where(model.user_id == uid))
+    db.execute(delete(User).where(User.id == uid))
+    db.commit()

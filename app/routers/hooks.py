@@ -20,7 +20,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import rates
+from .. import rates, ratelimit
+from ..ratelimit import limiter
 from ..auth import get_current_user, utcnow
 from ..database import get_db
 from ..models import Account, ApiKey, Transaction, User
@@ -145,6 +146,7 @@ def user_from_key(
     if not key or not key.startswith(KEY_PREFIX):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Personal key is missing",
                             headers={"WWW-Authenticate": "Bearer"})
+    limiter.hit("hook-key", hash_key(key)[:16], *ratelimit.HOOK_KEY)
     api_key = db.scalar(select(ApiKey).where(ApiKey.key_hash == hash_key(key)))
     if not api_key:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Personal key is wrong or was deleted",
