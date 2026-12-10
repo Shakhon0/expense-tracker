@@ -1,20 +1,22 @@
 from datetime import date as Date
 from datetime import datetime as DateTime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from .models import TransactionType
 
 
 # ---------- Categories ----------
 class CategoryCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=50)
     type: TransactionType
 
 
 class CategoryUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=50)
 
 
@@ -23,6 +25,12 @@ class CategoryOut(BaseModel):
     id: int
     name: str
     type: TransactionType
+
+
+from .timeutil import check_year
+
+# A date people enter: must be a real year (1990–2100), not a typo.
+Day = Annotated[Date, AfterValidator(check_year)]
 
 
 # ---------- Accounts ----------
@@ -89,7 +97,7 @@ class TransferCreate(BaseModel):
         default=None, gt=0, max_digits=12, decimal_places=2,
         description="Сколько пришло (для разных валют; если не указано — по курсу ЧНБ)",
     )
-    date: Date | None = None
+    date: Day | None = None
     description: str | None = Field(default=None, max_length=255)
 
 
@@ -109,7 +117,7 @@ class TransactionCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     type: TransactionType
-    date: Date
+    date: Day
     description: str | None = Field(default=None, max_length=255)
     category_id: int | None = None
     account_id: int | None = Field(default=None, description="Если не указан — основной счёт")
@@ -119,7 +127,7 @@ class TransactionUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
     type: TransactionType | None = None
-    date: Date | None = None
+    date: Day | None = None
     description: str | None = Field(default=None, max_length=255)
     category_id: int | None = None
     account_id: int | None = None
@@ -202,7 +210,7 @@ class RecurringCreate(BaseModel):
     category_id: int | None = None
     description: str | None = Field(default=None, max_length=255)
     day_of_month: int = Field(ge=1, le=31)
-    start_date: Date | None = None  # default: today
+    start_date: Day | None = None  # default: today
     account_id: int | None = None
 
 
@@ -257,7 +265,7 @@ class GoalCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     target_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     currency: Currency = "CZK"
-    target_date: Date | None = None
+    target_date: Day | None = None
     saved: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2,
                                   description="Сколько уже отложено (необязательно)")
 
@@ -266,14 +274,14 @@ class GoalUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     name: str | None = Field(default=None, min_length=1, max_length=80)
     target_amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
-    target_date: Date | None = None
+    target_date: Day | None = None
     archived: bool | None = None
 
 
 class ContributionCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     amount: Decimal = Field(max_digits=12, decimal_places=2, description="Отрицательная сумма — забрать из цели")
-    date: Date | None = None
+    date: Day | None = None
     note: str | None = Field(default=None, max_length=255)
 
 
@@ -328,7 +336,7 @@ class PaymentHook(BaseModel):
     card: str | None = Field(default=None, max_length=255, description="Название карты в Wallet")
     currency: str | None = Field(default=None, max_length=8)
     type: TransactionType = TransactionType.expense
-    date: Date | None = None
+    date: Day | None = None
     text: str | None = Field(default=None, max_length=1000, description="Текст уведомления (Android)")
     source: str | None = Field(default=None, max_length=20)
 

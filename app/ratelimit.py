@@ -66,8 +66,14 @@ HOOK_KEY = (60, MINUTE)              # Apple Pay / Android payments per key
 
 
 def client_ip(request: Request) -> str:
-    """Render puts the real visitor address first in X-Forwarded-For."""
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """The visitor's address, in a form a visitor can't fake.
+
+    Render sits behind Cloudflare, which sets True-Client-IP / CF-Connecting-IP
+    and overwrites whatever the visitor sent. X-Forwarded-For is NOT used:
+    Render only appends to it, so a visitor can put any address there.
+    """
+    for header in ("true-client-ip", "cf-connecting-ip"):
+        value = request.headers.get(header)
+        if value and value.strip():
+            return value.strip()[:64]
     return request.client.host if request.client else "unknown"

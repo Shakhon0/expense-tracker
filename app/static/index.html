@@ -1356,7 +1356,8 @@ function renderAlerts() {
 function renderBudgets() {
   const expenseCats = state.categories.filter((c) => c.type === "expense");
   if (!expenseCats.length) {
-    $("budgets").innerHTML = `<div class="empty"><h3>Нет категорий расходов</h3><p>Бюджет задаётся для категории. Сначала создайте категории на вкладке «Категории».</p></div>`;
+    $("budgets").innerHTML = `<div class="empty"><h3>Нет категорий расходов</h3><p>Бюджет задаётся для категории. Возьмите готовый набор — потом его можно поменять в «Ещё → Категории».</p><button class="btn btn-primary" id="budgetSeed">Создать базовые категории</button></div>`;
+    $("budgetSeed").onclick = seedCategories;
     return;
   }
   const byCat = new Map(state.budgets.map((b) => [b.category_id, b]));
@@ -1596,10 +1597,13 @@ function renderList() {
   $("moreBtn")?.addEventListener("click", () => loadList(true));
 }
 
-async function seedCategories() {
+async function createDefaultCats() {
   for (const [type, names] of Object.entries(DEFAULT_CATS))
     for (const name of names) { try { await api("/categories", { method: "POST", body: JSON.stringify({ name, type }) }); } catch {} }
-  await loadCategories(); renderList(); toast("Категории созданы");
+}
+async function seedCategories() {
+  await createDefaultCats();
+  await loadCategories(); refresh(); toast("Категории созданы");
 }
 
 /* ---------- Add / edit dialog ---------- */
@@ -2432,7 +2436,7 @@ async function submitAuth(e) {
     if (!email || !password) return err("Введите email и пароль");
     const r = await api(`/auth/${authMode}`, { method: "POST", body: JSON.stringify({ email, password }) });
     store.set(TOKEN_KEY, r.access_token); store.set(EMAIL_KEY, r.email);
-    startApp(authMode === "register" ? "Аккаунт создан" : "");
+    startApp(authMode === "register" ? "Аккаунт создан" : "", authMode === "register");
   } catch (ex) { err(ex.message); }
   finally { const b = $("authSubmit"); if (b) b.disabled = false; }
 }
@@ -2586,13 +2590,18 @@ $("pwForm").onsubmit = async (e) => {
   } catch (ex) { $("pwError").textContent = ex.message; }
 };
 
-async function startApp(greeting = "") {
+async function startApp(greeting = "", isNew = false) {
   const email = store.get(EMAIL_KEY) || "";
   $("accountBtn").textContent = (email[0] || "?").toUpperCase();
   $("accountEmail").textContent = email;
   $("authScreen").hidden = true; $("app").hidden = false;
   if (greeting) toast(greeting);
   try { await Promise.all([loadCategories(), loadAccounts()]); } catch (e) { if (store.get(TOKEN_KEY)) toast("Сервер не отвечает. Проверьте, что он запущен.", true); return; }
+  if (isNew && !state.categories.length) {
+    // a new account starts with a ready set of categories; they can be renamed or deleted later
+    await createDefaultCats();
+    try { await loadCategories(); } catch {}
+  }
   try {
     const { created } = await api("/recurring/apply", { method: "POST" });
     if (created) toast(`Добавлено регулярных платежей: ${created}`);

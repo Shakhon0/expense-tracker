@@ -11,6 +11,12 @@ from ..schemas import CategoryCreate, CategoryOut, CategoryUpdate
 router = APIRouter(prefix="/categories", tags=["categories"])
 
 
+def _name_taken(db: Session, user: User, name: str, type_, except_id: int | None = None) -> bool:
+    """«Еда» and «еда» are the same category (compared in Python: SQLite only lowercases Latin)."""
+    rows = db.execute(select(Category.id, Category.name).where(Category.user_id == user.id, Category.type == type_)).all()
+    return any(n.casefold() == name.casefold() and i != except_id for i, n in rows)
+
+
 def _get_or_404(db: Session, category_id: int, user: User) -> Category:
     category = db.get(Category, category_id)
     if not category or category.user_id != user.id:
@@ -22,6 +28,8 @@ def _get_or_404(db: Session, category_id: int, user: User) -> Category:
 def create_category(
     data: CategoryCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ):
+    if _name_taken(db, user, data.name, data.type):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Category already exists")
     category = Category(name=data.name.strip(), type=data.type, user_id=user.id)
     db.add(category)
     try:
@@ -55,6 +63,8 @@ def rename_category(
     category_id: int, data: CategoryUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ):
     category = _get_or_404(db, category_id, user)
+    if _name_taken(db, user, data.name, category.type, except_id=category.id):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Category already exists")
     category.name = data.name.strip()
     try:
         db.commit()

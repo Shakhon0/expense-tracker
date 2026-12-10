@@ -7,6 +7,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from ..auth import get_current_user
+from ..timeutil import today as local_today
 from ..database import get_db
 from ..models import Category, Transaction, TransactionType, User
 from ..schemas import Balance, CategoryStat, DayStat, MonthlyStats, MonthTrend
@@ -92,7 +93,7 @@ def monthly_stats(
     income, expense, count = _sum_by_type(db, *filters)
 
     # For the current month, average over days elapsed so far, not the whole month.
-    today = date.today()
+    today = local_today()
     if start <= today <= end:
         days = today.day
     elif start > today:
@@ -120,7 +121,7 @@ def monthly_trend(
     user: User = Depends(get_current_user),
 ):
     """Доходы/расходы по месяцам за последние N месяцев (для графиков)."""
-    today = date.today()
+    today = local_today()
     result = []
     y, m = today.year, today.month
     for _ in range(months):

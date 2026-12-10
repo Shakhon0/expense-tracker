@@ -8,6 +8,7 @@ from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from .. import rates
+from ..timeutil import today
 from ..auth import get_current_user
 from ..database import get_db
 from ..models import Account, RecurringRule, Transaction, TransactionType, Transfer, User
@@ -45,12 +46,16 @@ def default_account(db: Session, user_id: int) -> Account:
     return acc
 
 
-def resolve_account(db: Session, account_id: int | None, user: User) -> Account:
+def resolve_account(db: Session, account_id: int | None, user: User, keep: int | None = None) -> Account:
+    """The account for a new operation. Archived accounts take nothing new
+    (except `keep`: the account an edited operation already is on)."""
     if account_id is None:
         return default_account(db, user.id)
     acc = db.get(Account, account_id)
     if not acc or acc.user_id != user.id:
         raise HTTPException(422, "Account does not exist")
+    if acc.archived and acc.id != keep:
+        raise HTTPException(422, "Account is archived — restore it to add operations")
     return acc
 
 
@@ -299,7 +304,7 @@ def create_transfer(data: TransferCreate, db: Session = Depends(get_db), user: U
     dst = resolve_account(db, data.to_account_id, user)
     if src.id == dst.id:
         raise HTTPException(422, "Choose two different accounts")
-    day = data.date or date.today()
+    day = data.date or today()
     amount_to = data.amount_to
     if src.currency == dst.currency:
         amount_to = data.amount
@@ -330,4 +335,4 @@ def get_rates(on: date | None = None, db: Session = Depends(get_db), user: User 
         except rates.RateUnavailable:
             result[cur] = None
     db.commit()
-    return {"date": on or date.today(), "base": rates.BASE, "rates": result}
+    return {"date": on or today(), "base": rates.BASE, "rates": result}

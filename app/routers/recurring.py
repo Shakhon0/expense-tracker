@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_user
+from ..timeutil import today as local_today
 from ..database import get_db
 from ..models import RecurringRule, RecurringRun, Transaction, User
 from .. import rates
@@ -47,7 +48,7 @@ def apply_recurring(db: Session, today: date | None = None, user_id: int | None 
     Safe to call many times: each (rule, month) pair is recorded in recurring_runs,
     so nothing is ever created twice.
     """
-    today = today or date.today()
+    today = today or local_today()
     created = 0
     stmt = select(RecurringRule).where(RecurringRule.active.is_(True))
     if user_id is not None:
@@ -62,7 +63,9 @@ def apply_recurring(db: Session, today: date | None = None, user_id: int | None 
             due = _date_in_month(y, m, rule.day_of_month)
             if period in done or due < rule.start_date or due > today:
                 continue
-            account = rule.account or (default_account(db, rule.user_id) if rule.user_id else None)
+            # an archived account takes nothing new: such payments go to the main account
+            account = rule.account if rule.account and not rule.account.archived else (
+                default_account(db, rule.user_id) if rule.user_id else None)
             try:
                 owner = db.get(User, rule.user_id) if rule.user_id else None
                 base = rates.convert(db, rule.amount, account.currency if account else "CZK",
@@ -89,7 +92,7 @@ def apply_recurring(db: Session, today: date | None = None, user_id: int | None 
 
 def _out(rule: RecurringRule) -> RecurringOut:
     out = RecurringOut.model_validate(rule)
-    out.next_date = _next_date(rule, date.today())
+    out.next_date = _next_date(rule, local_today())
     return out
 
 
@@ -119,7 +122,7 @@ def create_rule(
     если день оплаты сегодня, операция появится сразу, иначе в ближайший день оплаты."""
     check_category(db, data.category_id, data.type, user)
     values = data.model_dump()
-    values["start_date"] = values["start_date"] or date.today()
+    values["start_date"] = values["start_date"] or local_today()
     values["account_id"] = resolve_account(db, data.account_id, user).id
     rule = RecurringRule(**values, user_id=user.id)
     db.add(rule)
@@ -144,7 +147,7 @@ def update_rule(
     if "category_id" in changes:
         check_category(db, changes["category_id"], rule.type, user)
     if "account_id" in changes:
-        changes["account_id"] = resolve_account(db, changes["account_id"], user).id
+        changes["account_id"] = resolve_account(db, changes["account_id"], user, keep=rule.account_id).id
     for key, value in changes.items():
         setattr(rule, key, value)
     db.commit()

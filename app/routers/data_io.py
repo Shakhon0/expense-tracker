@@ -60,6 +60,18 @@ def _transactions(db: Session, user: User, date_from, date_to, type_, category_i
     return list(db.scalars(stmt).all())
 
 
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def safe_text(value: str | None) -> str:
+    """Text that a spreadsheet must not run as a formula.
+
+    A comment like =HYPERLINK("http://evil", "click") — from a bank statement or a shop name —
+    would otherwise become a live formula when the file is opened in Excel/Sheets."""
+    value = value or ""
+    return "'" + value if value.startswith(FORMULA_START) else value
+
+
 def _filename(ext: str, date_from: date | None, date_to: date | None) -> str:
     if date_from and date_to:
         part = f"{date_from:%Y-%m-%d}_{date_to:%Y-%m-%d}"
@@ -101,9 +113,9 @@ def export_csv(
             tx.type.value,
             f"{tx.amount:.2f}",
             tx.account.currency if tx.account else "CZK",
-            tx.account.name if tx.account else "",
-            tx.category.name if tx.category else "",
-            tx.description or "",
+            safe_text(tx.account.name if tx.account else ""),
+            safe_text(tx.category.name if tx.category else ""),
+            safe_text(tx.description),
             f"{(tx.amount_base if tx.amount_base is not None else tx.amount):.2f}",
             base,
         ])
@@ -149,6 +161,11 @@ def export_xlsx(
                    tx.account.name if tx.account else "",
                    tx.category.name if tx.category else "Без категории", tx.description or "",
                    float(sign * base)])
+    # text columns (account, category, description) stay text, never formulas
+    for row in ws.iter_rows(min_row=2, min_col=5, max_col=7):
+        for cell in row:
+            if isinstance(cell.value, str):
+                cell.data_type = "s"
     for cell in ws[1]:
         cell.font, cell.fill = head_font, head_fill
         cell.alignment = Alignment(vertical="center")
@@ -186,6 +203,7 @@ def export_xlsx(
             f"'Операции'!$F$2:$F${last},A{r},'Операции'!$B$2:$B${last},B{r}))",
             f"=COUNTIFS('Операции'!$F$2:$F${last},A{r},'Операции'!$B$2:$B${last},B{r})",
         ])
+        ss.cell(r, 1).data_type = "s"
         ss.cell(r, 3).number_format = czk
     for cell in ss[1]:
         cell.font, cell.fill = head_font, head_fill
@@ -357,6 +375,8 @@ async def import_csv(
                 account = accounts_by_name.get(acc_name.casefold())
                 if account is None:
                     raise RowError(f"нет счёта «{acc_name}» — создайте его или уберите колонку")
+                if account.archived:
+                    raise RowError(f"счёт «{acc_name}» в архиве — верните его из архива")
         except RowError as exc:
             error_count += 1
             if len(errors) < 50:

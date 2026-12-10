@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from .. import rates, ratelimit
 from ..ratelimit import limiter
 from ..auth import get_current_user, utcnow
+from ..timeutil import today as local_today
 from ..database import get_db
 from ..models import Account, ApiKey, Transaction, User
 from ..schemas import ApiKeyCreate, ApiKeyCreated, ApiKeyOut, PaymentHook, PaymentHookResult
@@ -210,7 +211,7 @@ def payment_hook(data: PaymentHook, db: Session = Depends(get_db), user: User = 
     merchant = (data.merchant or "").strip() or None
     description = merchant or ((data.text or "").strip()[:100] or None)
     account = pick_account(db, user, data.card)
-    day = data.date or datetime.now(APP_TZ).date()
+    day = data.date or local_today()
 
     # Paid in another currency than the card's (e.g. € abroad with a CZK card): convert by ČNB.
     if currency and currency != account.currency and currency in rates.CURRENCIES:

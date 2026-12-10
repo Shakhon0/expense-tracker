@@ -4,9 +4,9 @@ from datetime import timedelta
 import os
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
@@ -38,7 +38,9 @@ RESET_COOLDOWN = timedelta(minutes=1)  # don't send more than one email a minute
 
 
 class Credentials(BaseModel):
-    email: str = Field(min_length=3, max_length=255, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    # phone keyboards often add a space after an autocompleted email — strip it before checking
+    email: Annotated[str, BeforeValidator(lambda v: v.strip() if isinstance(v, str) else v)] = Field(
+        min_length=3, max_length=255, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     password: str = Field(min_length=8, max_length=128)
 
 

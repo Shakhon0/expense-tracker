@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_user
+from ..timeutil import today
 from ..database import get_db
 from ..models import Category, RecurringRun, Transaction, TransactionType, User
 from ..schemas import QuickSuggestion, TransactionCreate, TransactionOut, TransactionPage, TransactionUpdate
@@ -116,7 +117,7 @@ def quick_suggestions(
     """Частые операции для быстрого ввода: одинаковые тип + категория + комментарий,
     с суммой из последнего раза. Операции, созданные регулярными платежами, не учитываются —
     они и так добавляются сами."""
-    since = date.today() - timedelta(days=days)
+    since = today() - timedelta(days=days)
     auto_ids = select(RecurringRun.transaction_id).where(RecurringRun.transaction_id.is_not(None))
     rows = db.scalars(
         select(Transaction)
@@ -195,7 +196,7 @@ def update_transaction(
     new_category = changes.get("category_id", tx.category_id)
     check_category(db, new_category, new_type, user)
     if "account_id" in changes:
-        changes["account_id"] = resolve_account(db, changes["account_id"], user).id
+        changes["account_id"] = resolve_account(db, changes["account_id"], user, keep=tx.account_id).id
 
     for key, value in changes.items():
         setattr(tx, key, value)

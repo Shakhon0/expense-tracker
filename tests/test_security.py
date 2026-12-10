@@ -85,9 +85,9 @@ def test_login_limit_per_ip(client):
     for i in range(20):
         anon.post("/auth/login", json={"email": f"x{i}@example.com", "password": "whatever1"})
     assert anon.post("/auth/login", json={"email": "me@example.com", "password": PASSWORD}).status_code == 429
-    # a different visitor (Render sends the real address in X-Forwarded-For)
+    # a different visitor (Cloudflare in front of Render sends the real address)
     r = anon.post("/auth/login", json={"email": "me@example.com", "password": PASSWORD},
-                  headers={"X-Forwarded-For": "203.0.113.7, 10.0.0.1"})
+                  headers={"True-Client-IP": "203.0.113.7"})
     assert r.status_code == 200
 
 

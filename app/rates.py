@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .models import ExchangeRate
+from .timeutil import today as local_today
 
 log = logging.getLogger("rates")
 
@@ -112,7 +113,7 @@ def rate(db: Session, currency: str, on: date | None = None) -> Decimal:
         return Decimal(1)
     if currency not in CURRENCIES:
         raise RateUnavailable(f"Unsupported currency {currency}")
-    today = date.today()
+    today = local_today()
     on = min(on or today, today)
     monthly = currency in MONTHLY
     found = _cached(db, currency, on, MAX_AGE[monthly])

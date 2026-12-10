@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from ..auth import get_current_user
+from ..timeutil import today as local_today
 from ..database import get_db
 from ..models import GoalContribution, SavingsGoal, User
 from ..schemas import ContributionCreate, ContributionOut, GoalCreate, GoalOut, GoalUpdate
@@ -29,7 +30,7 @@ def months_between(today: date, target: date) -> int:
 
 
 def goal_out(goal: SavingsGoal, today: date | None = None) -> GoalOut:
-    today = today or date.today()
+    today = today or local_today()
     saved = sum((c.amount for c in goal.contributions), Decimal(0)).quantize(CENT)
     remaining = max(goal.target_amount - saved, Decimal(0)).quantize(CENT)
     percent = float(saved / goal.target_amount * 100) if goal.target_amount else 0.0
@@ -82,7 +83,7 @@ def create_goal(data: GoalCreate, db: Session = Depends(get_db), user: User = De
     goal = SavingsGoal(user_id=user.id, name=data.name, target_amount=data.target_amount,
                        currency=data.currency, target_date=data.target_date, archived=False)
     if data.saved:
-        goal.contributions.append(GoalContribution(amount=data.saved, date=date.today(), note="Уже было отложено"))
+        goal.contributions.append(GoalContribution(amount=data.saved, date=local_today(), note="Уже было отложено"))
     db.add(goal)
     db.commit()
     return goal_out(_get_or_404(db, goal.id, user))
@@ -118,7 +119,7 @@ def add_contribution(
     saved = sum((c.amount for c in goal.contributions), Decimal(0))
     if saved + data.amount < 0:
         raise HTTPException(422, "Can't take back more than was saved")
-    goal.contributions.append(GoalContribution(amount=data.amount, date=data.date or date.today(), note=data.note))
+    goal.contributions.append(GoalContribution(amount=data.amount, date=data.date or local_today(), note=data.note))
     db.commit()
     db.expire(goal)
     return goal_out(_get_or_404(db, goal_id, user))
