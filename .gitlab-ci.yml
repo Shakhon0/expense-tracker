@@ -1,6 +1,11 @@
 # GitLab CI: runs the tests on every push and merge request.
 # Results: GitLab → project → Build → Pipelines.
 # Two jobs run in parallel: a fast one on SQLite (like the local app) and one on PostgreSQL (like the server).
+#
+# Database backup: on a schedule (Build → Pipeline schedules) the backup job saves a full copy of
+# the live database as a pipeline artifact, kept for 90 days. It needs the CI/CD variable
+# BACKUP_DATABASE_URL (masked, protected). Deliberately NOT called DATABASE_URL: the app reads
+# DATABASE_URL, and the tests must never touch the live database.
 
 default:
   image: python:3.12-slim
@@ -15,15 +20,24 @@ variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   PYTHONDONTWRITEBYTECODE: "1"
 
-stages: [test]
+stages: [test, backup]
+
+# Tests run on pushes, not in the scheduled backup pipeline.
+.test-rules: &test-rules
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - when: on_success
 
 tests-sqlite:
   stage: test
+  <<: *test-rules
   script:
     - python -m pytest -q
 
 tests-postgres:
   stage: test
+  <<: *test-rules
   services:
     - name: postgres:16-alpine
       alias: postgres
@@ -35,3 +49,27 @@ tests-postgres:
     TEST_POSTGRES_URL: "postgresql://ci:ci@postgres:5432/ci"
   script:
     - python -m pytest -q
+
+backup-database:
+  stage: backup
+  image: postgres:18-alpine   # pg_dump must be at least as new as the server
+  cache: []
+  before_script: []
+  rules:
+    - if: '$BACKUP_DATABASE_URL && $CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$BACKUP_DATABASE_URL && $CI_PIPELINE_SOURCE == "web"'   # "Run pipeline" button
+  script:
+    - mkdir -p backups
+    - URL=$(printf '%s' "$BACKUP_DATABASE_URL" | sed 's/+psycopg//')
+    - FILE="backups/moi-dengi-$(date -u +%Y-%m-%d_%H%M).dump"
+    - pg_dump --format=custom --no-owner --no-privileges --dbname="$URL" --file="$FILE"
+    # check the file is a readable dump that contains the main tables
+    - pg_restore --list "$FILE" > contents.txt
+    - grep -q "TABLE DATA public transactions" contents.txt
+    - grep -q "TABLE DATA public users" contents.txt
+    - ls -lh backups
+    - echo "Backup OK — restore with pg_restore (see ИНСТРУКЦИЯ.md)"
+  artifacts:
+    name: "moi-dengi-backup-$CI_PIPELINE_ID"
+    paths: [backups/]
+    expire_in: 90 days
