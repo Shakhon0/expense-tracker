@@ -4,6 +4,8 @@ from datetime import timedelta
 import os
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from typing import Literal
+
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -13,7 +15,7 @@ from ..ratelimit import client_ip, limiter
 from ..auth import create_token, get_current_user, hash_password, utcnow, verify_password
 from ..database import get_db
 from ..migrations import claim_orphans
-from .accounts import backfill
+from .accounts import backfill, recompute_base
 from ..models import (
     Account,
     ApiKey,
@@ -54,6 +56,15 @@ class TokenOut(BaseModel):
 class MeOut(BaseModel):
     id: int
     email: str
+    base_currency: str = "CZK"
+
+
+class SettingsIn(BaseModel):
+    base_currency: Literal["CZK", "EUR", "USD", "KZT"]
+
+
+class SettingsOut(MeOut):
+    not_converted: int = 0  # operations waiting for an exchange rate (counted later)
 
 
 class ForgotIn(BaseModel):
@@ -137,7 +148,20 @@ def login(data: LoginIn, request: Request, db: Session = Depends(get_db)):
 
 @router.get("/me", response_model=MeOut)
 def me(user: User = Depends(get_current_user)):
-    return MeOut(id=user.id, email=user.email)
+    return MeOut(id=user.id, email=user.email, base_currency=user.base_currency or "CZK")
+
+
+@router.patch("/settings", response_model=SettingsOut)
+def update_settings(data: SettingsIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Основная валюта: в ней показываются итоги, графики, бюджеты и общий остаток.
+    При смене все операции пересчитываются по курсам ЧНБ на их даты.
+    Лимиты бюджетов не пересчитываются — их стоит поправить вручную."""
+    missing = 0
+    if data.base_currency != user.base_currency:
+        user.base_currency = data.base_currency
+        missing = recompute_base(db, user)
+        db.commit()
+    return SettingsOut(id=user.id, email=user.email, base_currency=user.base_currency, not_converted=missing)
 
 
 @router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)

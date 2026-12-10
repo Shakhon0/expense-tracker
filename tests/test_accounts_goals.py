@@ -304,3 +304,54 @@ def test_android_notification_text(client):
     assert tx["amount"] == "89.00" and tx["source"] == "android" and tx["description"].startswith("Platba kartou")
     assert client.post("/hooks/payment", headers={"X-Api-Key": key}, json={"merchant": "X"}).status_code == 422
     assert client.post("/hooks/payment", headers={"X-Api-Key": key}, json={"amount": "Kč"}).status_code == 422
+
+
+# ---------------------------------------------------------------- main currency
+
+def test_main_currency_tenge(client):
+    """A user from Kazakhstan: totals, budgets and balances in tenge."""
+    assert client.get("/auth/me").json()["base_currency"] == "CZK"
+    food = make_cat(client, "Еда", "expense")
+    day = date.today()
+    # 100 Kč before switching
+    client.post("/transactions", json={"amount": "100", "type": "expense", "date": day.isoformat(), "category_id": food})
+
+    r = client.patch("/auth/settings", json={"base_currency": "KZT"})
+    assert r.status_code == 200 and r.json()["base_currency"] == "KZT" and r.json()["not_converted"] == 0
+    # 100 Kč / 0.04901 Kč per ₸ = 2040.40 ₸
+    tx = client.get("/transactions").json()["items"][0]
+    assert tx["amount"] == "100.00" and tx["amount_base"] == "2040.40"
+
+    kzt = account(client, name="Kaspi", currency="KZT", initial_balance="50000")
+    client.post("/transactions", json={"amount": "3000", "type": "expense", "date": day.isoformat(),
+                                       "account_id": kzt["id"], "category_id": food})
+    stats = client.get("/stats/monthly", params={"year": day.year, "month": day.month}).json()
+    assert Decimal(stats["expense"]) == Decimal("5040.40")
+    client.put(f"/budgets/{food}", json={"amount": "5000"})
+    b = client.get("/budgets", params={"year": day.year, "month": day.month}).json()[0]
+    assert Decimal(b["spent"]) == Decimal("5040.40") and b["status"] == "over"
+
+    overview = client.get("/accounts").json()
+    assert overview["base_currency"] == "KZT"
+    a = {x["name"]: x for x in overview["accounts"]}
+    assert a["Kaspi"]["balance"] == "47000.00" and a["Kaspi"]["balance_base"] == "47000.00"
+    assert a["Основной"]["balance_base"] == "-2040.40"
+    assert Decimal(overview["total_base"]) == Decimal("44959.60")
+
+    # EUR account: € → ₸ through CZK (24.40 / 0.04901)
+    eur = account(client, name="EUR", currency="EUR")
+    t = client.post("/transactions", json={"amount": "1", "type": "expense", "date": day.isoformat(), "account_id": eur["id"]}).json()
+    assert t["amount_base"] == "497.86"
+
+    # back to crowns: everything recounted
+    client.patch("/auth/settings", json={"base_currency": "CZK"})
+    bases = sorted(i["amount_base"] for i in client.get("/transactions").json()["items"])
+    assert bases == ["100.00", "147.03", "24.40"]
+    assert client.patch("/auth/settings", json={"base_currency": "RUB"}).status_code == 422
+
+
+def test_main_currency_export(client):
+    client.patch("/auth/settings", json={"base_currency": "KZT"})
+    client.post("/transactions", json={"amount": "100", "type": "expense", "date": date.today().isoformat()})
+    rows = client.get("/export/transactions.csv").content.decode("utf-8-sig").splitlines()
+    assert rows[1].endswith(",2040.40,KZT")

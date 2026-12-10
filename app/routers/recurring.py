@@ -64,7 +64,9 @@ def apply_recurring(db: Session, today: date | None = None, user_id: int | None 
                 continue
             account = rule.account or (default_account(db, rule.user_id) if rule.user_id else None)
             try:
-                base = rates.to_base(db, rule.amount, account.currency if account else "CZK", due)
+                owner = db.get(User, rule.user_id) if rule.user_id else None
+                base = rates.convert(db, rule.amount, account.currency if account else "CZK",
+                                     owner.base_currency if owner else "CZK", due)
             except rates.RateUnavailable:
                 base = None  # filled in later by accounts.backfill
             tx = Transaction(

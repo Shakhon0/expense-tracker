@@ -93,7 +93,8 @@ def export_csv(
     """CSV: comma-separated, dot as the decimal separator, UTF-8 with BOM (so Excel shows Cyrillic)."""
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerow(["date", "type", "amount", "currency", "account", "category", "description", "amount_czk"])
+    base = user.base_currency or "CZK"
+    w.writerow(["date", "type", "amount", "currency", "account", "category", "description", "amount_main", "main_currency"])
     for tx in _transactions(db, user, date_from, date_to, type, category_id, account_id):
         w.writerow([
             tx.date.isoformat(),
@@ -104,6 +105,7 @@ def export_csv(
             tx.category.name if tx.category else "",
             tx.description or "",
             f"{(tx.amount_base if tx.amount_base is not None else tx.amount):.2f}",
+            base,
         ])
     return _download(
         ("﻿" + buf.getvalue()).encode("utf-8"),
@@ -129,14 +131,16 @@ def export_xlsx(
 
     rows = _transactions(db, user, date_from, date_to, type, category_id, account_id)
     money = '#,##0.00'
-    czk = '#,##0.00 "Kč"'
+    base = user.base_currency or "CZK"
+    symbol = {"CZK": "Kč", "EUR": "€", "USD": "$", "KZT": "₸"}.get(base, base)
+    czk = f'#,##0.00 "{symbol}"'
     head_font = Font(bold=True, color="FFFFFF")
     head_fill = PatternFill("solid", fgColor="2E3A9E")
 
     wb = Workbook()
     ws = wb.active
     ws.title = "Операции"
-    ws.append(["Дата", "Тип", "Сумма", "Валюта", "Счёт", "Категория", "Описание", "Сумма в Kč"])
+    ws.append(["Дата", "Тип", "Сумма", "Валюта", "Счёт", "Категория", "Описание", f"Сумма в {symbol}"])
     for tx in rows:
         sign = 1 if tx.type == TransactionType.income else -1
         base = tx.amount_base if tx.amount_base is not None else tx.amount
@@ -155,7 +159,7 @@ def export_xlsx(
     last = ws.max_row
     if rows:
         ws.append([])
-        ws.append(["Итого в кронах"] + [None] * 6 + [f"=SUM(H2:H{last})"])
+        ws.append([f"Итого, {symbol}"] + [None] * 6 + [f"=SUM(H2:H{last})"])
         total_row = ws.max_row
         ws.cell(total_row, 1).font = Font(bold=True)
         ws.cell(total_row, 8).font = Font(bold=True)
@@ -167,7 +171,7 @@ def export_xlsx(
 
     # Totals per category in CZK, as formulas over the first sheet so they update if the user edits it.
     ss = wb.create_sheet("Итоги")
-    ss.append(["Категория", "Тип", "Сумма, Kč", "Операций"])
+    ss.append(["Категория", "Тип", f"Сумма, {symbol}", "Операций"])
     seen: list[tuple[str, str]] = []
     for tx in rows:
         key = (tx.category.name if tx.category else "Без категории", TYPE_RU[tx.type])
@@ -369,7 +373,8 @@ async def import_csv(
             db.add(Transaction(
                 user_id=user.id, date=tx_date, type=tx_type, amount=amount,
                 description=description, category_id=category.id if category else None,
-                account_id=account.id, amount_base=base_amount(db, amount, account.currency, tx_date),
+                account_id=account.id,
+                amount_base=base_amount(db, amount, account.currency, tx_date, user.base_currency),
                 source="import",
             ))
 

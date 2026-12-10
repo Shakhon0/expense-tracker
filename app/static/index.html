@@ -463,6 +463,7 @@
         <button id="accountBtn" aria-haspopup="true" aria-expanded="false" aria-label="Аккаунт"></button>
         <div class="account-menu" id="accountMenu" hidden>
           <p id="accountEmail"></p>
+          <button id="baseCurBtn">Основная валюта: Kč</button>
           <button id="dataBtn">Скачать или загрузить данные</button>
           <button id="autoBtn">Apple Pay и Android: траты сами</button>
           <button id="changePwBtn">Сменить пароль</button>
@@ -546,7 +547,7 @@
       <p><b>Быстрый ввод:</b> строка «Часто» показывает траты, которые вы делаете чаще всего. Нажмите на неё — окно откроется уже заполненным (сумма из прошлого раза), останется нажать «Сохранить». В комментарии работает автоподсказка из ваших прошлых записей.</p>
       <p><b>Изменить или удалить:</b> значки ✎ и ✕ справа от операции.</p>
       <p><b>Фильтры:</b> кнопка с полосками — показать только расходы, только доходы, одну категорию или один счёт. Цифра на ней — сколько фильтров включено.</p>
-      <p><b>Валюты:</b> если операция на счёте в евро или другой валюте, под суммой видно, сколько это в кронах по курсу ЧНБ. Итоги сверху всегда в кронах.</p>
+      <p><b>Валюты:</b> если операция в другой валюте, под суммой видно, сколько это в основной валюте по курсу ЧНБ. Итоги сверху — в основной валюте (её можно поменять в меню аккаунта).</p>
     </div>
     <div id="list"></div>
   </section>
@@ -562,7 +563,7 @@
       <p>Счёт — это место, где лежат деньги: карта, наличные, сбережения. У каждого своя валюта: кроны, евро, доллары или тенге.</p>
       <p><b>Остаток</b> = начальный остаток + доходы − расходы ± переводы. Внесите начальный остаток таким, какой он сейчас в банке, — дальше всё посчитается само.</p>
       <p><b>Перевод</b> (⇄) — деньги переходят между вашими счетами, например снятие наличных. Он не считается ни доходом, ни расходом. Между разными валютами можно указать, сколько пришло на самом деле, иначе посчитается по курсу ЧНБ.</p>
-      <p><b>Итоги и бюджеты</b> всегда в кронах: траты в евро и других валютах пересчитываются по курсу Чешского национального банка на день операции.</p>
+      <p><b>Итоги и бюджеты</b> считаются в основной валюте (меню аккаунта → «Основная валюта»: кроны, тенге, евро или доллары). Траты в других валютах пересчитываются по курсу Чешского национального банка на день операции.</p>
     </div>
     <div id="accountsBox"></div>
   </section>
@@ -874,6 +875,25 @@
   </div>
 </dialog>
 
+<!-- Main currency dialog -->
+<dialog id="baseDialog" aria-labelledby="baseTitle">
+  <div class="dlg">
+    <h2 id="baseTitle">Основная валюта</h2>
+    <p class="data-hint">В ней показываются итоги месяца, графики, бюджеты и общий остаток по счетам. Операции в других валютах пересчитываются по курсу Чешского национального банка на день операции.</p>
+    <div class="cat-chips" id="baseChoices">
+      <button type="button" class="chip" data-base="CZK">Kč — кроны</button>
+      <button type="button" class="chip" data-base="KZT">₸ — тенге</button>
+      <button type="button" class="chip" data-base="EUR">€ — евро</button>
+      <button type="button" class="chip" data-base="USD">$ — доллары</button>
+    </div>
+    <p class="data-hint" style="margin-top:12px">Лимиты бюджетов при смене валюты не пересчитываются — проверьте их после смены.</p>
+    <div class="form-error" id="baseError" role="alert"></div>
+    <div class="dlg-actions"><div class="right">
+      <button type="button" class="btn btn-ghost" id="baseClose">Закрыть</button>
+    </div></div>
+  </div>
+</dialog>
+
 <!-- Delete account dialog -->
 <dialog id="delAccDialog" aria-labelledby="delAccTitle">
   <form class="dlg" id="delAccForm" novalidate>
@@ -968,12 +988,14 @@ const state = {
   period: "month", categories: [], items: [], total: 0, offset: 0,
   editing: null, txType: "expense", txCat: null,
   mode: "tx", rules: [], budgets: [], budgetEdit: null,
-  accounts: [], allAccounts: [], rates: { CZK: 1 }, txAcc: null, goals: [],
+  accounts: [], allAccounts: [], rates: { CZK: 1 }, txAcc: null, goals: [], base: "CZK",
 };
 const $ = (id) => document.getElementById(id);
 const fmt = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const CUR = { CZK: "Kč", EUR: "€", USD: "$", KZT: "₸" };
-const money = (v, cur = "CZK") => fmt.format(Number(v)) + " " + (CUR[cur] || cur);
+// Without a currency an amount is in the user's main currency (state.base).
+const money = (v, cur) => { cur = cur || state.base; return fmt.format(Number(v)) + " " + (CUR[cur] || cur); };
+const BASE_NAME = { CZK: "кронах", EUR: "евро", USD: "долларах", KZT: "тенге" };
 const parseAmount = (v) => { const raw = String(v || "").replace(/[\s\u00a0]/g, "").replace(",", "."); return raw ? Number(raw) : NaN; };
 const pct = (v) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(v) + "%";
 const pad = (n) => String(n).padStart(2, "0");
@@ -1063,7 +1085,7 @@ async function loadHero() {
   state.monthStats = m;
   const bal = Number(m.balance);
   $("heroLabel").textContent = bal >= 0 ? `Осталось за ${MONTHS[state.month - 1].toLowerCase()}` : `Перерасход за ${MONTHS[state.month - 1].toLowerCase()}`;
-  $("heroBalance").innerHTML = `${bal < 0 ? "−" : ""}${fmt.format(Math.abs(bal))}<small>Kč</small>`;
+  $("heroBalance").innerHTML = `${bal < 0 ? "−" : ""}${fmt.format(Math.abs(bal))}<small>${CUR[state.base]}</small>`;
   $("heroIncome").textContent = money(m.income);
   $("heroExpense").textContent = money(m.expense);
 
@@ -1100,7 +1122,7 @@ async function loadTrend() {
       <rect x="${cx + 2}" y="${y(exp)}" width="${bw}" height="${H - bottom - y(exp)}" rx="5" fill="var(--expense)"><title>Расходы: ${money(exp)}</title></rect>
       <text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="13" fill="var(--muted)">${MONTHS_SHORT[mm - 1]}</text>`;
   }).join("");
-  const grid = [0.5, 1].map((k) => `<line x1="${left}" x2="${W}" y1="${y(max * k)}" y2="${y(max * k)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="0" y="${y(max * k) + 4}" font-size="12" fill="var(--muted)">${fmt.format(Math.round(max * k))} Kč</text>`).join("");
+  const grid = [0.5, 1].map((k) => `<line x1="${left}" x2="${W}" y1="${y(max * k)}" y2="${y(max * k)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="0" y="${y(max * k) + 4}" font-size="12" fill="var(--muted)">${fmt.format(Math.round(max * k))} ${CUR[state.base]}</text>`).join("");
   $("trend").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="График доходов и расходов по месяцам">${grid}<line x1="${left}" x2="${W}" y1="${H - bottom}" y2="${H - bottom}" stroke="var(--line)"/>${bars}</svg>`;
 }
 
@@ -1345,7 +1367,7 @@ function renderList() {
       html += `<div class="row">
         <div class="dot" style="background:${catColor(t.category?.id)}" aria-hidden="true">${esc(name[0].toUpperCase())}</div>
         <div class="row-main"><div class="row-title">${esc(name)}</div>${notes.length ? `<div class="row-note">${notes.map(esc).join(" · ")}</div>` : ""}</div>
-        <div class="amt num ${t.type}">${t.type === "income" ? "+" : "−"}${money(t.amount, cur)}${cur !== "CZK" && t.amount_base != null ? `<small>≈ ${money(t.amount_base)}</small>` : ""}</div>
+        <div class="amt num ${t.type}">${t.type === "income" ? "+" : "−"}${money(t.amount, cur)}${cur !== state.base && t.amount_base != null ? `<small>≈ ${money(t.amount_base)}</small>` : ""}</div>
         <div class="row-actions">
           <button class="icon-btn" data-edit="${t.id}" aria-label="Изменить">✎</button>
           <button class="icon-btn" data-del="${t.id}" aria-label="Удалить">✕</button>
@@ -1377,7 +1399,7 @@ function renderTxAccounts() {
   const cur = currentTxAccount();
   if (cur && !list.some((a) => a.id === cur.id)) list.push(cur); // editing an operation on an archived account
   $("rowAccount").hidden = list.length < 2;
-  $("txAccounts").innerHTML = list.map((a) => `<button type="button" class="chip" data-acc="${a.id}" aria-pressed="${cur && cur.id === a.id}">${KIND_ICON[a.kind] || ""} ${esc(a.name)}${a.currency !== "CZK" ? ` (${CUR[a.currency]})` : ""}</button>`).join("");
+  $("txAccounts").innerHTML = list.map((a) => `<button type="button" class="chip" data-acc="${a.id}" aria-pressed="${cur && cur.id === a.id}">${KIND_ICON[a.kind] || ""} ${esc(a.name)}${a.currency !== state.base ? ` (${CUR[a.currency]})` : ""}</button>`).join("");
   $("txCur").textContent = CUR[cur?.currency || "CZK"];
 }
 $("txAccounts").addEventListener("click", (e) => {
@@ -1495,6 +1517,8 @@ async function deleteTx(id) {
 const KIND_NAME = { card: "Карта", cash: "Наличные", savings: "Сбережения", other: "Счёт" };
 async function loadAccounts() {
   const data = await api("/accounts?include_archived=true");
+  state.base = data.base_currency || "CZK";
+  $("baseCurBtn").textContent = `Основная валюта: ${CUR[state.base]}`;
   state.allAccounts = data.accounts;
   state.accounts = data.accounts.filter((a) => !a.archived);
   state.rates = data.rates;
@@ -1511,16 +1535,17 @@ function accRow(a) {
   return `<div class="row acc ${a.archived ? "archived" : ""}">
     <div class="dot acc-kind" style="background:var(--bg)" aria-hidden="true">${KIND_ICON[a.kind] || "📁"}</div>
     <div class="row-main"><div class="row-title">${esc(a.name)}${a.archived ? `<span class="pill">архив</span>` : ""}</div>
-      <div class="row-note">${KIND_NAME[a.kind] || "Счёт"}${a.currency !== "CZK" ? " · " + a.currency : ""}${a.wallet_card ? " · Apple Pay" : ""}</div></div>
-    <div class="amt num ${bal < 0 ? "neg" : ""}">${bal < 0 ? "−" : ""}${money(Math.abs(bal), a.currency)}${a.currency !== "CZK" && a.balance_base != null ? `<small>≈ ${money(a.balance_base)}</small>` : ""}</div>
+      <div class="row-note">${KIND_NAME[a.kind] || "Счёт"}${a.currency !== state.base ? " · " + a.currency : ""}${a.wallet_card ? " · Apple Pay" : ""}</div></div>
+    <div class="amt num ${bal < 0 ? "neg" : ""}">${bal < 0 ? "−" : ""}${money(Math.abs(bal), a.currency)}${a.currency !== state.base && a.balance_base != null ? `<small>≈ ${money(a.balance_base)}</small>` : ""}</div>
     <div class="row-actions">
       <button class="icon-btn" data-acc-edit="${a.id}" aria-label="Изменить счёт ${esc(a.name)}">✎</button>
     </div></div>`;
 }
 function renderAccounts(data, transfers) {
   const active = data.accounts.filter((a) => !a.archived), archived = data.accounts.filter((a) => a.archived);
-  const foreign = [...new Set(active.map((a) => a.currency).filter((c) => c !== "CZK"))];
-  const rateLine = foreign.map((c) => `1 ${CUR[c]} = ${fmt.format(Number(data.rates[c]))} Kč`).join(" · ");
+  const foreign = [...new Set(active.map((a) => a.currency).filter((c) => c !== state.base))];
+  const rateIn = (c) => Number(data.rates[c]) / Number(data.rates[state.base] || 1);
+  const rateLine = foreign.filter((c) => data.rates[c]).map((c) => `1 ${CUR[c]} = ${fmt.format(rateIn(c))} ${CUR[state.base]}`).join(" · ");
   let html = `<div class="acc-total"><span>Итого по счетам</span><b class="num">${money(data.total_base)}</b></div>`;
   if (rateLine) html += `<p class="data-hint" style="margin:-6px 4px 12px">Курс ЧНБ на сегодня: ${rateLine}</p>`;
   html += `<div class="rows">${active.map(accRow).join("")}</div>`;
@@ -1555,7 +1580,7 @@ function openAccount(a = null) {
   accEditing = a;
   $("accTitle").textContent = a ? "Счёт" : "Новый счёт";
   $("accName").value = a?.name ?? "";
-  $("accCur").value = a?.currency ?? "CZK";
+  $("accCur").value = a?.currency ?? state.base;
   $("accCur").disabled = !!(a && a.operations_count);
   $("accCurNote").hidden = !(a && a.operations_count);
   $("accInitial").value = a ? String(Number(a.initial_balance)).replace(".", ",") : "";
@@ -1681,7 +1706,7 @@ function openGoal(g = null) {
   $("goalTitle").textContent = g ? "Изменить цель" : "Новая цель";
   $("goalName").value = g?.name ?? "";
   $("goalTarget").value = g ? String(Number(g.target_amount)).replace(".", ",") : "";
-  $("goalCur").value = g?.currency ?? "CZK"; $("goalCur").disabled = !!g;
+  $("goalCur").value = g?.currency ?? state.base; $("goalCur").disabled = !!g;
   $("goalDate").value = g?.target_date ?? "";
   $("goalSaved").value = ""; $("goalSavedRow").hidden = !!g;
   $("goalError").textContent = ""; $("goalRemove").hidden = !g;
@@ -2197,6 +2222,27 @@ $("importFile").onchange = async (e) => {
       } catch (ex) { box.innerHTML = `<div class="import-result">${esc(ex.message)}</div>`; }
     };
   } catch (ex) { box.innerHTML = `<div class="import-result">${esc(ex.message)}</div>`; }
+};
+
+$("baseCurBtn").onclick = () => {
+  $("accountMenu").hidden = true;
+  $("baseError").textContent = "";
+  $("baseChoices").querySelectorAll("[data-base]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.base === state.base));
+  $("baseDialog").showModal();
+};
+$("baseClose").onclick = () => $("baseDialog").close();
+$("baseChoices").onclick = async (e) => {
+  const b = e.target.closest("[data-base]"); if (!b || b.dataset.base === state.base) return;
+  $("baseChoices").querySelectorAll("button").forEach((x) => (x.disabled = true));
+  $("baseError").textContent = "Пересчитываю операции…";
+  try {
+    const r = await api("/auth/settings", { method: "PATCH", body: JSON.stringify({ base_currency: b.dataset.base }) });
+    state.base = r.base_currency;
+    $("baseDialog").close();
+    toast(`Итоги теперь в ${BASE_NAME[state.base]}${r.not_converted ? ` (ещё ${r.not_converted} операций ждут курса)` : ""}`);
+    await loadAccounts(); refresh();
+  } catch (ex) { $("baseError").textContent = ex.message; }
+  finally { $("baseChoices").querySelectorAll("button").forEach((x) => (x.disabled = false)); }
 };
 
 $("deleteAccBtn").onclick = () => {

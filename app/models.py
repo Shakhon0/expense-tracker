@@ -22,6 +22,8 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     # Login tokens issued before this moment stop working (set when the password changes).
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # Main currency: totals, budgets and charts are shown in it (CZK, KZT, EUR, USD).
+    base_currency: Mapped[str] = mapped_column(String(3), default="CZK", server_default="CZK")
 
 
 def _owner():
@@ -76,7 +78,8 @@ class Transaction(Base):
     account_id: Mapped[int | None] = mapped_column(
         ForeignKey("accounts.id", ondelete="SET NULL"), index=True
     )
-    # The amount in CZK (ČNB rate on the operation's date). Totals, charts and budgets use this.
+    # The amount in the user's main currency (ČNB rates on the operation's date).
+    # Totals, charts and budgets use this.
     amount_base: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     # "apple_pay", "android", "import"... None = entered by hand.
     source: Mapped[str | None] = mapped_column(String(20))

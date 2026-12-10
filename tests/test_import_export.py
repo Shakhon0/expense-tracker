@@ -46,9 +46,9 @@ def test_export_csv(client):
     assert 'filename="moi-dengi_all.csv"' in r.headers["content-disposition"]
     assert r.content.startswith("﻿".encode())
     rows = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))
-    assert rows[0] == ["date", "type", "amount", "currency", "account", "category", "description", "amount_czk"]
-    assert rows[1] == ["2026-11-01", "income", "30000.00", "CZK", "Основной", "Зарплата", "", "30000.00"]
-    assert rows[2] == ["2026-11-03", "expense", "250.50", "CZK", "Основной", "Еда", "Обед, с другом", "250.50"]
+    assert rows[0] == ["date", "type", "amount", "currency", "account", "category", "description", "amount_main", "main_currency"]
+    assert rows[1] == ["2026-11-01", "income", "30000.00", "CZK", "Основной", "Зарплата", "", "30000.00", "CZK"]
+    assert rows[2] == ["2026-11-03", "expense", "250.50", "CZK", "Основной", "Еда", "Обед, с другом", "250.50", "CZK"]
     assert len(rows) == 4
 
     r = client.get("/export/transactions.csv", params={"date_from": "2026-11-01", "date_to": "2026-11-30"})

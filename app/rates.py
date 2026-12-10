@@ -131,6 +131,15 @@ def rate(db: Session, currency: str, on: date | None = None) -> Decimal:
     return found
 
 
+def convert(db: Session, amount: Decimal, from_cur: str, to_cur: str, on: date | None = None) -> Decimal:
+    """Convert between any two supported currencies through CZK (ČNB rates of that day)."""
+    from_cur, to_cur = from_cur.upper(), to_cur.upper()
+    if from_cur == to_cur:
+        return Decimal(amount).quantize(Decimal("0.01"))
+    czk = Decimal(amount) * rate(db, from_cur, on)
+    return (czk / rate(db, to_cur, on)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
 def to_base(db: Session, amount: Decimal, currency: str, on: date | None = None) -> Decimal:
     """Convert an amount to CZK, rounded to hellers."""
     if currency.upper() == BASE:

@@ -47,7 +47,7 @@ def create_transaction(
     account = resolve_account(db, data.account_id, user)
     values = data.model_dump(exclude={"account_id"})
     tx = Transaction(**values, user_id=user.id, account_id=account.id,
-                     amount_base=base_amount(db, data.amount, account.currency, data.date))
+                     amount_base=base_amount(db, data.amount, account.currency, data.date, user.base_currency))
     db.add(tx)
     db.commit()
     return _get_or_404(db, tx.id, user)
@@ -202,7 +202,8 @@ def update_transaction(
     if {"amount", "date", "account_id"} & changes.keys():
         db.flush()
         db.refresh(tx, ["account"])
-        tx.amount_base = base_amount(db, tx.amount, tx.account.currency if tx.account else "CZK", tx.date)
+        tx.amount_base = base_amount(db, tx.amount, tx.account.currency if tx.account else "CZK", tx.date,
+                                     user.base_currency)
     db.commit()
     db.expire(tx)
     return _get_or_404(db, tx_id, user)

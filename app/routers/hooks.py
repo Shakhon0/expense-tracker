@@ -215,11 +215,7 @@ def payment_hook(data: PaymentHook, db: Session = Depends(get_db), user: User = 
     # Paid in another currency than the card's (e.g. € abroad with a CZK card): convert by ČNB.
     if currency and currency != account.currency and currency in rates.CURRENCIES:
         original = f"{amount} {rates.CURRENCY_SYMBOLS.get(currency, currency)}"
-        czk = base_amount(db, amount, currency, day)
-        try:
-            amount = (czk / rates.rate(db, account.currency, day)).quantize(Decimal("0.01"))
-        except rates.RateUnavailable:
-            raise HTTPException(503, "Exchange rate is not available yet") from None
+        amount = base_amount(db, amount, currency, day, account.currency)
         description = f"{description} ({original})" if description else original
 
     source = (data.source or ("android" if data.text and not data.merchant else "apple_pay"))[:20]
@@ -248,7 +244,7 @@ def payment_hook(data: PaymentHook, db: Session = Depends(get_db), user: User = 
         description=description[:255] if description else None,
         category_id=guess_category(db, user, merchant, data.type),
         account_id=account.id,
-        amount_base=base_amount(db, amount, account.currency, day),
+        amount_base=base_amount(db, amount, account.currency, day, user.base_currency),
         source=source,
         created_at=utcnow(),
     )

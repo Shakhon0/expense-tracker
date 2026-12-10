@@ -69,14 +69,15 @@ class AccountOut(BaseModel):
     archived: bool
     position: int
     balance: Decimal = Decimal(0)              # in the account's currency
-    balance_base: Decimal | None = None        # in CZK at today's ČNB rate (None if no rate yet)
+    balance_base: Decimal | None = None        # in the main currency at today's ČNB rate (None if no rate yet)
     operations_count: int = 0
 
 
 class AccountsOverview(BaseModel):
     accounts: list[AccountOut]
-    total_base: Decimal                        # everything together, in CZK
-    rates: dict[str, Decimal]                  # CZK for 1 unit, used for total_base
+    total_base: Decimal                        # everything together, in the main currency
+    base_currency: str = "CZK"                 # the user's main currency
+    rates: dict[str, Decimal]                  # CZK for 1 unit (ČNB), used for the conversion
 
 
 class TransferCreate(BaseModel):
@@ -133,7 +134,7 @@ class TransactionOut(BaseModel):
     description: str | None
     category: CategoryOut | None
     account: AccountRef | None = None
-    amount_base: Decimal | None = None   # in CZK
+    amount_base: Decimal | None = None   # in the user's main currency
     source: str | None = None
 
 

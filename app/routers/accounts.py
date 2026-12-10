@@ -54,11 +54,29 @@ def resolve_account(db: Session, account_id: int | None, user: User) -> Account:
     return acc
 
 
-def base_amount(db: Session, amount: Decimal, currency: str, on: date) -> Decimal:
+def base_amount(db: Session, amount: Decimal, currency: str, on: date, base: str = "CZK") -> Decimal:
+    """The amount in the user's main currency (`base`), by ČNB rates of that day."""
     try:
-        return rates.to_base(db, amount, currency, on)
+        return rates.convert(db, amount, currency, base, on)
     except rates.RateUnavailable:
         raise HTTPException(503, f"Exchange rate for {currency} is not available yet, try again later") from None
+
+
+def recompute_base(db: Session, user: User) -> int:
+    """After the main currency changes: recount every operation's amount_base.
+    Returns how many could not be converted yet (no rate) — backfill finishes them later."""
+    missing = 0
+    txs = db.scalars(
+        select(Transaction).options(joinedload(Transaction.account)).where(Transaction.user_id == user.id)
+    ).all()
+    for tx in txs:
+        currency = tx.account.currency if tx.account else "CZK"
+        try:
+            tx.amount_base = rates.convert(db, tx.amount, currency, user.base_currency, tx.date)
+        except rates.RateUnavailable:
+            tx.amount_base = None
+            missing += 1
+    return missing
 
 
 def backfill(db: Session) -> None:
@@ -76,14 +94,18 @@ def backfill(db: Session) -> None:
                    .values(account_id=acc.id))
         db.execute(update(RecurringRule).where(RecurringRule.user_id == uid, RecurringRule.account_id.is_(None))
                    .values(account_id=acc.id))
-    # Operations whose CZK amount couldn't be computed (ČNB was unreachable at the time).
+    # Operations whose main-currency amount couldn't be computed (ČNB was unreachable at the time).
     missing = db.scalars(
         select(Transaction).options(joinedload(Transaction.account)).where(Transaction.amount_base.is_(None)).limit(5000)
     ).all()
+    bases: dict[int | None, str] = {}
     for tx in missing:
+        if tx.user_id not in bases:
+            owner = db.get(User, tx.user_id) if tx.user_id else None
+            bases[tx.user_id] = owner.base_currency if owner else "CZK"
         currency = tx.account.currency if tx.account else "CZK"
         try:
-            tx.amount_base = rates.to_base(db, tx.amount, currency, tx.date)
+            tx.amount_base = rates.convert(db, tx.amount, currency, bases[tx.user_id], tx.date)
         except rates.RateUnavailable:
             pass
     db.commit()
@@ -117,12 +139,17 @@ def balances(db: Session, user_id: int) -> dict[int, tuple[Decimal, int]]:
     return {k: (v[0], v[1]) for k, v in result.items()}
 
 
-def _out(acc: Account, bal: dict, rate_map: dict[str, Decimal | None]) -> AccountOut:
+def _out(acc: Account, bal: dict, rate_map: dict[str, Decimal | None], base: str = "CZK") -> AccountOut:
     moved, count = bal.get(acc.id, (Decimal(0), 0))
     out = AccountOut.model_validate(acc)
     out.balance = (Decimal(acc.initial_balance or 0) + moved).quantize(Decimal("0.01"))
-    rate = rate_map.get(acc.currency)
-    out.balance_base = (out.balance * rate).quantize(Decimal("0.01")) if rate is not None else None
+    rate, base_rate = rate_map.get(acc.currency), rate_map.get(base)
+    if acc.currency == base:
+        out.balance_base = out.balance
+    elif rate is not None and base_rate:
+        out.balance_base = (out.balance * rate / base_rate).quantize(Decimal("0.01"))
+    else:
+        out.balance_base = None
     out.operations_count = count
     return out
 
@@ -156,20 +183,22 @@ def _get_or_404(db: Session, account_id: int, user: User) -> Account:
 def list_accounts(
     include_archived: bool = False, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ):
-    """Счета с остатками. total_base — всё вместе в кронах по сегодняшнему курсу ЧНБ."""
+    """Счета с остатками. total_base — всё вместе в основной валюте по сегодняшнему курсу ЧНБ."""
     default_account(db, user.id)
     stmt = select(Account).where(Account.user_id == user.id).order_by(Account.archived, Account.position, Account.id)
     if not include_archived:
         stmt = stmt.where(Account.archived.is_(False))
     accounts = db.scalars(stmt).all()
-    rate_map = _rate_map(db, [a.currency for a in accounts])
+    base = user.base_currency or "CZK"
+    rate_map = _rate_map(db, [a.currency for a in accounts] + [base])
     db.commit()  # keep downloaded rates
     bal = balances(db, user.id)
-    out = [_out(a, bal, rate_map) for a in accounts]
+    out = [_out(a, bal, rate_map, base) for a in accounts]
     total = sum((o.balance_base for o in out if o.balance_base is not None and not o.archived), Decimal(0))
     return AccountsOverview(
         accounts=out,
         total_base=total.quantize(Decimal("0.01")),
+        base_currency=base,
         rates={k: v for k, v in rate_map.items() if v is not None},
     )
 
@@ -183,7 +212,8 @@ def create_account(data: AccountCreate, db: Session = Depends(get_db), user: Use
     acc = Account(**data.model_dump(), user_id=user.id, archived=False, position=position)
     db.add(acc)
     db.commit()
-    return _out(acc, {}, _rate_map(db, [acc.currency]))
+    base = user.base_currency or "CZK"
+    return _out(acc, {}, _rate_map(db, [acc.currency, base]), base)
 
 
 @router.patch("/accounts/{account_id}", response_model=AccountOut)
@@ -209,7 +239,8 @@ def update_account(
     for key, value in changes.items():
         setattr(acc, key, value)
     db.commit()
-    return _out(acc, bal, _rate_map(db, [acc.currency]))
+    base = user.base_currency or "CZK"
+    return _out(acc, bal, _rate_map(db, [acc.currency, base]), base)
 
 
 @router.delete("/accounts/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -273,11 +304,7 @@ def create_transfer(data: TransferCreate, db: Session = Depends(get_db), user: U
     if src.currency == dst.currency:
         amount_to = data.amount
     elif amount_to is None:
-        czk = base_amount(db, data.amount, src.currency, day)
-        try:
-            amount_to = (czk / rates.rate(db, dst.currency, day)).quantize(Decimal("0.01"))
-        except rates.RateUnavailable:
-            raise HTTPException(503, f"Exchange rate for {dst.currency} is not available yet") from None
+        amount_to = base_amount(db, data.amount, src.currency, day, dst.currency)
     t = Transfer(user_id=user.id, from_account_id=src.id, to_account_id=dst.id,
                  amount_from=data.amount.quantize(Decimal("0.01")), amount_to=amount_to.quantize(Decimal("0.01")), date=day, description=data.description)
     db.add(t)
