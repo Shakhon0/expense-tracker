@@ -1,16 +1,21 @@
+import base64
+import hashlib
 import logging
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import alerts
 from .database import SessionLocal, engine
 from .db_setup import upgrade_database
 from .routers import accounts, auth, budgets, categories, data_io, goals, hooks, recurring, stats, transactions
 
 log = logging.getLogger("uvicorn.error")
+alerts.init_sentry()  # no-op unless SENTRY_DSN is set
 STATIC_DIR = Path(__file__).parent / "static"
 
 
@@ -35,6 +40,34 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+def _inline_script_hashes() -> str:
+    """CSP hashes of the <script> blocks inside our own pages: only these may run."""
+    hashes = set()
+    for page in STATIC_DIR.glob("*.html"):
+        for body in re.findall(rb"<script>(.*?)</script>", page.read_bytes(), re.S):
+            hashes.add("'sha256-" + base64.b64encode(hashlib.sha256(body).digest()).decode() + "'")
+    return " ".join(sorted(hashes))
+
+
+CSP = (
+    "default-src 'self'; "
+    f"script-src 'self' {_inline_script_hashes()}; "
+    "style-src 'self' 'unsafe-inline'; "   # style="" attributes are everywhere; styles can't run code
+    "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; "
+    "manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; "
+    "form-action 'self'; frame-ancestors 'self'"
+)
+NO_CSP = ("/docs", "/redoc")  # Swagger pages load their scripts from a CDN
+
+
+@app.exception_handler(Exception)
+async def crash(request: Request, exc: Exception):
+    """Any unexpected error: tell the owner, give the visitor a calm message."""
+    log.exception("Unhandled error on %s %s", request.method, request.url.path)
+    alerts.notify(type(exc).__name__, f"{request.method} {request.url.path}")
+    return JSONResponse({"detail": "Что-то пошло не так на сервере. Мы уже знаем и починим."}, status_code=500)
+
+
 @app.middleware("http")
 async def security_headers(request, call_next):
     """Browser protections: no MIME sniffing, no framing by other sites, no referrer leaks."""
@@ -43,6 +76,8 @@ async def security_headers(request, call_next):
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")  # /phone embeds the app itself
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if response.headers.get("content-type", "").startswith("text/html") and not request.url.path.startswith(NO_CSP):
+        response.headers.setdefault("Content-Security-Policy", CSP)
     if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return response

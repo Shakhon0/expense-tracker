@@ -1,0 +1,42 @@
+"""Crashes reach the owner (Telegram), visitors get a calm 500, alerts are throttled."""
+
+import time
+
+from fastapi.testclient import TestClient
+
+from app import alerts
+from app.main import app
+
+
+def _boom():
+    raise RuntimeError("secret user note must not leak")
+
+
+app.add_api_route("/__boom", _boom, include_in_schema=False)
+
+
+def test_crash_sends_one_alert_without_user_data(monkeypatch):
+    sent = []
+    monkeypatch.setattr(alerts, "TELEGRAM_TOKEN", "t")
+    monkeypatch.setattr(alerts, "TELEGRAM_CHAT", "1")
+    monkeypatch.setattr(alerts, "_post_telegram", lambda text: sent.append(text))
+    alerts.reset()
+    c = TestClient(app, raise_server_exceptions=False)
+    r = c.get("/__boom")
+    assert r.status_code == 500
+    assert "сервер" in r.json()["detail"]
+    assert "secret" not in r.text
+    c.get("/__boom")  # same error again → no second message
+    for _ in range(50):
+        if sent:
+            break
+        time.sleep(0.02)
+    assert len(sent) == 1
+    assert "GET /__boom" in sent[0] and "RuntimeError" in sent[0]
+    assert "secret" not in sent[0]
+
+
+def test_alerts_off_without_settings(monkeypatch):
+    monkeypatch.setattr(alerts, "TELEGRAM_TOKEN", "")
+    alerts.reset()
+    assert alerts.notify("X", "GET /") is False

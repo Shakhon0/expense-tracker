@@ -53,6 +53,14 @@ tests-postgres:
 backup-database:
   stage: backup
   image: postgres:18-alpine   # pg_dump must be at least as new as the server
+  services:
+    - name: postgres:18-alpine   # empty throwaway database for the restore drill
+      alias: restore
+  variables:
+    POSTGRES_DB: ci
+    POSTGRES_USER: ci
+    POSTGRES_PASSWORD: ci
+    POSTGRES_HOST_AUTH_METHOD: trust
   cache: []
   before_script: []
   rules:
@@ -67,6 +75,9 @@ backup-database:
     - pg_restore --list "$FILE" > contents.txt
     - grep -q "TABLE DATA public transactions" contents.txt
     - grep -q "TABLE DATA public users" contents.txt
+    # real restore drill: unpack the copy into an empty database and compare row counts
+    - until pg_isready -h restore -U ci -q; do sleep 1; done
+    - sh scripts/check_backup.sh "$FILE" "$URL" "postgresql://ci:ci@restore:5432/ci"
     - ls -lh backups
     - echo "Backup OK — restore with pg_restore (see ИНСТРУКЦИЯ.md)"
   artifacts:

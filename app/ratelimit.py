@@ -68,12 +68,17 @@ HOOK_KEY = (60, MINUTE)              # Apple Pay / Android payments per key
 def client_ip(request: Request) -> str:
     """The visitor's address, in a form a visitor can't fake.
 
-    Render sits behind Cloudflare, which sets True-Client-IP / CF-Connecting-IP
-    and overwrites whatever the visitor sent. X-Forwarded-For is NOT used:
-    Render only appends to it, so a visitor can put any address there.
+    1. Cloudflare (in front of Render) sets True-Client-IP / CF-Connecting-IP and
+       overwrites whatever the visitor sent.
+    2. Without Cloudflare: the LAST X-Forwarded-For entry — Render's proxy appends the
+       address it actually saw; everything to the left of it is typed by the visitor.
+       (uvicorn's own request.client takes the FIRST entry, which is fakeable.)
     """
     for header in ("true-client-ip", "cf-connecting-ip"):
         value = request.headers.get(header)
         if value and value.strip():
             return value.strip()[:64]
+    forwarded = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+    if forwarded:
+        return forwarded[-1][:64]
     return request.client.host if request.client else "unknown"

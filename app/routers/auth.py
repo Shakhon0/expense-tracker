@@ -91,6 +91,7 @@ class AuthConfig(BaseModel):
     password_reset_email: bool
     contact_email: str | None = None
     operator_name: str | None = None
+    shortcut_url: str | None = None  # iCloud link to the ready-made Apple Pay shortcut
 
 
 def _hash_token(token: str) -> str:
@@ -102,7 +103,13 @@ def auth_config():
     """Что доступно на этом сервере (например, отправка писем для сброса пароля)."""
     contact = os.getenv("CONTACT_EMAIL") or os.getenv("SMTP_FROM") or os.getenv("SMTP_USER") or None
     return AuthConfig(password_reset_email=emailer.is_configured(), contact_email=contact,
-                      operator_name=os.getenv("OPERATOR_NAME") or None)
+                      operator_name=os.getenv("OPERATOR_NAME") or None,
+                      shortcut_url=_shortcut_url())
+
+
+def _shortcut_url() -> str | None:
+    url = (os.getenv("SHORTCUT_URL") or "").strip()
+    return url if url.startswith("https://www.icloud.com/shortcuts/") else None
 
 
 def _check_password(user: User, password: str, request: Request) -> None:

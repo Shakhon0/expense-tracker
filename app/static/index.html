@@ -983,6 +983,19 @@
   <div class="dlg">
     <h2 id="autoTitle">Траты из Apple Pay сами</h2>
     <p class="data-hint">Когда вы платите телефоном или часами, iPhone может сам отправить сумму, магазин и карту сюда. Нужен личный ключ — он даёт право только добавлять операции, войти в аккаунт с ним нельзя.</p>
+    <section class="data-block" id="quickSetup" hidden>
+      <h3>Быстрое подключение — около минуты</h3>
+      <ol class="steps">
+        <li><button type="button" class="btn btn-primary" id="quickKey">Создать и скопировать ключ</button>
+          <div id="quickKeyArea"></div></li>
+        <li><a class="btn btn-ghost" id="quickLink" target="_blank" rel="noopener" style="text-decoration:none">Добавить команду «Мои деньги»</a><br>
+          Откроется приложение <b>Команды</b> (по-чешски <b>Zkratky</b>). Нажмите <b>Добавить команду</b> (<b>Přidat zkratku</b>) и, когда спросят ключ, вставьте его.</li>
+        <li>В <b>Командах</b> → вкладка <b>Автоматизация</b> (<b>Automatizace</b>) → <b>+</b> → <b>Транзакция</b> (<b>Transakce</b>; в iOS 26 — <b>Wallet</b>).</li>
+        <li>Отметьте свои карты и <b>Запускать сразу</b> (<b>Spouštět okamžitě</b>) → <b>Далее</b> (<b>Další</b>) → выберите команду <b>«Мои деньги»</b>. Готово — заплатите чем-нибудь, и трата появится здесь.</li>
+      </ol>
+    </section>
+    <details id="manualSetup" style="margin-top:8px">
+      <summary class="link-btn" style="cursor:pointer;padding:8px 0">Настроить вручную (без готовой команды)</summary>
     <section class="data-block">
       <h3>1. Личный ключ</h3>
       <div id="keyArea"></div>
@@ -992,15 +1005,16 @@
     <section class="data-block">
       <h3>2. iPhone: автоматизация в «Командах»</h3>
       <ol class="steps">
-        <li>Откройте приложение <b>Команды</b> → вкладка <b>Автоматизация</b> → <b>+</b> → <b>Транзакция</b> (в iOS 26 — <b>Wallet</b>).</li>
-        <li>Выберите карты, по которым считать траты, отметьте <b>Запускать сразу</b> → <b>Далее</b> → <b>Новая пустая команда</b>.</li>
-        <li>Добавьте действие <b>Получить содержимое URL</b>. Адрес: <code id="hookUrl"></code></li>
-        <li>Нажмите стрелку рядом с адресом: <b>Метод</b> — POST, <b>Заголовки</b> — добавьте <code>X-Api-Key</code> со значением вашего ключа.</li>
-        <li><b>Текст запроса</b> — JSON, три поля типа «Текст»: <code>amount</code> → вставьте переменную <b>Входные данные команды</b> и выберите в ней <b>Сумма</b>; <code>merchant</code> → <b>Продавец</b>; <code>card</code> → <b>Карта или пропуск</b>.</li>
+        <li>Откройте приложение <b>Команды</b> (<b>Zkratky</b>) → вкладка <b>Автоматизация</b> (<b>Automatizace</b>) → <b>+</b> → <b>Транзакция</b> (<b>Transakce</b>; в iOS 26 — <b>Wallet</b>).</li>
+        <li>Выберите карты, по которым считать траты, отметьте <b>Запускать сразу</b> (<b>Spouštět okamžitě</b>) → <b>Далее</b> → <b>Новая пустая команда</b> (<b>Vytvořit novou zkratku</b>).</li>
+        <li>Добавьте действие <b>Получить содержимое URL</b> (<b>Načíst obsah URL</b>). Адрес: <code id="hookUrl"></code></li>
+        <li>Нажмите стрелку рядом с адресом: <b>Метод</b> (<b>Metoda</b>) — POST, <b>Заголовки</b> (<b>Záhlaví</b>) — добавьте <code>X-Api-Key</code> со значением вашего ключа.</li>
+        <li><b>Текст запроса</b> (<b>Tělo požadavku</b>) — JSON, три поля типа «Текст» (добавляйте через <b>Přidat: nové pole</b>, не в заголовки): <code>amount</code> → переменная <b>Входные данные команды</b> (<b>Vstup zkratky</b>), нажмите на неё и выберите <b>Сумма</b> (<b>Částka</b>); <code>merchant</code> → <b>Продавец</b> (<b>Obchodník</b>); <code>card</code> → <b>Карта или пропуск</b> (<b>Karta nebo průkaz</b>).</li>
         <li>Готово. Заплатите чем-нибудь — операция появится здесь через несколько секунд.</li>
       </ol>
       <p class="data-hint">Если у счёта указано «Название карты в Wallet», трата попадёт на него; категория подставится такая же, как в прошлый раз у этого магазина. Оплата в евро картой в кронах пересчитается по курсу ЧНБ. Apple иногда присылает данные с задержкой, а оплату пластиковой картой iPhone не видит. Названия пунктов в «Командах» могут немного отличаться в зависимости от версии iOS.</p>
     </section>
+    </details>
     <section class="data-block">
       <h3>Android</h3>
       <p class="data-hint">У Google Wallet такой функции нет. Обходной путь: приложение-автоматизатор (например, MacroDroid) с триггером «Уведомление» от банка или Google Wallet и действием «HTTP-запрос» POST на тот же адрес с заголовком <code>X-Api-Key</code> и телом <code>{"text": "[текст уведомления]"}</code>. Сумму и валюту приложение найдёт в тексте само.</p>
@@ -2033,7 +2047,11 @@ async function loadKeys() {
 $("autoBtn").onclick = () => {
   $("accountMenu").hidden = true;
   $("hookUrl").textContent = location.origin + "/hooks/payment";
-  $("keyArea").innerHTML = "";
+  $("keyArea").innerHTML = ""; $("quickKeyArea").innerHTML = "";
+  const quick = Boolean(authCfg.shortcut_url);
+  $("quickSetup").hidden = !quick;
+  $("manualSetup").open = !quick;
+  if (quick) $("quickLink").href = authCfg.shortcut_url;
   loadKeys().catch((e) => toast(e.message, true));
   $("autoDialog").showModal();
 };
@@ -2047,6 +2065,25 @@ $("keyCreate").onclick = async () => {
     try { await navigator.clipboard.writeText(k.key); toast("Ключ скопирован"); }
     catch { const r = document.createRange(); r.selectNodeContents($("newKey")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Выделено — нажмите «Копировать» в меню"); }
   };
+  loadKeys();
+};
+$("quickKey").onclick = async () => {
+  // Safari allows writing to the clipboard only inside the tap itself, so the key
+  // is handed over as a promise that the server request fills in.
+  const keyPromise = api("/api-keys", { method: "POST", body: JSON.stringify({ name: "iPhone" }) });
+  let copied = false;
+  try {
+    if (window.ClipboardItem && navigator.clipboard?.write) {
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": keyPromise.then((k) => new Blob([k.key], { type: "text/plain" })) })]);
+      copied = true;
+    }
+  } catch {}
+  let k;
+  try { k = await keyPromise; } catch (e) { toast(e.message, true); return; }
+  if (!copied) { try { await navigator.clipboard.writeText(k.key); copied = true; } catch {} }
+  $("quickKeyArea").innerHTML = `<p class="data-hint">${copied ? "Ключ скопирован. " : ""}Сохраните его — больше он показан не будет:</p>
+    <div class="key-box"><code>${esc(k.key)}</code></div>`;
+  toast(copied ? "Ключ скопирован — теперь добавьте команду" : "Ключ создан — скопируйте его");
   loadKeys();
 };
 $("keyList").addEventListener("click", async (e) => {

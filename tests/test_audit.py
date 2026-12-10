@@ -222,7 +222,8 @@ def test_spoofed_forwarded_for_does_not_bypass_rate_limit():
         r = client.post(
             "/auth/register",
             json={"email": f"spoof{i}@example.com", "password": "password123"},
-            headers={"X-Forwarded-For": f"10.0.0.{i}"},
+            # the visitor invents the left part; Render's proxy appends the real address
+            headers={"X-Forwarded-For": f"10.0.0.{i}, 198.51.100.9"},
         )
         codes.append(r.status_code)
     assert 429 in codes
@@ -237,5 +238,24 @@ def test_cloudflare_header_identifies_visitor():
                         "client": ("1.1.1.1", 1)})
 
     assert client_ip(req({"true-client-ip": "5.5.5.5", "x-forwarded-for": "6.6.6.6, 7.7.7.7"})) == "5.5.5.5"
-    assert client_ip(req({"x-forwarded-for": "fake, 7.7.7.7"})) == "1.1.1.1"
+    assert client_ip(req({"x-forwarded-for": "fake, 7.7.7.7"})) == "7.7.7.7"
     assert client_ip(req({})) == "1.1.1.1"
+
+
+def test_csp_on_pages_not_on_api(client):
+    from app.main import CSP
+    page = TestClient(app).get("/")
+    assert page.headers["content-security-policy"] == CSP
+    assert "'unsafe-inline'" not in CSP.split("script-src")[1].split(";")[0]
+    assert "content-security-policy" not in TestClient(app).get("/docs").headers
+    assert "content-security-policy" not in TestClient(app).get("/health").headers
+
+
+def test_shortcut_link_only_from_icloud(monkeypatch):
+    c = TestClient(app)
+    monkeypatch.delenv("SHORTCUT_URL", raising=False)
+    assert c.get("/auth/config").json()["shortcut_url"] is None
+    monkeypatch.setenv("SHORTCUT_URL", "https://evil.example/x")
+    assert c.get("/auth/config").json()["shortcut_url"] is None
+    monkeypatch.setenv("SHORTCUT_URL", "https://www.icloud.com/shortcuts/abc123")
+    assert c.get("/auth/config").json()["shortcut_url"] == "https://www.icloud.com/shortcuts/abc123"
