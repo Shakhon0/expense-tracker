@@ -33,8 +33,13 @@ def init_sentry() -> bool:
     except ImportError:
         log.warning("SENTRY_DSN is set but sentry-sdk is not installed")
         return False
-    sentry_sdk.init(dsn=SENTRY_DSN, send_default_pii=False, traces_sample_rate=0.0,
-                    environment=os.getenv("RENDER_SERVICE_NAME", "local"))
+    try:
+        # Personal data (emails, IPs, cookies) is not collected by default in sentry-sdk 3.
+        sentry_sdk.init(dsn=SENTRY_DSN, traces_sample_rate=0.0,
+                        environment=os.getenv("RENDER_SERVICE_NAME", "local"))
+    except Exception as exc:  # monitoring must never stop the app from starting
+        log.warning("Sentry could not start: %s: %s", type(exc).__name__, exc)
+        return False
     log.info("Sentry is on")
     return True
 

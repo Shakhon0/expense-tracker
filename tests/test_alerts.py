@@ -40,3 +40,16 @@ def test_alerts_off_without_settings(monkeypatch):
     monkeypatch.setattr(alerts, "TELEGRAM_TOKEN", "")
     alerts.reset()
     assert alerts.notify("X", "GET /") is False
+
+
+def test_sentry_starts_with_a_real_looking_dsn(monkeypatch):
+    """Regression: a bad init option crashed the whole app on Render as soon as SENTRY_DSN was set."""
+    monkeypatch.setattr(alerts, "SENTRY_DSN", "https://abc123@o1.ingest.de.sentry.io/1")
+    assert alerts.init_sentry() is True
+
+
+def test_broken_sentry_does_not_stop_the_app(monkeypatch):
+    import sentry_sdk
+    monkeypatch.setattr(alerts, "SENTRY_DSN", "https://abc123@o1.ingest.de.sentry.io/1")
+    monkeypatch.setattr(sentry_sdk, "init", lambda **kw: (_ for _ in ()).throw(TypeError("Unknown option")))
+    assert alerts.init_sentry() is False
