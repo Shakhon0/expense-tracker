@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Мои деньги">
 <link rel="manifest" href="/manifest.webmanifest">
+<script src="/static/i18n/i18n.js"></script>
 <script>
   // Apply the saved (or system) theme before the page paints, so there's no white flash.
   (function () {
@@ -82,6 +83,9 @@
   body { margin: 0; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
   button, input, select { font: inherit; color: inherit; }
   .num { font-variant-numeric: tabular-nums; }
+  /* Right-to-left languages (Arabic): amounts keep their left-to-right order ("−250 Kč"), arrows point the other way */
+  [dir="rtl"] .num, [dir="rtl"] .amt { direction: ltr; unicode-bidi: isolate; }
+  [dir="rtl"] .chev { transform: scaleX(-1); }
   :focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent); outline-offset: 2px; }
 
   .wrap { max-width: 1040px; margin: 0 auto; padding: 0 max(20px, env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
@@ -97,6 +101,9 @@
   .account-menu .danger-item { color: var(--expense); }
   .auth-privacy { margin: 16px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
   .auth-privacy a { color: inherit; }
+  .auth-lang { margin-top: 12px; text-align: center; }
+  .auth-lang select { width: auto; min-width: 160px; font-size: 14px; padding: 6px 10px; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .data-block { padding: 16px 0; border-top: 1px solid var(--line); }
   .data-block:first-of-type { border-top: 0; padding-top: 4px; }
   .data-block h3 { margin: 0 0 12px; font-size: 16px; }
@@ -713,10 +720,10 @@
       <button class="help-btn" data-help="accounts" aria-expanded="false" aria-label="Как работают счета">?</button>
     </div>
     <div class="help" id="help-accounts" hidden>
-      <p>Счёт — это место, где лежат деньги: карта, наличные, сбережения. У каждого своя валюта: кроны, евро, доллары или тенге.</p>
+      <p>Счёт — это место, где лежат деньги: карта, наличные, сбережения. У каждого счёта своя валюта.</p>
       <p><b>Остаток</b> = начальный остаток + доходы − расходы ± переводы. Внесите начальный остаток таким, какой он сейчас в банке, — дальше всё посчитается само.</p>
       <p><b>Перевод</b> (⇄) — деньги переходят между вашими счетами, например снятие наличных. Он не считается ни доходом, ни расходом. Между разными валютами можно указать, сколько пришло на самом деле, иначе посчитается по курсу ЧНБ.</p>
-      <p><b>Итоги и бюджеты</b> считаются в основной валюте (меню аккаунта → «Основная валюта»: кроны, тенге, евро или доллары). Траты в других валютах пересчитываются по курсу Чешского национального банка на день операции.</p>
+      <p><b>Итоги и бюджеты</b> считаются в основной валюте (меню «Ещё» → «Основная валюта»). Траты в других валютах пересчитываются по курсу Чешского национального банка на день операции.</p>
     </div>
     <div id="accountsBox"></div>
   </section>
@@ -750,6 +757,7 @@
       <button data-more="auto"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18h2"/></svg></span><span class="mt">Apple Pay и Android<span class="ms">Траты добавляются сами</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button data-more="data"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span class="mt">Скачать или загрузить данные<span class="ms">Excel, CSV</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button data-more="theme"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="mt">Тема<span class="ms" id="moreTheme">Светлая</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button data-more="lang"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></svg></span><span class="mt">Язык<span class="ms" id="moreLang"></span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
     <div class="menu-list">
       <button data-more="pw"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span class="mt">Сменить пароль</span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -887,7 +895,7 @@
       </div></div>
     <div class="two-col">
       <div class="form-row"><label for="accCur">Валюта</label>
-        <select id="accCur"><option value="CZK">Kč — кроны</option><option value="EUR">€ — евро</option><option value="USD">$ — доллары</option><option value="KZT">₸ — тенге</option></select></div>
+        <select id="accCur"></select></div>
       <div class="form-row"><label for="accInitial">Остаток сейчас</label>
         <input id="accInitial" inputmode="decimal" autocomplete="off" data-signed placeholder="0"></div>
     </div>
@@ -939,7 +947,7 @@
     <div class="two-col">
       <div class="form-row"><label for="goalTarget">Сколько нужно</label><input id="goalTarget" inputmode="decimal" autocomplete="off" placeholder="30 000"></div>
       <div class="form-row"><label for="goalCur">Валюта</label>
-        <select id="goalCur"><option value="CZK">Kč</option><option value="EUR">€</option><option value="USD">$</option><option value="KZT">₸</option></select></div>
+        <select id="goalCur"></select></div>
     </div>
     <div class="two-col">
       <div class="form-row"><label for="goalDate">К какой дате (необязательно)</label><input type="date" id="goalDate"></div>
@@ -1071,17 +1079,23 @@
   </div>
 </dialog>
 
+<!-- Language dialog -->
+<dialog id="langDialog" aria-labelledby="langTitle">
+  <div class="dlg">
+    <h2 id="langTitle">Язык</h2>
+    <div class="cat-chips" id="langChoices"></div>
+    <div class="dlg-actions"><div class="right">
+      <button type="button" class="btn btn-ghost" id="langClose">Закрыть</button>
+    </div></div>
+  </div>
+</dialog>
+
 <!-- Main currency dialog -->
 <dialog id="baseDialog" aria-labelledby="baseTitle">
   <div class="dlg">
     <h2 id="baseTitle">Основная валюта</h2>
     <p class="data-hint">В ней показываются итоги месяца, графики, бюджеты и общий остаток по счетам. Операции в других валютах пересчитываются по курсу Чешского национального банка на день операции.</p>
-    <div class="cat-chips" id="baseChoices">
-      <button type="button" class="chip" data-base="CZK">Kč — кроны</button>
-      <button type="button" class="chip" data-base="KZT">₸ — тенге</button>
-      <button type="button" class="chip" data-base="EUR">€ — евро</button>
-      <button type="button" class="chip" data-base="USD">$ — доллары</button>
-    </div>
+    <div class="cat-chips" id="baseChoices"></div>
     <p class="data-hint" style="margin-top:12px">Лимиты бюджетов при смене валюты не пересчитываются — проверьте их после смены.</p>
     <div class="form-error" id="baseError" role="alert"></div>
     <div class="dlg-actions"><div class="right">
@@ -1169,14 +1183,22 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const MONTHS = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
-const MONTHS_GEN = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
-const MONTHS_PREP = ["январе","феврале","марте","апреле","мае","июне","июле","августе","сентябре","октябре","ноябре","декабре"];
-const MONTHS_SHORT = ["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
+i18nStatic(); // static page text into the chosen language (see /static/i18n/i18n.js)
+// Month and weekday names come from the browser (Intl) in the chosen language.
+const _mdate = (m) => new Date(2026, m, 15);
+const cap = (x) => x.charAt(0).toLocaleUpperCase(LOCALE) + x.slice(1);
+const MONTHS = Array.from({ length: 12 }, (_, m) => cap(new Intl.DateTimeFormat(LOCALE, { month: "long" }).format(_mdate(m))));
+// how a month reads inside a sentence ("за декабрь", "for December")
+const MONTHS_IN = Array.from({ length: 12 }, (_, m) => { const x = new Intl.DateTimeFormat(LOCALE, { month: "long" }).format(_mdate(m)); return LANG === "en" ? cap(x) : x; });
+// Russian needs the prepositional case ("в декабре"); other languages use the plain name
+const MONTHS_PREP = LANG === "ru" ? ["январе","феврале","марте","апреле","мае","июне","июле","августе","сентябре","октябре","ноябре","декабре"] : MONTHS_IN;
+const MONTHS_SHORT = Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat(LOCALE, { month: "short" }).format(_mdate(m)).replace(/\.$/, ""));
+const dayMonth = (d, withYear) => new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long", ...(withYear ? { year: "numeric" } : {}) }).format(d);
+const dayMonthWeekday = (d) => new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long" }).format(d);
 const PALETTE = ["#5B6CFF","#F2A541","#2BB3A3","#E0607E","#8E6CD9","#4FA3E0","#9BBF4A","#D9824B","#C05FB0","#6D8299"];
 const DEFAULT_CATS = {
-  expense: ["Еда и продукты","Жильё","Транспорт","Связь и интернет","Развлечения","Одежда","Здоровье","Учёба"],
-  income: ["Зарплата","Подработка","Подарки"],
+  expense: [T("Еда и продукты"),T("Жильё"),T("Транспорт"),T("Связь и интернет"),T("Развлечения"),T("Одежда"),T("Здоровье"),T("Учёба")],
+  income: [T("Зарплата"),T("Подработка"),T("Подарки")],
 };
 
 const state = {
@@ -1187,13 +1209,20 @@ const state = {
   accounts: [], allAccounts: [], rates: { CZK: 1 }, txAcc: null, goals: [], base: "CZK",
 };
 const $ = (id) => document.getElementById(id);
-const fmt = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-const CUR = { CZK: "Kč", EUR: "€", USD: "$", KZT: "₸" };
+const fmt = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+// Keep in step with app/rates.py CURRENCIES. Names come from the browser in the chosen language.
+const CUR = { CZK: "Kč", EUR: "€", USD: "$", GBP: "£", CHF: "CHF", PLN: "zł", HUF: "Ft", TRY: "₺", CNY: "CN¥", JPY: "JP¥",
+  KRW: "₩", KZT: "₸", UAH: "₴", UZS: "UZS", KGS: "KGS", GEL: "₾" };
+const CURRENCY_CODES = Object.keys(CUR);
+const curName = (() => {
+  let dn = null; try { dn = new Intl.DisplayNames(LOCALE, { type: "currency" }); } catch {}
+  return (code) => { const n = dn ? dn.of(code) : code; return n ? cap(n) : code; };
+})();
+const curLabel = (code) => `${CUR[code]} — ${curName(code)}`;
 // Without a currency an amount is in the user's main currency (state.base).
 const money = (v, cur) => { cur = cur || state.base; return fmt.format(Number(v)) + " " + (CUR[cur] || cur); };
-const BASE_NAME = { CZK: "кронах", EUR: "евро", USD: "долларах", KZT: "тенге" };
 const parseAmount = (v) => { const raw = String(v || "").replace(/[\s\u00a0]/g, "").replace(",", "."); return raw ? Number(raw) : NaN; };
-const pct = (v) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(v) + "%";
+const pct = (v) => new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 }).format(v) + "%";
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -1210,48 +1239,48 @@ async function api(path, opts = {}) {
   const token = store.get(TOKEN_KEY);
   if (token) headers.Authorization = "Bearer " + token;
   const res = await fetch(path, { ...opts, headers });
-  if (res.status === 401 && !path.startsWith("/auth/")) { logout("Сессия закончилась — войдите снова"); throw new Error("Нужно войти"); }
+  if (res.status === 401 && !path.startsWith("/auth/")) { logout(T("Сессия закончилась — войдите снова")); throw new Error(T("Нужно войти")); }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    let msg = "Не удалось выполнить действие";
+    let msg = T("Не удалось выполнить действие");
     if (data && typeof data.detail === "string") msg = translate(data.detail);
     else if (data && Array.isArray(data.detail)) {
       const f = data.detail.map((d) => d.loc.at(-1));
-      msg = f.includes("password") ? "Пароль должен быть не короче 8 символов"
-          : f.includes("email") ? "Проверьте email — например, name@gmail.com"
-          : "Проверьте поля: " + f.join(", ");
+      msg = f.includes("password") ? T("Пароль должен быть не короче 8 символов")
+          : f.includes("email") ? T("Проверьте email — например, name@gmail.com")
+          : T("Проверьте поля: ") + f.join(", ");
     }
     throw new Error(msg);
   }
   return data;
 }
 function translate(msg) {
-  if (msg.includes("Email already registered")) return "Этот email уже зарегистрирован — попробуйте войти";
-  if (msg.includes("needs columns date and amount")) return "В первой строке файла нужны колонки «Дата» и «Сумма»";
-  if (msg.includes("The file is empty")) return "Файл пустой";
-  if (msg.includes("too large")) return "Файл слишком большой (максимум 2 МБ)";
-  if (msg.includes("Too many rows")) return "Слишком много строк (максимум 5000) — разделите файл";
-  if (msg.includes("unknown text encoding")) return "Не удалось прочитать файл — сохраните его как CSV в кодировке UTF-8";
-  if (msg.includes("Reset link is invalid")) return "Ссылка недействительна или устарела. Запросите новую.";
-  if (msg.includes("Current password is wrong")) return "Текущий пароль введён неверно";
-  if (msg.includes("not configured")) return "Восстановление пароля по почте на этом сервере пока не настроено";
-  if (msg.includes("Wrong email or password")) return "Неверный email или пароль";
+  if (msg.includes("Email already registered")) return T("Этот email уже зарегистрирован — попробуйте войти");
+  if (msg.includes("needs columns date and amount")) return T("В первой строке файла нужны колонки «Дата» и «Сумма»");
+  if (msg.includes("The file is empty")) return T("Файл пустой");
+  if (msg.includes("too large")) return T("Файл слишком большой (максимум 2 МБ)");
+  if (msg.includes("Too many rows")) return T("Слишком много строк (максимум 5000) — разделите файл");
+  if (msg.includes("unknown text encoding")) return T("Не удалось прочитать файл — сохраните его как CSV в кодировке UTF-8");
+  if (msg.includes("Reset link is invalid")) return T("Ссылка недействительна или устарела. Запросите новую.");
+  if (msg.includes("Current password is wrong")) return T("Текущий пароль введён неверно");
+  if (msg.includes("not configured")) return T("Восстановление пароля по почте на этом сервере пока не настроено");
+  if (msg.includes("Wrong email or password")) return T("Неверный email или пароль");
   const wait = msg.match(/Too many attempts, try again in (\d+) seconds/);
-  if (wait) { const sec = Number(wait[1]); return `Слишком много попыток. Попробуйте через ${sec < 90 ? sec + " сек." : Math.ceil(sec / 60) + " мин."}`; }
-  if (msg.includes("Account with this name")) return "Счёт с таким названием уже есть";
-  if (msg.includes("Currency can't be changed")) return "Валюту нельзя поменять: на счёте уже есть операции";
-  if (msg.includes("at least one active account")) return "Нужен хотя бы один активный счёт";
-  if (msg.includes("at least one account")) return "Это последний счёт — его нельзя удалить";
-  if (msg.includes("archive it instead")) return "На счёте есть операции — его можно только убрать в архив";
-  if (msg.includes("two different accounts")) return "Выберите два разных счёта";
-  if (msg.includes("Exchange rate")) return "Курс ЧНБ сейчас недоступен — попробуйте чуть позже";
-  if (msg.includes("more than was saved")) return "Нельзя забрать больше, чем отложено";
-  if (msg.includes("Too many keys")) return "Слишком много ключей — удалите старый";
-  if (msg.includes("Account does not exist")) return "Такого счёта нет";
-  if (msg.includes("already exists")) return "Такая категория уже есть";
-  if (msg.includes("not found")) return "Запись не найдена — возможно, её уже удалили";
-  if (msg.includes("is for")) return "Эта категория относится к другому типу операции";
+  if (wait) { const sec = Number(wait[1]); return `${T("Слишком много попыток. Попробуйте через {0}", sec < 90 ? sec + T(" сек.") : Math.ceil(sec / 60) + T(" мин."))}`; }
+  if (msg.includes("Account with this name")) return T("Счёт с таким названием уже есть");
+  if (msg.includes("Currency can't be changed")) return T("Валюту нельзя поменять: на счёте уже есть операции");
+  if (msg.includes("at least one active account")) return T("Нужен хотя бы один активный счёт");
+  if (msg.includes("at least one account")) return T("Это последний счёт — его нельзя удалить");
+  if (msg.includes("archive it instead")) return T("На счёте есть операции — его можно только убрать в архив");
+  if (msg.includes("two different accounts")) return T("Выберите два разных счёта");
+  if (msg.includes("Exchange rate")) return T("Курс ЧНБ сейчас недоступен — попробуйте чуть позже");
+  if (msg.includes("more than was saved")) return T("Нельзя забрать больше, чем отложено");
+  if (msg.includes("Too many keys")) return T("Слишком много ключей — удалите старый");
+  if (msg.includes("Account does not exist")) return T("Такого счёта нет");
+  if (msg.includes("already exists")) return T("Такая категория уже есть");
+  if (msg.includes("not found")) return T("Запись не найдена — возможно, её уже удалили");
+  if (msg.includes("is for")) return T("Эта категория относится к другому типу операции");
   return msg;
 }
 let toastTimer;
@@ -1314,17 +1343,17 @@ async function loadHero() {
   const m = await api(`/stats/monthly?year=${state.year}&month=${state.month}`);
   state.monthStats = m;
   const bal = Number(m.balance);
-  $("heroLabel").textContent = bal >= 0 ? `Осталось за ${MONTHS[state.month - 1].toLowerCase()}` : `Перерасход за ${MONTHS[state.month - 1].toLowerCase()}`;
+  $("heroLabel").textContent = bal >= 0 ? `${T("Осталось за {0}", MONTHS_IN[state.month - 1])}` : `${T("Перерасход за {0}", MONTHS_IN[state.month - 1])}`;
   countTo($("heroBalance"), bal, (v) => `${v < 0 ? "−" : ""}${fmt.format(Math.abs(v))}<small>${CUR[state.base]}</small>`, true);
   countTo($("heroIncome"), Number(m.income), (v) => money(v));
   countTo($("heroExpense"), Number(m.expense), (v) => money(v));
 
   const cats = m.expenses_by_category;
   if (!cats.length) {
-    $("spend").innerHTML = `<p class="spend-empty">Расходов в этом месяце пока нет — здесь появится, на что уходят деньги.</p>`;
+    $("spend").innerHTML = `<p class="spend-empty">${T("Расходов в этом месяце пока нет — здесь появится, на что уходят деньги.")}</p>`;
   } else {
     $("spend").innerHTML =
-      `<div class="spend-bar" role="img" aria-label="Расходы по категориям">${cats.map((c) => `<i style="flex-basis:${c.percent}%;background:${catColor(c.category_id)}" title="${esc(c.category_name)}: ${money(c.total)}"></i>`).join("")}</div>
+      `<div class="spend-bar" role="img" aria-label="${T("Расходы по категориям")}">${cats.map((c) => `<i style="flex-basis:${c.percent}%;background:${catColor(c.category_id)}" title="${esc(c.category_name)}: ${money(c.total)}"></i>`).join("")}</div>
        <div class="spend-legend">${cats.slice(0, 6).map((c) => `<span><i style="background:${catColor(c.category_id)}"></i>${esc(c.category_name)} ${Math.round(c.percent)}%</span>`).join("")}</div>`;
   }
 
@@ -1332,11 +1361,11 @@ async function loadHero() {
   $("fCount").textContent = m.transactions_count;
   $("fAvg").textContent = money(m.daily_avg_expense);
   $("fTop").textContent = cats.length ? cats[0].category_name : "—";
-  $("catHint").textContent = `На что ушли деньги в ${MONTHS_PREP[state.month - 1]}`;
-  $("monthViewTitle").textContent = `Итоги: ${MONTHS[state.month - 1].toLowerCase()} ${state.year}`;
+  $("catHint").textContent = `${T("На что ушли деньги в {0}", MONTHS_PREP[state.month - 1])}`;
+  $("monthViewTitle").textContent = `${T("Итоги: {0} {1}", MONTHS_IN[state.month - 1], state.year)}`;
   $("catBreakdown").innerHTML = cats.length
     ? cats.map((c) => `<div class="cat-line"><div class="cat-line-top"><span>${esc(c.category_name)}</span><span class="num">${money(c.total)} · ${pct(c.percent)}</span></div><div class="track"><i style="width:${c.percent}%;background:${catColor(c.category_id)}"></i></div></div>`).join("")
-    : `<p class="hint">В этом месяце расходов не было.</p>`;
+    : `<p class="hint">${T("В этом месяце расходов не было.")}</p>`;
 }
 
 async function loadTrend() {
@@ -1348,12 +1377,12 @@ async function loadTrend() {
     const cx = left + colW * i + colW / 2, [yy, mm] = d.month.split("-").map(Number);
     const inc = Number(d.income), exp = Number(d.expense);
     return `
-      <rect x="${cx - bw - 2}" y="${y(inc)}" width="${bw}" height="${H - bottom - y(inc)}" rx="5" fill="var(--income)"><title>Доходы: ${money(inc)}</title></rect>
-      <rect x="${cx + 2}" y="${y(exp)}" width="${bw}" height="${H - bottom - y(exp)}" rx="5" fill="var(--expense)"><title>Расходы: ${money(exp)}</title></rect>
+      <rect x="${cx - bw - 2}" y="${y(inc)}" width="${bw}" height="${H - bottom - y(inc)}" rx="5" fill="var(--income)"><title>${T("Доходы: {0}", money(inc))}</title></rect>
+      <rect x="${cx + 2}" y="${y(exp)}" width="${bw}" height="${H - bottom - y(exp)}" rx="5" fill="var(--expense)"><title>${T("Расходы: {0}", money(exp))}</title></rect>
       <text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="13" fill="var(--muted)">${MONTHS_SHORT[mm - 1]}</text>`;
   }).join("");
   const grid = [0.5, 1].map((k) => `<line x1="${left}" x2="${W}" y1="${y(max * k)}" y2="${y(max * k)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="0" y="${y(max * k) + 4}" font-size="12" fill="var(--muted)">${fmt.format(Math.round(max * k))} ${CUR[state.base]}</text>`).join("");
-  $("trend").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="График доходов и расходов по месяцам">${grid}<line x1="${left}" x2="${W}" y1="${H - bottom}" y2="${H - bottom}" stroke="var(--line)"/>${bars}</svg>`;
+  $("trend").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("График доходов и расходов по месяцам")}">${grid}<line x1="${left}" x2="${W}" y1="${H - bottom}" y2="${H - bottom}" stroke="var(--line)"/>${bars}</svg>`;
 }
 
 /* ---------- Budgets ---------- */
@@ -1364,32 +1393,32 @@ async function loadBudgets() {
 function renderAlerts() {
   const bad = state.budgets.filter((b) => b.status !== "ok");
   $("alerts").innerHTML = bad.map((b) => b.status === "over"
-    ? `<div class="alert over"><span><b>${esc(b.category_name)}</b>: лимит превышен на ${money(-b.remaining)}</span><button data-goto="budgets">Бюджеты</button></div>`
-    : `<div class="alert"><span><b>${esc(b.category_name)}</b>: осталось ${money(b.remaining)} из ${money(b.limit)}</span><button data-goto="budgets">Бюджеты</button></div>`).join("");
+    ? `<div class="alert over"><span><b>${esc(b.category_name)}</b>${T(": лимит превышен на {0}", money(-b.remaining))}</span><button data-goto="budgets">${T("Бюджеты")}</button></div>`
+    : `<div class="alert"><span><b>${esc(b.category_name)}</b>${T(": осталось {0} из {1}", money(b.remaining), money(b.limit))}</span><button data-goto="budgets">${T("Бюджеты")}</button></div>`).join("");
 }
 function renderBudgets() {
   const expenseCats = state.categories.filter((c) => c.type === "expense");
   if (!expenseCats.length) {
-    $("budgets").innerHTML = `<div class="empty"><h3>Нет категорий расходов</h3><p>Бюджет задаётся для категории. Возьмите готовый набор — потом его можно поменять в «Ещё → Категории».</p><button class="btn btn-primary" id="budgetSeed">Создать базовые категории</button></div>`;
+    $("budgets").innerHTML = `<div class="empty"><h3>${T("Нет категорий расходов")}</h3><p>${T("Бюджет задаётся для категории. Возьмите готовый набор — потом его можно поменять в «Ещё → Категории».")}</p><button class="btn btn-primary" id="budgetSeed">${T("Создать базовые категории")}</button></div>`;
     $("budgetSeed").onclick = seedCategories;
     return;
   }
   const byCat = new Map(state.budgets.map((b) => [b.category_id, b]));
   const editRow = (id, value) => state.budgetEdit === id ? `
     <form class="budget-edit" data-budget-form="${id}">
-      <input inputmode="decimal" value="${value ?? ""}" placeholder="Лимит, ${CUR[state.base]}" aria-label="Лимит в месяц" autocomplete="off" autofocus>
-      <button class="btn btn-primary">Сохранить</button>
-      <button type="button" class="btn btn-ghost" data-budget-cancel>Отмена</button>
-      ${value != null ? `<button type="button" class="link-btn" style="color:var(--expense)" data-budget-del="${id}">Убрать лимит</button>` : ""}
+      <input inputmode="decimal" value="${value ?? ""}" placeholder="${T("Лимит, {0}", CUR[state.base])}" aria-label="${T("Лимит в месяц")}" autocomplete="off" autofocus>
+      <button class="btn btn-primary">${T("Сохранить")}</button>
+      <button type="button" class="btn btn-ghost" data-budget-cancel>${T("Отмена")}</button>
+      ${value != null ? `<button type="button" class="link-btn" style="color:var(--expense)" data-budget-del="${id}">${T("Убрать лимит")}</button>` : ""}
     </form>` : "";
 
   const withB = state.budgets.map((b) => {
     const left = Number(b.remaining);
-    const note = left >= 0 ? `Осталось ${money(left)}` : `Перерасход ${money(-left)}`;
+    const note = left >= 0 ? `${T("Осталось {0}", money(left))}` : `${T("Перерасход {0}", money(-left))}`;
     return `<div class="budget ${b.status}">
       <div class="budget-top"><span class="name">${esc(b.category_name)}</span>
-        <span class="nums num"><b>${money(b.spent)}</b> из ${money(b.limit)}</span>
-        <button class="icon-btn" data-budget-edit="${b.category_id}" aria-label="Изменить лимит">✎</button></div>
+        <span class="nums num"><b>${money(b.spent)}</b> ${T("из {0}", money(b.limit))}</span>
+        <button class="icon-btn" data-budget-edit="${b.category_id}" aria-label="${T("Изменить лимит")}">✎</button></div>
       <div class="track"><i style="width:${Math.min(100, b.percent)}%"></i></div>
       <div class="budget-note"><span>${note}</span><span>${pct(b.percent)}</span></div>
       ${editRow(b.category_id, Number(b.limit))}
@@ -1397,13 +1426,13 @@ function renderBudgets() {
   }).join("");
   const without = expenseCats.filter((c) => !byCat.has(c.id)).map((c) => `
     <div class="budget-none" style="flex-wrap:wrap"><span class="name">${esc(c.name)}</span>
-      ${state.budgetEdit === c.id ? "" : `<button class="link-btn" data-budget-edit="${c.id}">Задать лимит</button>`}
+      ${state.budgetEdit === c.id ? "" : `<button class="link-btn" data-budget-edit="${c.id}">${T("Задать лимит")}</button>`}
       ${state.budgetEdit === c.id ? `<div style="flex-basis:100%">${editRow(c.id, null)}</div>` : ""}
     </div>`).join("");
 
   $("budgets").innerHTML =
-    (withB ? `<div class="budget-list">${withB}</div>` : `<div class="empty" style="padding:28px"><h3>Лимитов пока нет</h3><p>Выберите категорию ниже и задайте, сколько готовы тратить на неё в месяц.</p></div>`)
-    + (without ? `<h3 class="sub-title">Без лимита</h3><div class="budget-list">${without}</div>` : "");
+    (withB ? `<div class="budget-list">${withB}</div>` : `<div class="empty" style="padding:28px"><h3>${T("Лимитов пока нет")}</h3><p>${T("Выберите категорию ниже и задайте, сколько готовы тратить на неё в месяц.")}</p></div>`)
+    + (without ? `<h3 class="sub-title">${T("Без лимита")}</h3><div class="budget-list">${without}</div>` : "");
   $("budgets").querySelector("[autofocus]")?.focus();
 }
 $("budgets").addEventListener("click", async (e) => {
@@ -1412,73 +1441,73 @@ $("budgets").addEventListener("click", async (e) => {
   if (cancel) { state.budgetEdit = null; renderBudgets(); }
   if (del) {
     try { await api(`/budgets/${del.dataset.budgetDel}`, { method: "DELETE" }); } catch (err) { toast(err.message, true); return; }
-    state.budgetEdit = null; toast("Лимит убран"); loadBudgets();
+    state.budgetEdit = null; toast(T("Лимит убран")); loadBudgets();
   }
 });
 $("budgets").addEventListener("submit", async (e) => {
   e.preventDefault();
   const form = e.target.closest("[data-budget-form]"), input = form.querySelector("input");
   const amount = Number(input.value.replace(/\s/g, "").replace(",", "."));
-  if (!isFinite(amount) || amount <= 0) { toast("Введите лимит больше нуля", true); input.focus(); return; }
+  if (!isFinite(amount) || amount <= 0) { toast(T("Введите лимит больше нуля"), true); input.focus(); return; }
   try { await api(`/budgets/${form.dataset.budgetForm}`, { method: "PUT", body: JSON.stringify({ amount: amount.toFixed(2) }) }); }
   catch (err) { toast(err.message, true); return; }
-  state.budgetEdit = null; toast("Лимит сохранён"); loadBudgets();
+  state.budgetEdit = null; toast(T("Лимит сохранён")); loadBudgets();
 });
 
 /* ---------- Recurring ---------- */
 const ICON_PAUSE = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="2" width="3" height="10" rx="1" fill="currentColor"/><rect x="8" y="2" width="3" height="10" rx="1" fill="currentColor"/></svg>`;
 const ICON_PLAY = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5v9l7.5-4.5z" fill="currentColor"/></svg>`;
-const dayWord = (d) => d >= 29 ? `${d}-го числа (или в последний день месяца)` : `${d}-го числа`;
-function niceDate(s) { const d = new Date(s + "T00:00:00"); return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`; }
+const dayWord = (d) => d >= 29 ? `${T("{0}-го числа (или в последний день месяца)", d)}` : `${T("{0}-го числа", d)}`;
+function niceDate(s) { return dayMonth(new Date(s + "T00:00:00")); }
 async function loadRules() {
   state.rules = await api("/recurring");
   if (!state.rules.length) {
-    $("rules").innerHTML = `<div class="empty"><h3>Регулярных платежей пока нет</h3><p>Добавьте то, что платите или получаете каждый месяц, — например аренду или зарплату. Больше не придётся вводить это вручную.</p><button class="btn btn-primary" id="emptyRule">+ Регулярный платёж</button></div>`;
+    $("rules").innerHTML = `<div class="empty"><h3>${T("Регулярных платежей пока нет")}</h3><p>${T("Добавьте то, что платите или получаете каждый месяц, — например аренду или зарплату. Больше не придётся вводить это вручную.")}</p><button class="btn btn-primary" id="emptyRule">${T("+ Регулярный платёж")}</button></div>`;
     $("emptyRule").onclick = () => openRule();
     return;
   }
   // totals in the main currency: rules on accounts in other currencies are converted by the server
   const sum = (type) => state.rules.filter((r) => r.active && r.type === type).reduce((s, r) => s + Number(r.amount_base ?? r.amount), 0);
   $("rules").innerHTML = `<div class="rows">${state.rules.map((r) => {
-    const name = r.category ? r.category.name : (r.type === "income" ? "Доход" : "Расход");
+    const name = r.category ? r.category.name : (r.type === "income" ? T("Доход") : T("Расход"));
     return `<div class="row rule ${r.active ? "" : "paused"}">
       <div class="dot" style="background:${catColor(r.category?.id)}" aria-hidden="true">${esc(name[0].toUpperCase())}</div>
-      <div class="row-main"><div class="row-title">${esc(r.description || name)}${r.active ? "" : `<span class="pill">на паузе</span>`}</div>
-        <div class="row-note">Каждый месяц ${dayWord(r.day_of_month)}${r.next_date ? ` · следующий <b>${niceDate(r.next_date)}</b>` : ""}${r.description ? ` · ${esc(name)}` : ""}</div></div>
+      <div class="row-main"><div class="row-title">${esc(r.description || name)}${r.active ? "" : `<span class="pill">${T("на паузе")}</span>`}</div>
+        <div class="row-note">${T("Каждый месяц {0}{1}{2}", dayWord(r.day_of_month), r.next_date ? ` ${T("· следующий")} <b>${niceDate(r.next_date)}</b>` : "", r.description ? ` · ${esc(name)}` : "")}</div></div>
       <div class="amt num ${r.type}">${r.type === "income" ? "+" : "−"}${money(r.amount, r.account?.currency)}</div>
       <div class="row-actions">
-        <button class="icon-btn" data-rule-toggle="${r.id}" aria-label="${r.active ? "Поставить на паузу" : "Возобновить"}" title="${r.active ? "Пауза" : "Возобновить"}">${r.active ? ICON_PAUSE : ICON_PLAY}</button>
-        <button class="icon-btn" data-rule-edit="${r.id}" aria-label="Изменить">✎</button>
-        <button class="icon-btn" data-rule-del="${r.id}" aria-label="Удалить">✕</button>
+        <button class="icon-btn" data-rule-toggle="${r.id}" aria-label="${r.active ? T("Поставить на паузу") : T("Возобновить")}" title="${r.active ? T("Пауза") : T("Возобновить")}">${r.active ? ICON_PAUSE : ICON_PLAY}</button>
+        <button class="icon-btn" data-rule-edit="${r.id}" aria-label="${T("Изменить")}">✎</button>
+        <button class="icon-btn" data-rule-del="${r.id}" aria-label="${T("Удалить")}">✕</button>
       </div></div>`;
   }).join("")}</div>
-  <div class="list-foot"><span>В месяц: расходы ${money(sum("expense"))}, доходы ${money(sum("income"))}</span></div>`;
+  <div class="list-foot"><span>${T("В месяц: расходы {0}, доходы {1}", money(sum("expense")), money(sum("income")))}</span></div>`;
 }
 $("rules").addEventListener("click", async (e) => {
   const t = e.target.closest("[data-rule-toggle]"), ed = e.target.closest("[data-rule-edit]"), del = e.target.closest("[data-rule-del]");
   if (t) {
     const r = state.rules.find((x) => x.id === Number(t.dataset.ruleToggle));
     try { await api(`/recurring/${r.id}`, { method: "PATCH", body: JSON.stringify({ active: !r.active }) }); } catch (err) { toast(err.message, true); return; }
-    toast(r.active ? "Платёж на паузе" : "Платёж возобновлён"); refresh();
+    toast(r.active ? T("Платёж на паузе") : T("Платёж возобновлён")); refresh();
   }
   if (ed) openRule(state.rules.find((x) => x.id === Number(ed.dataset.ruleEdit)));
   if (del) {
     const r = state.rules.find((x) => x.id === Number(del.dataset.ruleDel));
-    const ok = await confirmBox("Удалить регулярный платёж?", `«${r.description || r.category?.name || "Платёж"}» больше не будет добавляться. Уже добавленные операции останутся в истории.`);
+    const ok = await confirmBox(T("Удалить регулярный платёж?"), `${T("«{0}» больше не будет добавляться. Уже добавленные операции останутся в истории.", r.description || r.category?.name || T("Платёж"))}`);
     if (!ok) return;
     try { await api(`/recurring/${r.id}`, { method: "DELETE" }); } catch (err) { toast(err.message, true); return; }
-    toast("Регулярный платёж удалён"); loadRules();
+    toast(T("Регулярный платёж удалён")); loadRules();
   }
 });
 
 /* ---------- Quick entry ---------- */
 state.quick = []; state.notesLoaded = false;
 function quickChip(q, i) {
-  const name = q.description || q.category?.name || (q.type === "income" ? "Доход" : "Расход");
+  const name = q.description || q.category?.name || (q.type === "income" ? T("Доход") : T("Расход"));
   const letter = (q.category?.name || name)[0].toUpperCase();
   const cur = q.account?.currency || "CZK";
   const title = `${name}${q.description && q.category ? " · " + q.category.name : ""}: ${money(q.amount, cur)}`;
-  return `<button type="button" class="qchip" data-quick="${i}" title="${esc(title)}" aria-label="Добавить: ${esc(title)}">
+  return `<button type="button" class="qchip" data-quick="${i}" title="${esc(title)}" aria-label="${T("Добавить: {0}", esc(title))}">
     <i style="background:${catColor(q.category?.id)}" aria-hidden="true">${esc(letter)}</i>${esc(name)}
     <b class="num ${q.type}">${q.type === "income" ? "+" : ""}${money(q.amount, cur)}</b></button>`;
 }
@@ -1486,7 +1515,7 @@ async function loadQuick() {
   try { state.quick = await api("/transactions/suggestions?limit=8"); } catch { state.quick = []; }
   const row = $("quickRow");
   row.hidden = !state.quick.length;
-  row.innerHTML = state.quick.length ? `<span class="quick-label">Часто:</span>` + state.quick.map(quickChip).join("") : "";
+  row.innerHTML = state.quick.length ? `<span class="quick-label">${T("Часто:")}</span>` + state.quick.map(quickChip).join("") : "";
 }
 function renderQuickDlg() {
   const box = $("quickDlg");
@@ -1526,7 +1555,7 @@ $("quickDlg").addEventListener("click", (e) => {
 async function loadCategories() {
   state.categories = await api("/categories");
   const sel = $("fCat"), cur = sel.value;
-  sel.innerHTML = `<option value="">Все категории</option>` + state.categories.map((c) => `<option value="${c.id}">${esc(c.name)} (${c.type === "income" ? "доход" : "расход"})</option>`).join("");
+  sel.innerHTML = `<option value="">${T("Все категории")}</option>` + state.categories.map((c) => `<option value="${c.id}">${esc(c.name)} (${c.type === "income" ? T("доход") : T("расход")})</option>`).join("");
   sel.value = cur;
   for (const [type, box] of [["expense", "catsExpense"], ["income", "catsIncome"]]) {
     const list = state.categories.filter((c) => c.type === type);
@@ -1534,9 +1563,9 @@ async function loadCategories() {
       <div class="cat-item">
         <span class="dot" style="width:28px;height:28px;border-radius:8px;background:${catColor(c.id)}" aria-hidden="true"></span>
         <span class="name">${esc(c.name)}</span>
-        <button class="icon-btn" data-rename="${c.id}" aria-label="Переименовать ${esc(c.name)}">✎</button>
-        <button class="icon-btn" data-delcat="${c.id}" aria-label="Удалить ${esc(c.name)}">✕</button>
-      </div>`).join("") : `<p class="hint" style="color:var(--muted)">Пока пусто.</p>`;
+        <button class="icon-btn" data-rename="${c.id}" aria-label="${T("Переименовать {0}", esc(c.name))}">✎</button>
+        <button class="icon-btn" data-delcat="${c.id}" aria-label="${T("Удалить {0}", esc(c.name))}">✕</button>
+      </div>`).join("") : `<p class="hint" style="color:var(--muted)">${T("Пока пусто.")}</p>`;
   }
 }
 
@@ -1566,21 +1595,21 @@ async function loadList(append = false) {
 function dayTitle(s) {
   const d = new Date(s + "T00:00:00"), today = new Date(); today.setHours(0,0,0,0);
   const diff = Math.round((today - d) / 86400000);
-  if (diff === 0) return "Сегодня";
-  if (diff === 1) return "Вчера";
-  return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}${d.getFullYear() !== today.getFullYear() ? " " + d.getFullYear() : ""}`;
+  if (diff === 0) return T("Сегодня");
+  if (diff === 1) return T("Вчера");
+  return dayMonth(d, d.getFullYear() !== today.getFullYear());
 }
 function renderList() {
   const box = $("list");
   if (!state.items.length) {
     const noData = !state.categories.length;
     box.innerHTML = `<div class="empty">
-      <h3>${noData ? "Начнём вести учёт" : "Здесь пока ничего нет"}</h3>
+      <h3>${noData ? T("Начнём вести учёт") : T("Здесь пока ничего нет")}</h3>
       <p>${noData
-        ? "Сначала создайте категории — например «Еда» или «Зарплата». Можно взять готовый набор и потом поменять под себя."
-        : "За выбранный период операций нет. Добавьте первую — покупку, зарплату или перевод."}</p>
-      ${noData ? `<button class="btn btn-primary" id="seedBtn">Создать базовые категории</button>`
-               : `<button class="btn btn-primary" id="emptyAdd">Добавить операцию</button>`}
+        ? T("Сначала создайте категории — например «Еда» или «Зарплата». Можно взять готовый набор и потом поменять под себя.")
+        : T("За выбранный период операций нет. Добавьте первую — покупку, зарплату или перевод.")}</p>
+      ${noData ? `<button class="btn btn-primary" id="seedBtn">${T("Создать базовые категории")}</button>`
+               : `<button class="btn btn-primary" id="emptyAdd">${T("Добавить операцию")}</button>`}
     </div>`;
     $("seedBtn")?.addEventListener("click", seedCategories);
     $("emptyAdd")?.addEventListener("click", () => openTx());
@@ -1593,21 +1622,21 @@ function renderList() {
     const sum = txs.reduce((s, t) => s + (t.type === "income" ? 1 : -1) * Number(t.amount_base ?? t.amount), 0);
     html += `<div class="day"><h3><span>${dayTitle(day)}</span><span class="num">${sum >= 0 ? "+" : "−"}${money(Math.abs(sum))}</span></h3><div class="rows">`;
     for (const t of txs) {
-      const name = t.category ? t.category.name : (t.type === "income" ? "Доход" : "Расход");
+      const name = t.category ? t.category.name : (t.type === "income" ? T("Доход") : T("Расход"));
       const cur = t.account?.currency || "CZK";
       const notes = [t.description, state.allAccounts.length > 1 && t.account ? t.account.name : null, t.source === "apple_pay" ? "Apple Pay" : t.source === "android" ? "Android" : null].filter(Boolean);
-      html += `<div class="row${t.id === state.flashId ? " flash" : ""}" data-edit="${t.id}" role="button" tabindex="0" aria-label="${esc(name)}, ${t.type === "income" ? "доход" : "расход"} ${money(t.amount, cur)}. Изменить">
+      html += `<div class="row${t.id === state.flashId ? " flash" : ""}" data-edit="${t.id}" role="button" tabindex="0" aria-label="${T("{0}, {1} {2}. Изменить", esc(name), t.type === "income" ? T("доход") : T("расход"), money(t.amount, cur))}">
         <div class="dot" style="background:${catColor(t.category?.id)}" aria-hidden="true">${esc(name[0].toUpperCase())}</div>
         <div class="row-main"><div class="row-title">${esc(name)}</div>${notes.length ? `<div class="row-note">${notes.map(esc).join(" · ")}</div>` : ""}</div>
         <div class="amt num ${t.type}">${t.type === "income" ? "+" : "−"}${money(t.amount, cur)}${cur !== state.base && t.amount_base != null ? `<small>≈ ${money(t.amount_base)}</small>` : ""}</div>
         <div class="row-actions">
-          <button class="icon-btn" data-edit="${t.id}" aria-label="Изменить">✎</button>
-          <button class="icon-btn" data-del="${t.id}" aria-label="Удалить">✕</button>
+          <button class="icon-btn" data-edit="${t.id}" aria-label="${T("Изменить")}">✎</button>
+          <button class="icon-btn" data-del="${t.id}" aria-label="${T("Удалить")}">✕</button>
         </div></div>`;
     }
     html += `</div></div>`;
   }
-  html += `<div class="list-foot"><span>Показано ${state.items.length} из ${state.total}</span>${state.items.length < state.total ? `<button class="link-btn" id="moreBtn">Показать ещё</button>` : ""}</div>`;
+  html += `<div class="list-foot"><span>${T("Показано {0} из {1}", state.items.length, state.total)}</span>${state.items.length < state.total ? `<button class="link-btn" id="moreBtn">${T("Показать ещё")}</button>` : ""}</div>`;
   box.innerHTML = html;
   $("moreBtn")?.addEventListener("click", () => loadList(true));
 }
@@ -1618,14 +1647,14 @@ async function createDefaultCats() {
 }
 async function seedCategories() {
   await createDefaultCats();
-  await loadCategories(); refresh(); toast("Категории созданы");
+  await loadCategories(); refresh(); toast(T("Категории созданы"));
 }
 
 /* ---------- Add / edit dialog ---------- */
 function renderTxCats() {
   const list = state.categories.filter((c) => c.type === state.txType);
   $("txCats").innerHTML = list.map((c) => `<button type="button" class="chip" data-cat="${c.id}" aria-pressed="${state.txCat === c.id}">${esc(c.name)}</button>`).join("")
-    + `<button type="button" class="chip new" id="chipNew">+ Новая</button>`;
+    + `<button type="button" class="chip new" id="chipNew">${T("+ Новая")}</button>`;
 }
 const svgIcon = (d, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const KIND_PATH = {
@@ -1668,11 +1697,11 @@ function setMode(mode, editing) {
 function openRule(rule = null) {
   setMode("rule", rule);
   state.editing = rule;
-  $("txTitle").textContent = rule ? "Изменить регулярный платёж" : "Регулярный платёж";
+  $("txTitle").textContent = rule ? T("Изменить регулярный платёж") : T("Регулярный платёж");
   $("txAmount").value = rule ? String(Number(rule.amount)).replace(".", ",") : "";
   $("txDay").value = rule ? rule.day_of_month : new Date().getDate();
   $("txNote").value = rule?.description ?? "";
-  $("txNote").placeholder = "Например, аренда комнаты";
+  $("txNote").placeholder = T("Например, аренда комнаты");
   $("txError").textContent = "";
   $("txDelete").hidden = true;
   state.txCat = rule?.category?.id ?? null;
@@ -1684,9 +1713,9 @@ function openRule(rule = null) {
 }
 function openTx(tx = null) {
   setMode("tx", tx);
-  $("txNote").placeholder = "Например, продукты в Lidl";
+  $("txNote").placeholder = T("Например, продукты в Lidl");
   state.editing = tx;
-  $("txTitle").textContent = tx ? "Изменить операцию" : "Новая операция";
+  $("txTitle").textContent = tx ? T("Изменить операцию") : T("Новая операция");
   $("txAmount").value = tx ? String(Number(tx.amount)).replace(".", ",") : "";
   $("txDate").value = tx ? tx.date : iso(new Date());
   $("txNote").value = tx?.description ?? "";
@@ -1704,9 +1733,9 @@ async function saveTx(e) {
   e.preventDefault();
   const raw = $("txAmount").value.replace(/\s/g, "").replace(",", ".");
   const amount = Number(raw);
-  if (!raw || !isFinite(amount) || amount <= 0) { $("txError").textContent = "Введите сумму больше нуля, например 250 или 99,90"; $("txAmount").focus(); return; }
+  if (!raw || !isFinite(amount) || amount <= 0) { $("txError").textContent = T("Введите сумму больше нуля, например 250 или 99,90"); $("txAmount").focus(); return; }
   if (state.mode === "rule") return saveRule(amount);
-  if (!$("txDate").value) { $("txError").textContent = "Укажите дату"; return; }
+  if (!$("txDate").value) { $("txError").textContent = T("Укажите дату"); return; }
   const body = { amount: amount.toFixed(2), type: state.txType, date: $("txDate").value, description: $("txNote").value.trim() || null, category_id: state.txCat, account_id: currentTxAccount()?.id ?? null };
   try {
     const saved = state.editing
@@ -1723,19 +1752,21 @@ async function saveTx(e) {
       await api("/recurring", { method: "POST", body: JSON.stringify({
         amount: body.amount, type: body.type, category_id: body.category_id, description: body.description,
         account_id: body.account_id, day_of_month: d.getDate(), start_date: iso(next) }) });
-      repeatNote = " и будет повторяться каждый месяц";
-    } catch (err) { toast("Операция сохранена, но повтор не создан: " + err.message, true); }
+      repeatNote = T(" и будет повторяться каждый месяц");
+    } catch (err) { toast(T("Операция сохранена, но повтор не создан: ") + err.message, true); }
   }
   $("txDialog").close();
-  let msg = state.editing ? "Изменения сохранены" : (state.txType === "income" ? "Доход добавлен" : "Расход добавлен") + repeatNote;
+  let msg = state.editing ? T("Изменения сохранены") : (state.txType === "income" ? T("Доход добавлен") : T("Расход добавлен")) + repeatNote;
+  let overLimit = false;
   if (body.type === "expense" && body.category_id) {
     const [by, bm] = body.date.split("-").map(Number);
     try {
       const b = (await api(`/budgets?year=${by}&month=${bm}`)).find((x) => x.category_id === body.category_id);
-      if (b) msg += Number(b.remaining) >= 0 ? ` · по «${b.category_name}» осталось ${money(b.remaining)}` : ` · лимит «${b.category_name}» превышен на ${money(-b.remaining)}`;
+      if (b) overLimit = Number(b.remaining) < 0;
+      if (b) msg += Number(b.remaining) >= 0 ? ` ${T("· по «{0}» осталось {1}", b.category_name, money(b.remaining))}` : ` ${T("· лимит «{0}» превышен на {1}", b.category_name, money(-b.remaining))}`;
     } catch {}
   }
-  toast(msg, msg.includes("превышен"));
+  toast(msg, overLimit);
   // jump to the month of the saved operation so the person sees it
   const [y, m] = body.date.split("-").map(Number);
   if (state.period === "month") { state.year = y; state.month = m; }
@@ -1748,32 +1779,32 @@ async function saveRule(amount) {
     else await api("/recurring", { method: "POST", body: JSON.stringify({ ...body, type: state.txType }) });
   } catch (err) { $("txError").textContent = err.message; return; }
   $("txDialog").close();
-  toast(state.editing ? "Регулярный платёж изменён" : "Регулярный платёж создан");
+  toast(state.editing ? T("Регулярный платёж изменён") : T("Регулярный платёж создан"));
   refresh();
 }
 async function deleteTx(id) {
   const t = state.items.find((x) => x.id === id) || state.editing;
-  const ok = await confirmBox("Удалить операцию?", t ? `${t.category?.name ?? (t.type === "income" ? "Доход" : "Расход")}, ${money(t.amount, t.account?.currency)}. Вернуть её не получится.` : "");
+  const ok = await confirmBox(T("Удалить операцию?"), t ? `${T("{0}, {1}. Вернуть её не получится.", t.category?.name ?? (t.type === "income" ? T("Доход") : T("Расход")), money(t.amount, t.account?.currency))}` : "");
   if (!ok) return;
   try { await api(`/transactions/${id}`, { method: "DELETE" }); } catch (e) { toast(e.message, true); return; }
   $("txDialog").close();
   const row = document.querySelector(`#list .row[data-edit="${id}"]`);
   if (row && !matchMedia("(prefers-reduced-motion: reduce)").matches) { row.classList.add("leaving"); await new Promise((r) => setTimeout(r, 200)); }
-  toast("Операция удалена"); refresh();
+  toast(T("Операция удалена")); refresh();
 }
 
 /* ---------- Accounts & transfers ---------- */
-const KIND_NAME = { card: "Карта", cash: "Наличные", savings: "Сбережения", other: "Счёт" };
+const KIND_NAME = { card: T("Карта"), cash: T("Наличные"), savings: T("Сбережения"), other: T("Счёт") };
 async function loadAccounts() {
   const data = await api("/accounts?include_archived=true");
   state.base = data.base_currency || "CZK";
-  $("baseCurBtn").textContent = `Основная валюта: ${CUR[state.base]}`;
+  $("baseCurBtn").textContent = `${T("Основная валюта: {0}", CUR[state.base])}`;
   updateMoreLabels();
   state.allAccounts = data.accounts;
   state.accounts = data.accounts.filter((a) => !a.archived);
   state.rates = data.rates;
   const sel = $("fAcc"), cur = sel.value;
-  sel.innerHTML = `<option value="">Все счета</option>` + state.allAccounts.map((a) => `<option value="${a.id}">${esc(a.name)}${a.archived ? " (архив)" : ""}</option>`).join("");
+  sel.innerHTML = `<option value="">${T("Все счета")}</option>` + state.allAccounts.map((a) => `<option value="${a.id}">${esc(a.name)}${a.archived ? T(" (архив)") : ""}</option>`).join("");
   sel.value = cur;
   $("fAccRow").hidden = state.allAccounts.length < 2;
   let transfers = [];
@@ -1782,13 +1813,13 @@ async function loadAccounts() {
 }
 function accRow(a) {
   const bal = Number(a.balance);
-  return `<div class="row acc ${a.archived ? "archived" : ""}" data-acc-edit="${a.id}" role="button" tabindex="0" aria-label="Счёт ${esc(a.name)}: изменить">
+  return `<div class="row acc ${a.archived ? "archived" : ""}" data-acc-edit="${a.id}" role="button" tabindex="0" aria-label="${T("Счёт {0}: изменить", esc(a.name))}">
     <div class="dot acc-kind" aria-hidden="true">${KIND_ICON[a.kind] || KIND_ICON.other}</div>
-    <div class="row-main"><div class="row-title">${esc(a.name)}${a.archived ? `<span class="pill">архив</span>` : ""}</div>
-      <div class="row-note">${KIND_NAME[a.kind] || "Счёт"}${a.currency !== state.base ? " · " + a.currency : ""}${a.wallet_card ? " · Apple Pay" : ""}</div></div>
+    <div class="row-main"><div class="row-title">${esc(a.name)}${a.archived ? `<span class="pill">${T("архив")}</span>` : ""}</div>
+      <div class="row-note">${KIND_NAME[a.kind] || T("Счёт")}${a.currency !== state.base ? " · " + a.currency : ""}${a.wallet_card ? " · Apple Pay" : ""}</div></div>
     <div class="amt num ${bal < 0 ? "neg" : ""}">${bal < 0 ? "−" : ""}${money(Math.abs(bal), a.currency)}${a.currency !== state.base && a.balance_base != null ? `<small>≈ ${money(a.balance_base)}</small>` : ""}</div>
     <div class="row-actions">
-      <button class="icon-btn" data-acc-edit="${a.id}" aria-label="Изменить счёт ${esc(a.name)}">✎</button>
+      <button class="icon-btn" data-acc-edit="${a.id}" aria-label="${T("Изменить счёт {0}", esc(a.name))}">✎</button>
     </div></div>`;
 }
 function renderAccounts(data, transfers) {
@@ -1796,21 +1827,21 @@ function renderAccounts(data, transfers) {
   const foreign = [...new Set(active.map((a) => a.currency).filter((c) => c !== state.base))];
   const rateIn = (c) => Number(data.rates[c]) / Number(data.rates[state.base] || 1);
   const rateLine = foreign.filter((c) => data.rates[c]).map((c) => `1 ${CUR[c]} = ${fmt.format(rateIn(c))} ${CUR[state.base]}`).join(" · ");
-  let html = `<div class="acc-total"><span>Итого по счетам</span><b class="num">${money(data.total_base)}</b></div>`;
-  if (rateLine) html += `<p class="data-hint" style="margin:-6px 4px 12px">Курс ЧНБ на сегодня: ${rateLine}</p>`;
+  let html = `<div class="acc-total"><span>${T("Итого по счетам")}</span><b class="num">${money(data.total_base)}</b></div>`;
+  if (rateLine) html += `<p class="data-hint" style="margin:-6px 4px 12px">${T("Курс ЧНБ на сегодня: {0}", rateLine)}</p>`;
   html += `<div class="rows">${active.map(accRow).join("")}</div>`;
-  if (active.length === 1) html += `<p class="data-hint" style="margin:10px 4px">Добавьте наличные, вторую карту или сбережения — и переводите между ними кнопкой ⇄.</p>`;
+  if (active.length === 1) html += `<p class="data-hint" style="margin:10px 4px">${T("Добавьте наличные, вторую карту или сбережения — и переводите между ними кнопкой ⇄.")}</p>`;
   if (transfers.length) {
-    html += `<h3 class="section-title"><span>Последние переводы</span></h3><div class="rows">${transfers.map((t) => `
+    html += `<h3 class="section-title"><span>${T("Последние переводы")}</span></h3><div class="rows">${transfers.map((t) => `
       <div class="row tr">
         <div class="dot" style="background:var(--fill);color:var(--primary)" aria-hidden="true">⇄</div>
         <div class="row-main"><div class="row-title">${esc(t.from_account.name)} → ${esc(t.to_account.name)}</div>
           <div class="row-note">${niceDate(t.date)}${t.description ? " · " + esc(t.description) : ""}</div></div>
         <div class="amt num">${money(t.amount_from, t.from_account.currency)}${t.from_account.currency !== t.to_account.currency ? `<small>→ ${money(t.amount_to, t.to_account.currency)}</small>` : ""}</div>
-        <div class="row-actions"><button class="icon-btn" data-tr-del="${t.id}" aria-label="Удалить перевод">✕</button></div>
+        <div class="row-actions"><button class="icon-btn" data-tr-del="${t.id}" aria-label="${T("Удалить перевод")}">✕</button></div>
       </div>`).join("")}</div>`;
   }
-  if (archived.length) html += `<h3 class="section-title"><span>Архив</span></h3><div class="rows">${archived.map(accRow).join("")}</div>`;
+  if (archived.length) html += `<h3 class="section-title"><span>${T("Архив")}</span></h3><div class="rows">${archived.map(accRow).join("")}</div>`;
   $("accountsBox").innerHTML = html;
 }
 $("accountsBox").addEventListener("keydown", (e) => {
@@ -1822,9 +1853,9 @@ $("accountsBox").addEventListener("click", async (e) => {
   const ed = e.target.closest("[data-acc-edit]"), del = e.target.closest("[data-tr-del]");
   if (ed) openAccount(state.allAccounts.find((a) => a.id === Number(ed.dataset.accEdit)));
   if (del) {
-    if (!(await confirmBox("Удалить перевод?", "Остатки на обоих счетах вернутся к тому, что было до перевода."))) return;
+    if (!(await confirmBox(T("Удалить перевод?"), T("Остатки на обоих счетах вернутся к тому, что было до перевода.")))) return;
     try { await api(`/transfers/${del.dataset.trDel}`, { method: "DELETE" }); } catch (err) { toast(err.message, true); return; }
-    toast("Перевод удалён"); loadAccounts();
+    toast(T("Перевод удалён")); loadAccounts();
   }
 });
 
@@ -1833,7 +1864,7 @@ function setAccKind(k) { accKind = k; $("accKinds").querySelectorAll("[data-kind
 $("accKinds").onclick = (e) => { const b = e.target.closest("[data-kind]"); if (b) setAccKind(b.dataset.kind); };
 function openAccount(a = null) {
   accEditing = a;
-  $("accTitle").textContent = a ? "Счёт" : "Новый счёт";
+  $("accTitle").textContent = a ? T("Счёт") : T("Новый счёт");
   $("accName").value = a?.name ?? "";
   $("accCur").value = a?.currency ?? state.base;
   $("accCur").disabled = !!(a && a.operations_count);
@@ -1844,7 +1875,7 @@ function openAccount(a = null) {
   setAccKind(a?.kind ?? "card");
   const rm = $("accRemove");
   rm.hidden = !a;
-  if (a) rm.textContent = a.archived ? "Вернуть из архива" : a.operations_count ? "В архив" : "Удалить";
+  if (a) rm.textContent = a.archived ? T("Вернуть из архива") : a.operations_count ? T("В архив") : T("Удалить");
   $("accDialog").showModal();
   setTimeout(() => $("accName").focus(), 30);
 }
@@ -1853,48 +1884,48 @@ $("accCancel").onclick = () => $("accDialog").close();
 $("accForm").onsubmit = async (e) => {
   e.preventDefault();
   const name = $("accName").value.trim();
-  if (!name) return ($("accError").textContent = "Введите название");
+  if (!name) return ($("accError").textContent = T("Введите название"));
   const initial = $("accInitial").value.trim() ? parseAmount($("accInitial").value) : 0;
-  if (!isFinite(initial)) return ($("accError").textContent = "Остаток — это число, например 12 500 или -300");
+  if (!isFinite(initial)) return ($("accError").textContent = T("Остаток — это число, например 12 500 или -300"));
   const body = { name, kind: accKind, initial_balance: initial.toFixed(2), wallet_card: $("accWallet").value.trim() || null };
   if (!$("accCur").disabled) body.currency = $("accCur").value;
   try {
     if (accEditing) await api(`/accounts/${accEditing.id}`, { method: "PATCH", body: JSON.stringify(body) });
     else await api("/accounts", { method: "POST", body: JSON.stringify(body) });
   } catch (err) { $("accError").textContent = err.message; return; }
-  $("accDialog").close(); toast(accEditing ? "Счёт сохранён" : "Счёт добавлен"); refresh();
+  $("accDialog").close(); toast(accEditing ? T("Счёт сохранён") : T("Счёт добавлен")); refresh();
 };
 $("accRemove").onclick = async () => {
   const a = accEditing; if (!a) return;
   try {
     if (a.archived) await api(`/accounts/${a.id}`, { method: "PATCH", body: JSON.stringify({ archived: false }) });
     else if (a.operations_count) {
-      if (!(await confirmBox("Убрать счёт в архив?", "Операции останутся в истории и в итогах, но новые на этот счёт добавлять будет нельзя. Вернуть можно в любой момент."))) return;
+      if (!(await confirmBox(T("Убрать счёт в архив?"), T("Операции останутся в истории и в итогах, но новые на этот счёт добавлять будет нельзя. Вернуть можно в любой момент.")))) return;
       await api(`/accounts/${a.id}`, { method: "PATCH", body: JSON.stringify({ archived: true }) });
     } else {
-      if (!(await confirmBox("Удалить счёт?", `«${a.name}» пустой, он просто исчезнет.`))) return;
+      if (!(await confirmBox(T("Удалить счёт?"), `${T("«{0}» пустой, он просто исчезнет.", a.name)}`))) return;
       await api(`/accounts/${a.id}`, { method: "DELETE" });
     }
   } catch (err) { $("accError").textContent = err.message; return; }
-  $("accDialog").close(); toast("Готово"); refresh();
+  $("accDialog").close(); toast(T("Готово")); refresh();
 };
 
 function trAccounts() { return [state.allAccounts.find((a) => a.id === Number($("trFrom").value)), state.allAccounts.find((a) => a.id === Number($("trTo").value))]; }
 function updateTransferForm() {
   const [src, dst] = trAccounts();
   const differ = src && dst && src.currency !== dst.currency;
-  $("trAmountLabel").textContent = src ? `Сумма, ${CUR[src.currency]}` : "Сумма";
+  $("trAmountLabel").textContent = src ? `${T("Сумма, {0}", CUR[src.currency])}` : T("Сумма");
   $("trToRow").hidden = !differ;
   $("trRateNote").hidden = !differ;
   if (differ) {
-    $("trAmountToLabel").textContent = `Пришло, ${CUR[dst.currency]}`;
+    $("trAmountToLabel").textContent = `${T("Пришло, {0}", CUR[dst.currency])}`;
     const a = parseAmount($("trAmount").value), rs = Number(state.rates[src.currency]), rd = Number(state.rates[dst.currency]);
     const est = isFinite(a) && a > 0 && rs && rd ? a * rs / rd : null;
-    $("trRateNote").textContent = est ? `По курсу ЧНБ это ≈ ${money(est.toFixed(2), dst.currency)}. Если банк дал другую сумму — впишите её в «Пришло».` : "Если «Пришло» не заполнить, сумма посчитается по курсу ЧНБ.";
+    $("trRateNote").textContent = est ? `${T("По курсу ЧНБ это ≈ {0}. Если банк дал другую сумму — впишите её в «Пришло».", money(est.toFixed(2), dst.currency))}` : T("Если «Пришло» не заполнить, сумма посчитается по курсу ЧНБ.");
   }
 }
 function openTransfer() {
-  if (state.accounts.length < 2) { toast("Сначала добавьте второй счёт — например «Наличные»"); openAccount(); return; }
+  if (state.accounts.length < 2) { toast(T("Сначала добавьте второй счёт — например «Наличные»")); openAccount(); return; }
   const opts = state.accounts.map((a) => `<option value="${a.id}">${esc(a.name)} (${CUR[a.currency]})</option>`).join("");
   $("trFrom").innerHTML = opts; $("trTo").innerHTML = opts;
   $("trFrom").value = state.accounts[0].id; $("trTo").value = state.accounts[1].id;
@@ -1912,17 +1943,17 @@ $("trCancel").onclick = () => $("trDialog").close();
 $("trForm").onsubmit = async (e) => {
   e.preventDefault();
   const [src, dst] = trAccounts();
-  if (!src || !dst || src.id === dst.id) return ($("trError").textContent = "Выберите два разных счёта");
+  if (!src || !dst || src.id === dst.id) return ($("trError").textContent = T("Выберите два разных счёта"));
   const amount = parseAmount($("trAmount").value);
-  if (!(amount > 0)) return ($("trError").textContent = "Введите сумму больше нуля");
+  if (!(amount > 0)) return ($("trError").textContent = T("Введите сумму больше нуля"));
   const body = { from_account_id: src.id, to_account_id: dst.id, amount: amount.toFixed(2), date: $("trDate").value || null, description: $("trNote").value.trim() || null };
   if (!$("trToRow").hidden && $("trAmountTo").value.trim()) {
     const to = parseAmount($("trAmountTo").value);
-    if (!(to > 0)) return ($("trError").textContent = "«Пришло» — сумма больше нуля");
+    if (!(to > 0)) return ($("trError").textContent = T("«Пришло» — сумма больше нуля"));
     body.amount_to = to.toFixed(2);
   }
   try { await api("/transfers", { method: "POST", body: JSON.stringify(body) }); } catch (err) { $("trError").textContent = err.message; return; }
-  $("trDialog").close(); toast("Перевод сохранён"); loadAccounts();
+  $("trDialog").close(); toast(T("Перевод сохранён")); loadAccounts();
 };
 
 /* ---------- Savings goals ---------- */
@@ -1930,35 +1961,35 @@ async function loadGoals() {
   state.goals = await api("/goals?include_archived=true");
   const active = state.goals.filter((g) => !g.archived), archived = state.goals.filter((g) => g.archived);
   if (!state.goals.length) {
-    $("goalsBox").innerHTML = `<div class="empty"><h3>Целей пока нет</h3><p>Отметьте, на что копите — ноутбук, поездку, подушку безопасности. Приложение покажет прогресс и сколько откладывать в месяц.</p><button class="btn btn-primary" id="emptyGoal">+ Цель</button></div>`;
+    $("goalsBox").innerHTML = `<div class="empty"><h3>${T("Целей пока нет")}</h3><p>${T("Отметьте, на что копите — ноутбук, поездку, подушку безопасности. Приложение покажет прогресс и сколько откладывать в месяц.")}</p><button class="btn btn-primary" id="emptyGoal">${T("+ Цель")}</button></div>`;
     $("emptyGoal").onclick = () => openGoal();
     return;
   }
   const card = (g) => {
-    const deadline = g.target_date ? (g.months_left === 0 && !g.reached ? `срок прошёл (${niceDate(g.target_date)})` : `до ${niceDate(g.target_date)}${new Date(g.target_date).getFullYear() !== new Date().getFullYear() ? " " + new Date(g.target_date).getFullYear() : ""}`) : "без срока";
-    const plan = g.reached ? `<b>Цель достигнута 🎉</b>` : g.monthly_needed != null && g.months_left ? `Откладывайте <b>${money(g.monthly_needed, g.currency)}</b> в месяц` : `Осталось <b>${money(g.remaining, g.currency)}</b>`;
+    const deadline = g.target_date ? (g.months_left === 0 && !g.reached ? `${T("срок прошёл ({0})", niceDate(g.target_date))}` : T("до {0}", dayMonth(new Date(g.target_date + "T00:00:00"), new Date(g.target_date).getFullYear() !== new Date().getFullYear()))) : T("без срока");
+    const plan = g.reached ? `<b>${T("Цель достигнута 🎉")}</b>` : g.monthly_needed != null && g.months_left ? T("Откладывайте <b>{0}</b> в месяц", money(g.monthly_needed, g.currency)) : T("Осталось <b>{0}</b>", money(g.remaining, g.currency));
     return `<div class="goal ${g.reached ? "reached" : ""}">
-      <div class="goal-top"><span class="name">${esc(g.name)}${g.archived ? `<span class="pill">архив</span>` : ""}</span>
-        <span class="nums"><b class="num">${money(g.saved, g.currency)}</b> из ${money(g.target_amount, g.currency)}</span></div>
+      <div class="goal-top"><span class="name">${esc(g.name)}${g.archived ? `<span class="pill">${T("архив")}</span>` : ""}</span>
+        <span class="nums"><b class="num">${money(g.saved, g.currency)}</b> ${T("из {0}", money(g.target_amount, g.currency))}</span></div>
       <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.round(g.percent))}" aria-label="${esc(g.name)}"><i style="width:${Math.min(100, g.percent)}%"></i></div>
       <div class="goal-note"><span>${plan}</span><span>${Math.round(g.percent)}% · ${deadline}</span></div>
       <div class="goal-actions">
-        ${g.archived ? "" : `<button class="btn btn-primary" data-goal-add="${g.id}">Отложить</button>`}
-        <button class="btn btn-ghost" data-goal-edit="${g.id}">Изменить</button>
-        ${g.reached && !g.archived ? `<button class="btn btn-ghost" data-goal-archive="${g.id}">В архив</button>` : ""}
-        ${g.archived ? `<button class="btn btn-ghost" data-goal-unarchive="${g.id}">Вернуть</button>` : ""}
+        ${g.archived ? "" : `<button class="btn btn-primary" data-goal-add="${g.id}">${T("Отложить")}</button>`}
+        <button class="btn btn-ghost" data-goal-edit="${g.id}">${T("Изменить")}</button>
+        ${g.reached && !g.archived ? `<button class="btn btn-ghost" data-goal-archive="${g.id}">${T("В архив")}</button>` : ""}
+        ${g.archived ? `<button class="btn btn-ghost" data-goal-unarchive="${g.id}">${T("Вернуть")}</button>` : ""}
       </div>
-      ${g.contributions.length ? `<details><summary class="link-btn" style="list-style:none;cursor:pointer;padding-top:10px">История (${g.contributions.length})</summary><ul class="goal-history">${g.contributions.slice(0, 20).map((c) => `
+      ${g.contributions.length ? `<details><summary class="link-btn" style="list-style:none;cursor:pointer;padding-top:10px">${T("История ({0})", g.contributions.length)}</summary><ul class="goal-history">${g.contributions.slice(0, 20).map((c) => `
         <li><span>${niceDate(c.date)}${c.note ? " · " + esc(c.note) : ""}</span><span><b class="num ${Number(c.amount) > 0 ? "plus" : ""}">${Number(c.amount) > 0 ? "+" : "−"}${money(Math.abs(c.amount), g.currency)}</b>
-        <button class="icon-btn" data-contrib-del="${g.id}:${c.id}" aria-label="Удалить запись">✕</button></span></li>`).join("")}</ul></details>` : ""}
+        <button class="icon-btn" data-contrib-del="${g.id}:${c.id}" aria-label="${T("Удалить запись")}">✕</button></span></li>`).join("")}</ul></details>` : ""}
     </div>`;
   };
-  $("goalsBox").innerHTML = active.map(card).join("") + (archived.length ? `<h3 class="section-title"><span>Архив</span></h3>` + archived.map(card).join("") : "");
+  $("goalsBox").innerHTML = active.map(card).join("") + (archived.length ? `<h3 class="section-title"><span>${T("Архив")}</span></h3>` + archived.map(card).join("") : "");
 }
 let goalEditing = null, contribGoal = null, contribSign = 1;
 function openGoal(g = null) {
   goalEditing = g;
-  $("goalTitle").textContent = g ? "Изменить цель" : "Новая цель";
+  $("goalTitle").textContent = g ? T("Изменить цель") : T("Новая цель");
   $("goalName").value = g?.name ?? "";
   $("goalTarget").value = g ? String(Number(g.target_amount)).replace(".", ",") : "";
   $("goalCur").value = g?.currency ?? state.base; $("goalCur").disabled = !!g;
@@ -1972,25 +2003,25 @@ $("goalCancel").onclick = () => $("goalDialog").close();
 $("goalForm").onsubmit = async (e) => {
   e.preventDefault();
   const name = $("goalName").value.trim(), target = parseAmount($("goalTarget").value);
-  if (!name) return ($("goalError").textContent = "Напишите, на что копите");
-  if (!(target > 0)) return ($("goalError").textContent = "Сколько нужно — сумма больше нуля");
+  if (!name) return ($("goalError").textContent = T("Напишите, на что копите"));
+  if (!(target > 0)) return ($("goalError").textContent = T("Сколько нужно — сумма больше нуля"));
   const body = { name, target_amount: target.toFixed(2), target_date: $("goalDate").value || null };
   if (!goalEditing) {
     body.currency = $("goalCur").value;
     const saved = parseAmount($("goalSaved").value);
-    if ($("goalSaved").value.trim()) { if (!(saved > 0)) return ($("goalError").textContent = "«Уже отложено» — сумма больше нуля"); body.saved = saved.toFixed(2); }
+    if ($("goalSaved").value.trim()) { if (!(saved > 0)) return ($("goalError").textContent = T("«Уже отложено» — сумма больше нуля")); body.saved = saved.toFixed(2); }
   }
   try {
     if (goalEditing) await api(`/goals/${goalEditing.id}`, { method: "PATCH", body: JSON.stringify(body) });
     else await api("/goals", { method: "POST", body: JSON.stringify(body) });
   } catch (err) { $("goalError").textContent = err.message; return; }
-  $("goalDialog").close(); toast(goalEditing ? "Цель сохранена" : "Цель создана"); loadGoals();
+  $("goalDialog").close(); toast(goalEditing ? T("Цель сохранена") : T("Цель создана")); loadGoals();
 };
 $("goalRemove").onclick = async () => {
   const g = goalEditing;
-  if (!(await confirmBox("Удалить цель?", `«${g.name}» и вся её история исчезнут. Если цель достигнута, лучше убрать её в архив.`))) return;
+  if (!(await confirmBox(T("Удалить цель?"), `${T("«{0}» и вся её история исчезнут. Если цель достигнута, лучше убрать её в архив.", g.name)}`))) return;
   try { await api(`/goals/${g.id}`, { method: "DELETE" }); } catch (err) { $("goalError").textContent = err.message; return; }
-  $("goalDialog").close(); toast("Цель удалена"); loadGoals();
+  $("goalDialog").close(); toast(T("Цель удалена")); loadGoals();
 };
 function setContribSign(sign) {
   contribSign = sign;
@@ -2019,31 +2050,31 @@ $("goalsBox").addEventListener("click", async (e) => {
   if (cdel) {
     const [gid, cid] = cdel.dataset.contribDel.split(":");
     try { await api(`/goals/${gid}/contributions/${cid}`, { method: "DELETE" }); } catch (err) { toast(err.message, true); return; }
-    toast("Запись удалена"); loadGoals();
+    toast(T("Запись удалена")); loadGoals();
   }
 });
 $("contribCancel").onclick = () => $("contribDialog").close();
 $("contribForm").onsubmit = async (e) => {
   e.preventDefault();
   const amount = parseAmount($("contribAmount").value);
-  if (!(amount > 0)) return ($("contribError").textContent = "Введите сумму больше нуля");
+  if (!(amount > 0)) return ($("contribError").textContent = T("Введите сумму больше нуля"));
   let g;
   try {
     g = await api(`/goals/${contribGoal.id}/contributions`, { method: "POST", body: JSON.stringify({ amount: (contribSign * amount).toFixed(2), note: $("contribNote").value.trim() || null }) });
   } catch (err) { $("contribError").textContent = err.message; return; }
   $("contribDialog").close();
   if (g.reached) confetti();
-  toast(g.reached ? `«${g.name}»: цель достигнута 🎉` : `Отложено ${money(g.saved, g.currency)} из ${money(g.target_amount, g.currency)}`);
+  toast(g.reached ? `${T("«{0}»: цель достигнута 🎉", g.name)}` : `${T("Отложено {0} из {1}", money(g.saved, g.currency), money(g.target_amount, g.currency))}`);
   loadGoals();
 };
 
 /* ---------- Apple Pay / Android ---------- */
 async function loadKeys() {
   const keys = await api("/api-keys");
-  $("keyList").innerHTML = keys.length ? `<p class="data-hint" style="margin-top:12px">Ваши ключи:</p>` + keys.map((k) => `
+  $("keyList").innerHTML = keys.length ? `<p class="data-hint" style="margin-top:12px">${T("Ваши ключи:")}</p>` + keys.map((k) => `
     <div class="key-box"><code>${esc(k.name)} · ${esc(k.prefix)}…</code>
-      <span class="data-hint" style="margin:0">${k.last_used_at ? "использован " + niceDate(k.last_used_at.slice(0, 10)) : "ещё не использован"}</span>
-      <button class="icon-btn" data-key-del="${k.id}" aria-label="Удалить ключ ${esc(k.name)}">✕</button></div>`).join("") : "";
+      <span class="data-hint" style="margin:0">${k.last_used_at ? T("использован {0}", niceDate(k.last_used_at.slice(0, 10))) : T("ещё не использован")}</span>
+      <button class="icon-btn" data-key-del="${k.id}" aria-label="${T("Удалить ключ {0}", esc(k.name))}">✕</button></div>`).join("") : "";
 }
 $("autoBtn").onclick = () => {
   $("accountMenu").hidden = true;
@@ -2060,11 +2091,11 @@ $("autoClose").onclick = () => $("autoDialog").close();
 $("keyCreate").onclick = async () => {
   let k;
   try { k = await api("/api-keys", { method: "POST", body: JSON.stringify({ name: "iPhone" }) }); } catch (e) { toast(e.message, true); return; }
-  $("keyArea").innerHTML = `<p class="data-hint">Скопируйте ключ сейчас — больше он показан не будет:</p>
-    <div class="key-box"><code id="newKey">${esc(k.key)}</code><button type="button" class="btn btn-ghost" id="copyKey">Копировать</button></div>`;
+  $("keyArea").innerHTML = `<p class="data-hint">${T("Скопируйте ключ сейчас — больше он показан не будет:")}</p>
+    <div class="key-box"><code id="newKey">${esc(k.key)}</code><button type="button" class="btn btn-ghost" id="copyKey">${T("Копировать")}</button></div>`;
   $("copyKey").onclick = async () => {
-    try { await navigator.clipboard.writeText(k.key); toast("Ключ скопирован"); }
-    catch { const r = document.createRange(); r.selectNodeContents($("newKey")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Выделено — нажмите «Копировать» в меню"); }
+    try { await navigator.clipboard.writeText(k.key); toast(T("Ключ скопирован")); }
+    catch { const r = document.createRange(); r.selectNodeContents($("newKey")); getSelection().removeAllRanges(); getSelection().addRange(r); toast(T("Выделено — нажмите «Копировать» в меню")); }
   };
   loadKeys();
 };
@@ -2082,14 +2113,14 @@ $("quickKey").onclick = async () => {
   let k;
   try { k = await keyPromise; } catch (e) { toast(e.message, true); return; }
   if (!copied) { try { await navigator.clipboard.writeText(k.key); copied = true; } catch {} }
-  $("quickKeyArea").innerHTML = `<p class="data-hint">${copied ? "Ключ скопирован. " : ""}Сохраните его — больше он показан не будет:</p>
+  $("quickKeyArea").innerHTML = `<p class="data-hint">${T("{0}Сохраните его — больше он показан не будет:", copied ? T("Ключ скопирован. ") : "")}</p>
     <div class="key-box"><code>${esc(k.key)}</code></div>`;
-  toast(copied ? "Ключ скопирован — теперь добавьте команду" : "Ключ создан — скопируйте его");
+  toast(copied ? T("Ключ скопирован — теперь добавьте команду") : T("Ключ создан — скопируйте его"));
   loadKeys();
 };
 $("keyList").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-key-del]"); if (!b) return;
-  if (!(await confirmBox("Удалить ключ?", "Автоматизация с этим ключом перестанет добавлять траты."))) return;
+  if (!(await confirmBox(T("Удалить ключ?"), T("Автоматизация с этим ключом перестанет добавлять траты.")))) return;
   try { await api(`/api-keys/${b.dataset.keyDel}`, { method: "DELETE" }); } catch (err) { toast(err.message, true); return; }
   loadKeys();
 });
@@ -2112,7 +2143,7 @@ let pasteHintShown = 0;
 function blockPaste(e) {
   if (!e.target.matches?.(AMOUNT_SEL)) return;
   e.preventDefault();
-  if (Date.now() - pasteHintShown > 4000) { pasteHintShown = Date.now(); toast("В поле суммы можно только набирать цифры"); }
+  if (Date.now() - pasteHintShown > 4000) { pasteHintShown = Date.now(); toast(T("В поле суммы можно только набирать цифры")); }
 }
 document.addEventListener("paste", blockPaste, true);
 document.addEventListener("drop", blockPaste, true);
@@ -2150,14 +2181,15 @@ $("panel-more").addEventListener("click", (e) => {
   const b = e.target.closest("[data-more]"); if (!b) return;
   const act = b.dataset.more;
   if (act === "recurring" || act === "cats") return showTab(act);
+  if (act === "lang") return $("langDialog").showModal();
   const target = { base: "baseCurBtn", auto: "autoBtn", data: "dataBtn", pw: "changePwBtn", logout: "logoutBtn", delete: "deleteAccBtn", theme: "themeBtn" }[act];
   if (target) $(target).click();
   if (act === "theme") updateMoreLabels();
 });
 function updateMoreLabels() {
-  const names = { CZK: "Кроны, Kč", KZT: "Тенге, ₸", EUR: "Евро, €", USD: "Доллары, $" };
-  $("moreBase").textContent = names[state.base] || state.base;
-  $("moreTheme").textContent = document.documentElement.dataset.theme === "dark" ? "Тёмная" : "Светлая";
+  $("moreBase").textContent = `${curName(state.base)}, ${CUR[state.base]}`;
+  $("moreLang").textContent = LANGS[LANG].name;
+  $("moreTheme").textContent = document.documentElement.dataset.theme === "dark" ? T("Тёмная") : T("Светлая");
   $("moreEmail").textContent = store.get(EMAIL_KEY) || "";
 }
 $("qaIncome").onclick = () => { openTx(); setTxType("income"); };
@@ -2165,10 +2197,10 @@ $("qaTransfer").onclick = () => { if (!state.accounts.length) return; openTransf
 $("qaCal").onclick = () => $("openCal").click();
 $("alerts").addEventListener("click", (e) => { const b = e.target.closest("[data-goto]"); if (b) showTab(b.dataset.goto); });
 $("addRule").onclick = () => openRule();
-$("txDay").innerHTML = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}-го числа${i + 1 >= 29 ? " (или последний день месяца)" : ""}</option>`).join("");
+$("txDay").innerHTML = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${T("{0}-го числа{1}", i + 1, i + 1 >= 29 ? T(" (или последний день месяца)") : "")}</option>`).join("");
 $("txDate").addEventListener("change", () => {
   const d = $("txDate").value ? new Date($("txDate").value + "T00:00:00").getDate() : null;
-  $("repeatHint").textContent = d ? `Добавится само каждый следующий месяц ${dayWord(d)}` : "Добавится само в этот же день следующих месяцев";
+  $("repeatHint").textContent = d ? `${T("Добавится само каждый следующий месяц {0}", dayWord(d))}` : T("Добавится само в этот же день следующих месяцев");
 });
 
 $("prevMonth").onclick = () => { if (--state.month < 1) { state.month = 12; state.year--; } refresh(); };
@@ -2222,7 +2254,7 @@ const ICON_SUN = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" st
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   $("themeBtn").innerHTML = t === "dark" ? ICON_SUN : ICON_MOON;
-  $("themeBtn").setAttribute("aria-label", t === "dark" ? "Включить светлую тему" : "Включить тёмную тему");
+  $("themeBtn").setAttribute("aria-label", t === "dark" ? T("Включить светлую тему") : T("Включить тёмную тему"));
   document.querySelector('meta[name="theme-color"]').setAttribute("content", t === "dark" ? "#0E121B" : "#1B2130");
 }
 $("themeBtn").onclick = () => {
@@ -2232,7 +2264,7 @@ $("themeBtn").onclick = () => {
 applyTheme(document.documentElement.dataset.theme || "light");
 
 /* ---------- Calendar + analytics ---------- */
-const DOW = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+const DOW = Array.from({ length: 7 }, (_, i) => cap(new Intl.DateTimeFormat(LOCALE, { weekday: "short" }).format(new Date(2026, 5, 1 + i))).replace(/\.$/, "")); // 1 June 2026 is a Monday
 const shortMoney = (v) => { v = Number(v); return v >= 10000 ? fmt.format(Math.round(v / 1000)) + "k" : fmt.format(Math.round(v)); };
 state.calDay = null; state.calDays = [];
 async function loadCalendar() {
@@ -2254,7 +2286,7 @@ function renderCalendar() {
   for (let d = 1; d <= days; d++) {
     const key = `${state.year}-${pad(state.month)}-${pad(d)}`, st = byDate.get(key);
     const exp = st ? Number(st.expense) : 0, inc = st ? Number(st.income) : 0;
-    const label = `${d} ${MONTHS_GEN[state.month - 1]}: ` + (st ? `потрачено ${money(exp)}, пришло ${money(inc)}` : "операций нет");
+    const label = `${dayMonth(new Date(state.year, state.month - 1, d))}: ` + (st ? `${T("потрачено {0}, пришло {1}", money(exp), money(inc))}` : T("операций нет"));
     html += `<button class="cal-day${key === today ? " today" : ""}${key > today ? " future" : ""}" data-day="${key}" aria-pressed="${state.calDay === key}" aria-label="${label}">
       <span class="d">${d}</span>
       ${exp ? `<span class="e num">−${shortMoney(exp)}</span>` : ""}
@@ -2274,7 +2306,7 @@ async function showDay(key) {
   $("calGrid").querySelectorAll("[data-day]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.day === key)));
   $("monthView").hidden = true; $("dayView").hidden = false;
   const d = new Date(key + "T00:00:00");
-  $("dayView").innerHTML = `<button class="back-link" id="dayBack">← Весь месяц</button><h3>${d.getDate()} ${MONTHS_GEN[d.getMonth()]}, ${["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"][d.getDay()]}</h3><p class="hint" style="color:var(--muted)">Загружаю…</p>`;
+  $("dayView").innerHTML = `<button class="back-link" id="dayBack">${T("← Весь месяц")}</button><h3>${cap(dayMonthWeekday(d))}</h3><p class="hint" style="color:var(--muted)">${T("Загружаю…")}</p>`;
   $("dayBack").onclick = showMonthView;
   let page;
   try { page = await api(`/transactions?date_from=${key}&date_to=${key}&limit=200&sort=-amount`); } catch (e) { toast(e.message, true); return; }
@@ -2284,23 +2316,23 @@ async function showDay(key) {
   const inc = page.items.filter((t) => t.type === "income").reduce((s, t) => s + inBase(t), 0);
   const exp = page.items.filter((t) => t.type === "expense").reduce((s, t) => s + inBase(t), 0);
   const avg = Number(state.monthStats?.daily_avg_expense || 0);
-  const cmp = exp && avg ? (exp > avg ? `на ${money(exp - avg)} больше, чем в среднем за день` : `на ${money(avg - exp)} меньше, чем в среднем за день`) : "";
-  $("dayView").innerHTML = `<button class="back-link" id="dayBack">← Весь месяц</button>
-    <h3>${d.getDate()} ${MONTHS_GEN[d.getMonth()]}, ${["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"][d.getDay()]}</h3>
+  const cmp = exp && avg ? (exp > avg ? `${T("на {0} больше, чем в среднем за день", money(exp - avg))}` : `${T("на {0} меньше, чем в среднем за день", money(avg - exp))}`) : "";
+  $("dayView").innerHTML = `<button class="back-link" id="dayBack">${T("← Весь месяц")}</button>
+    <h3>${cap(dayMonthWeekday(d))}</h3>
     <div class="facts">
-      <div class="fact"><span>Потрачено</span><b class="num" style="color:var(--expense)">${money(exp)}</b></div>
-      <div class="fact"><span>Пришло</span><b class="num" style="color:var(--income)">${money(inc)}</b></div>
-      <div class="fact"><span>Операций</span><b class="num">${page.total}</b></div>
+      <div class="fact"><span>${T("Потрачено")}</span><b class="num" style="color:var(--expense)">${money(exp)}</b></div>
+      <div class="fact"><span>${T("Пришло")}</span><b class="num" style="color:var(--income)">${money(inc)}</b></div>
+      <div class="fact"><span>${T("Операций")}</span><b class="num">${page.total}</b></div>
     </div>
-    ${cmp ? `<p style="color:var(--muted);font-size:14px;margin:-6px 0 12px">Расходы ${cmp}.</p>` : ""}
+    ${cmp ? `<p style="color:var(--muted);font-size:14px;margin:-6px 0 12px">${T("Расходы {0}.", cmp)}</p>` : ""}
     <div class="day-ops">${page.items.length ? `<div class="rows">${page.items.map((t) => {
-      const name = t.category ? t.category.name : (t.type === "income" ? "Доход" : "Расход");
+      const name = t.category ? t.category.name : (t.type === "income" ? T("Доход") : T("Расход"));
       return `<div class="row"><div class="dot" style="background:${catColor(t.category?.id)}" aria-hidden="true">${esc(name[0].toUpperCase())}</div>
         <div class="row-main"><div class="row-title">${esc(name)}</div>${t.description ? `<div class="row-note">${esc(t.description)}</div>` : ""}</div>
         <div class="amt num ${t.type}">${t.type === "income" ? "+" : "−"}${money(t.amount, t.account?.currency)}${t.account && t.account.currency !== state.base && t.amount_base != null ? `<small>≈ ${money(t.amount_base)}</small>` : ""}</div>
-        <div class="row-actions"><button class="icon-btn" data-cal-edit="${t.id}" aria-label="Изменить">✎</button></div></div>`;
-    }).join("")}</div>` : `<p style="color:var(--muted)">В этот день операций не было.</p>`}
-    <button class="btn btn-ghost" id="dayAdd" style="margin-top:12px">+ Добавить операцию на этот день</button></div>`;
+        <div class="row-actions"><button class="icon-btn" data-cal-edit="${t.id}" aria-label="${T("Изменить")}">✎</button></div></div>`;
+    }).join("")}</div>` : `<p style="color:var(--muted)">${T("В этот день операций не было.")}</p>`}
+    <button class="btn btn-ghost" id="dayAdd" style="margin-top:12px">${T("+ Добавить операцию на этот день")}</button></div>`;
   $("dayBack").onclick = showMonthView;
   $("dayAdd").onclick = () => { $("calDialog").close(); openTx(); $("txDate").value = key; $("txDate").dispatchEvent(new Event("change")); };
   state.dayItems = page.items;
@@ -2336,7 +2368,7 @@ $("txCats").addEventListener("click", async (e) => {
   const chip = e.target.closest("[data-cat]");
   if (chip) { const id = Number(chip.dataset.cat); state.txCat = state.txCat === id ? null : id; renderTxCats(); return; }
   if (e.target.closest("#chipNew")) {
-    const name = prompt(state.txType === "income" ? "Название категории дохода" : "Название категории расхода");
+    const name = prompt(state.txType === "income" ? T("Название категории дохода") : T("Название категории расхода"));
     if (!name || !name.trim()) return;
     try {
       const c = await api("/categories", { method: "POST", body: JSON.stringify({ name: name.trim(), type: state.txType }) });
@@ -2354,24 +2386,24 @@ document.querySelectorAll(".cat-add").forEach((form) => form.addEventListener("s
   if (!name) { input.focus(); return; }
   try { await api("/categories", { method: "POST", body: JSON.stringify({ name, type: form.dataset.type }) }); }
   catch (err) { toast(err.message, true); return; }
-  input.value = ""; toast("Категория добавлена"); await loadCategories(); renderList(); renderBudgets();
+  input.value = ""; toast(T("Категория добавлена")); await loadCategories(); renderList(); renderBudgets();
 }));
 $("panel-cats").addEventListener("click", async (e) => {
   const ren = e.target.closest("[data-rename]"), del = e.target.closest("[data-delcat]");
   if (ren) {
     const c = state.categories.find((x) => x.id === Number(ren.dataset.rename));
-    const name = prompt("Новое название", c.name);
+    const name = prompt(T("Новое название"), c.name);
     if (!name || !name.trim() || name.trim() === c.name) return;
     try { await api(`/categories/${c.id}`, { method: "PATCH", body: JSON.stringify({ name: name.trim() }) }); }
     catch (err) { toast(err.message, true); return; }
-    toast("Категория переименована"); await loadCategories(); refresh();
+    toast(T("Категория переименована")); await loadCategories(); refresh();
   }
   if (del) {
     const c = state.categories.find((x) => x.id === Number(del.dataset.delcat));
-    const ok = await confirmBox(`Удалить категорию «${c.name}»?`, "Операции из неё останутся, но будут без категории.");
+    const ok = await confirmBox(`${T("Удалить категорию «{0}»?", c.name)}`, T("Операции из неё останутся, но будут без категории."));
     if (!ok) return;
     try { await api(`/categories/${c.id}`, { method: "DELETE" }); } catch (err) { toast(err.message, true); return; }
-    toast("Категория удалена"); await loadCategories(); refresh();
+    toast(T("Категория удалена")); await loadCategories(); refresh();
   }
 });
 
@@ -2381,10 +2413,12 @@ fetch("/auth/config").then((r) => r.json()).then((c) => { authCfg = c; if (!$("a
 
 function authShell(inner) {
   return `<div class="auth-card">
-      <div class="auth-brand"><div class="brand-mark" aria-hidden="true">Kč</div>Мои деньги</div>
-      <p class="auth-lead">Доходы, расходы, счета, бюджеты и цели — в одном месте.</p>
+      <div class="auth-brand"><div class="brand-mark" aria-hidden="true">Kč</div>${T("Мои деньги")}</div>
+      <p class="auth-lead">${T("Доходы, расходы, счета, бюджеты и цели — в одном месте.")}</p>
       ${inner}
-      <p class="auth-privacy"><a href="/privacy" target="_blank" rel="noopener">Как мы храним ваши данные</a></p>
+      <p class="auth-privacy"><a href="/privacy" target="_blank" rel="noopener">${T("Как мы храним ваши данные")}</a></p>
+      <div class="auth-lang"><label for="authLang" class="visually-hidden">${T("Язык")}</label>
+        <select id="authLang">${Object.entries(LANGS).map(([code, l]) => `<option value="${code}" ${code === LANG ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></div>
     </div>`;
 }
 function renderAuth(message = "") {
@@ -2392,51 +2426,51 @@ function renderAuth(message = "") {
   if (authMode === "forgot") {
     $("authScreen").innerHTML = authShell(`
       <form class="auth-box" id="authForm" novalidate>
-        <h2>Восстановление пароля</h2>
-        <p class="lead">Введите email аккаунта — пришлём ссылку, по которой можно задать новый пароль.</p>
+        <h2>${T("Восстановление пароля")}</h2>
+        <p class="lead">${T("Введите email аккаунта — пришлём ссылку, по которой можно задать новый пароль.")}</p>
         <div class="form-row"><label for="authEmail">Email</label>
           <input id="authEmail" type="email" autocomplete="email" inputmode="email" value="${emailValue}"></div>
         <div class="form-error" id="authError" role="alert">${esc(message)}</div>
-        <button class="btn btn-primary" id="authSubmit">Отправить ссылку</button>
-        <div class="auth-links"><button type="button" class="link-btn" data-goto-auth="login">← Назад ко входу</button></div>
+        <button class="btn btn-primary" id="authSubmit">${T("Отправить ссылку")}</button>
+        <div class="auth-links"><button type="button" class="link-btn" data-goto-auth="login">${T("← Назад ко входу")}</button></div>
       </form>`);
   } else if (authMode === "forgot-sent") {
     $("authScreen").innerHTML = authShell(`
       <div class="auth-box">
-        <h2>Проверьте почту</h2>
-        <div class="auth-done">Если этот адрес зарегистрирован, мы отправили на него письмо со ссылкой. Она действует 1 час.</div>
-        <p class="lead">Письма нет через пару минут? Загляните в папку «Спам» или запросите ссылку ещё раз.</p>
-        <div class="auth-links"><button type="button" class="link-btn" data-goto-auth="login">← Назад ко входу</button>
-          <button type="button" class="link-btn" data-goto-auth="forgot">Отправить ещё раз</button></div>
+        <h2>${T("Проверьте почту")}</h2>
+        <div class="auth-done">${T("Если этот адрес зарегистрирован, мы отправили на него письмо со ссылкой. Она действует 1 час.")}</div>
+        <p class="lead">${T("Письма нет через пару минут? Загляните в папку «Спам» или запросите ссылку ещё раз.")}</p>
+        <div class="auth-links"><button type="button" class="link-btn" data-goto-auth="login">${T("← Назад ко входу")}</button>
+          <button type="button" class="link-btn" data-goto-auth="forgot">${T("Отправить ещё раз")}</button></div>
       </div>`);
   } else if (authMode === "reset") {
     $("authScreen").innerHTML = authShell(`
       <form class="auth-box" id="authForm" novalidate>
-        <h2>Новый пароль</h2>
-        <p class="lead">Придумайте новый пароль — после сохранения вы сразу войдёте.</p>
-        <div class="form-row"><label for="authPass">Новый пароль (минимум 8 символов)</label>
+        <h2>${T("Новый пароль")}</h2>
+        <p class="lead">${T("Придумайте новый пароль — после сохранения вы сразу войдёте.")}</p>
+        <div class="form-row"><label for="authPass">${T("Новый пароль (минимум 8 символов)")}</label>
           <input id="authPass" type="password" autocomplete="new-password" minlength="8"></div>
-        <div class="form-row"><label for="authPass2">Повторите пароль</label>
+        <div class="form-row"><label for="authPass2">${T("Повторите пароль")}</label>
           <input id="authPass2" type="password" autocomplete="new-password" minlength="8"></div>
         <div class="form-error" id="authError" role="alert">${esc(message)}</div>
-        <button class="btn btn-primary" id="authSubmit">Сохранить пароль</button>
-        <div class="auth-links"><button type="button" class="link-btn" data-goto-auth="login">← Назад ко входу</button></div>
+        <button class="btn btn-primary" id="authSubmit">${T("Сохранить пароль")}</button>
+        <div class="auth-links"><button type="button" class="link-btn" data-goto-auth="login">${T("← Назад ко входу")}</button></div>
       </form>`);
   } else {
     $("authScreen").innerHTML = authShell(`
       <form class="auth-box" id="authForm" novalidate>
-        <div class="seg" role="group" aria-label="Вход или регистрация">
-          <button type="button" data-auth="login" aria-pressed="${authMode === "login"}">Вход</button>
-          <button type="button" data-auth="register" aria-pressed="${authMode === "register"}">Регистрация</button>
+        <div class="seg" role="group" aria-label="${T("Вход или регистрация")}">
+          <button type="button" data-auth="login" aria-pressed="${authMode === "login"}">${T("Вход")}</button>
+          <button type="button" data-auth="register" aria-pressed="${authMode === "register"}">${T("Регистрация")}</button>
         </div>
         <div class="form-row"><label for="authEmail">Email</label>
           <input id="authEmail" type="email" autocomplete="email" inputmode="email" required value="${emailValue}"></div>
-        <div class="form-row"><label for="authPass">Пароль${authMode === "register" ? " (минимум 8 символов)" : ""}</label>
+        <div class="form-row"><label for="authPass">${T("Пароль{0}", authMode === "register" ? T(" (минимум 8 символов)") : "")}</label>
           <input id="authPass" type="password" autocomplete="${authMode === "register" ? "new-password" : "current-password"}" required minlength="8"></div>
         <div class="form-error" id="authError" role="alert">${esc(message)}</div>
-        <button class="btn btn-primary" id="authSubmit">${authMode === "register" ? "Создать аккаунт" : "Войти"}</button>
-        ${authMode === "login" && authCfg.password_reset_email ? `<div class="auth-links"><button type="button" class="link-btn" data-goto-auth="forgot">Забыли пароль?</button></div>` : ""}
-        ${authMode === "register" ? `<p class="auth-note">Если вы уже вели учёт до появления аккаунтов, эти записи перейдут в первый созданный аккаунт.</p>` : ""}
+        <button class="btn btn-primary" id="authSubmit">${authMode === "register" ? T("Создать аккаунт") : T("Войти")}</button>
+        ${authMode === "login" && authCfg.password_reset_email ? `<div class="auth-links"><button type="button" class="link-btn" data-goto-auth="forgot">${T("Забыли пароль?")}</button></div>` : ""}
+        ${authMode === "register" ? `<p class="auth-note">${T("Если вы уже вели учёт до появления аккаунтов, эти записи перейдут в первый созданный аккаунт.")}</p>` : ""}
       </form>`);
     $("authScreen").querySelector(".seg").onclick = (e) => {
       const b = e.target.closest("[data-auth]"); if (!b) return;
@@ -2444,6 +2478,7 @@ function renderAuth(message = "") {
     };
   }
   $("authScreen").querySelectorAll("[data-goto-auth]").forEach((b) => b.onclick = () => { authMode = b.dataset.gotoAuth; renderAuth(); });
+  $("authLang").onchange = (e) => setLang(e.target.value);
   const form = $("authForm");
   if (form) form.onsubmit = submitAuth;
   setTimeout(() => {
@@ -2458,25 +2493,25 @@ async function submitAuth(e) {
   try {
     if (authMode === "forgot") {
       const email = $("authEmail").value.trim();
-      if (!email) return err("Введите email");
+      if (!email) return err(T("Введите email"));
       await api("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
       store.set(EMAIL_KEY, email);
       authMode = "forgot-sent"; renderAuth(); return;
     }
     if (authMode === "reset") {
       const p1 = $("authPass").value, p2 = $("authPass2").value;
-      if (p1.length < 8) return err("Пароль должен быть не короче 8 символов");
-      if (p1 !== p2) return err("Пароли не совпадают");
+      if (p1.length < 8) return err(T("Пароль должен быть не короче 8 символов"));
+      if (p1 !== p2) return err(T("Пароли не совпадают"));
       const r = await api("/auth/reset-password", { method: "POST", body: JSON.stringify({ token: resetToken, password: p1 }) });
       resetToken = null;
       store.set(TOKEN_KEY, r.access_token); store.set(EMAIL_KEY, r.email);
-      authMode = "login"; startApp("Пароль изменён — вы вошли"); return;
+      authMode = "login"; startApp(T("Пароль изменён — вы вошли")); return;
     }
     const email = $("authEmail").value.trim(), password = $("authPass").value;
-    if (!email || !password) return err("Введите email и пароль");
+    if (!email || !password) return err(T("Введите email и пароль"));
     const r = await api(`/auth/${authMode}`, { method: "POST", body: JSON.stringify({ email, password }) });
     store.set(TOKEN_KEY, r.access_token); store.set(EMAIL_KEY, r.email);
-    startApp(authMode === "register" ? "Аккаунт создан" : "", authMode === "register");
+    startApp(authMode === "register" ? T("Аккаунт создан") : "", authMode === "register");
   } catch (ex) { err(ex.message); }
   finally { const b = $("authSubmit"); if (b) b.disabled = false; }
 }
@@ -2516,18 +2551,20 @@ $("dataDialog").querySelectorAll("[data-dl]").forEach((b) => b.onclick = async (
   b.disabled = true;
   try {
     const res = await fetch(`/export/transactions.${b.dataset.dl}${exportParams()}`, { headers: { Authorization: "Bearer " + store.get(TOKEN_KEY) } });
-    if (res.status === 401) return logout("Сессия закончилась — войдите снова");
+    if (res.status === 401) return logout(T("Сессия закончилась — войдите снова"));
     if (!res.ok) throw new Error();
     const name = (res.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || `moi-dengi.${b.dataset.dl}`;
     const url = URL.createObjectURL(await res.blob());
     const a = Object.assign(document.createElement("a"), { href: url, download: name });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    toast("Файл скачан");
-  } catch { toast("Не удалось скачать файл", true); }
+    toast(T("Файл скачан"));
+  } catch { toast(T("Не удалось скачать файл"), true); }
   finally { b.disabled = false; }
 });
 function plural(n, one, few, many) {
+  // one/few/many are already translated; only Russian has three forms
+  if (LANG !== "ru") return new Intl.PluralRules(LOCALE).select(n) === "one" ? one : many;
   const m10 = n % 10, m100 = n % 100;
   return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
 }
@@ -2535,27 +2572,27 @@ async function sendImport(dryRun) {
   return api(`/import/transactions${dryRun ? "?dry_run=true" : ""}`, { method: "POST", body: importBody, headers: { "Content-Type": "text/csv" } });
 }
 function importSummary(r) {
-  const parts = [`${r.dry_run ? "Будет добавлено" : "Добавлено"}: <b>${r.imported} ${plural(r.imported, "операция", "операции", "операций")}</b>`];
-  if (r.duplicates) parts.push(`Уже есть в учёте, ${r.dry_run ? "пропустим" : "пропущено"}: ${r.duplicates}`);
-  if (r.created_categories.length) parts.push(`Новые категории: ${r.created_categories.map(esc).join(", ")}`);
+  const parts = [`${r.dry_run ? T("Будет добавлено") : T("Добавлено")}: <b>${r.imported} ${plural(r.imported, T("операция"), T("операции"), T("операций"))}</b>`];
+  if (r.duplicates) parts.push(`${T("Уже есть в учёте, {0}: {1}", r.dry_run ? T("пропустим") : T("пропущено"), r.duplicates)}`);
+  if (r.created_categories.length) parts.push(`${T("Новые категории: {0}", r.created_categories.map(esc).join(", "))}`);
   let html = parts.join("<br>");
   if (r.error_count) {
-    html += `<br>${r.dry_run ? "Не загрузим строки с ошибками" : "Не загружено строк с ошибками"}: ${r.error_count}<ul>` +
-      r.errors.slice(0, 5).map((e) => `<li>строка ${e.row}: ${esc(e.error)}</li>`).join("") +
-      (r.error_count > 5 ? `<li>и ещё ${r.error_count - 5}</li>` : "") + "</ul>";
+    html += `<br>${r.dry_run ? T("Не загрузим строки с ошибками") : T("Не загружено строк с ошибками")}: ${r.error_count}<ul>` +
+      r.errors.slice(0, 5).map((e) => `<li>${T("строка {0}: {1}", e.row, esc(e.error))}</li>`).join("") +
+      (r.error_count > 5 ? `<li>${T("и ещё {0}", r.error_count - 5)}</li>` : "") + "</ul>";
   }
   return html;
 }
 $("importFile").onchange = async (e) => {
   const file = e.target.files[0]; if (!file) return;
   const box = $("importPreview");
-  if (file.size > 2 * 1024 * 1024) { box.innerHTML = `<div class="import-result">Файл больше 2 МБ — разделите его на части.</div>`; return; }
+  if (file.size > 2 * 1024 * 1024) { box.innerHTML = `<div class="import-result">${T("Файл больше 2 МБ — разделите его на части.")}</div>`; return; }
   importBody = await file.arrayBuffer();
-  box.innerHTML = `<div class="import-result">Проверяю файл…</div>`;
+  box.innerHTML = `<div class="import-result">${T("Проверяю файл…")}</div>`;
   try {
     const r = await sendImport(true);
     box.innerHTML = `<div class="import-result">${importSummary(r)}` +
-      (r.imported ? `<br><button type="button" class="btn btn-primary" id="importGo">Загрузить ${r.imported} ${plural(r.imported, "операцию", "операции", "операций")}</button>` : "") + `</div>`;
+      (r.imported ? `<br><button type="button" class="btn btn-primary" id="importGo">${T("Загрузить {0} {1}", r.imported, plural(r.imported, T("операцию"), T("операции"), T("операций")))}</button>` : "") + `</div>`;
     if (r.imported) $("importGo").onclick = async () => {
       $("importGo").disabled = true;
       try {
@@ -2563,11 +2600,20 @@ $("importFile").onchange = async (e) => {
         box.innerHTML = `<div class="import-result">${importSummary(done)}</div>`;
         importBody = null; $("importFile").value = "";
         await loadCategories(); refresh();
-        toast(`Загружено: ${done.imported}`);
+        toast(`${T("Загружено: {0}", done.imported)}`);
       } catch (ex) { box.innerHTML = `<div class="import-result">${esc(ex.message)}</div>`; }
     };
   } catch (ex) { box.innerHTML = `<div class="import-result">${esc(ex.message)}</div>`; }
 };
+
+// ---------------------------------------------------------------- currencies and language pickers
+$("accCur").innerHTML = CURRENCY_CODES.map((c) => `<option value="${c}">${esc(curLabel(c))}</option>`).join("");
+$("goalCur").innerHTML = CURRENCY_CODES.map((c) => `<option value="${c}">${esc(curLabel(c))}</option>`).join("");
+$("baseChoices").innerHTML = CURRENCY_CODES.map((c) => `<button type="button" class="chip" data-base="${c}">${esc(curLabel(c))}</button>`).join("");
+$("langChoices").innerHTML = Object.entries(LANGS).map(([code, l]) =>
+  `<button type="button" class="chip" data-lang="${code}" lang="${code}" aria-pressed="${code === LANG}">${esc(l.name)}</button>`).join("");
+$("langChoices").onclick = (e) => { const b = e.target.closest("[data-lang]"); if (b && b.dataset.lang !== LANG) setLang(b.dataset.lang); };
+$("langClose").onclick = () => $("langDialog").close();
 
 $("baseCurBtn").onclick = () => {
   $("accountMenu").hidden = true;
@@ -2579,12 +2625,12 @@ $("baseClose").onclick = () => $("baseDialog").close();
 $("baseChoices").onclick = async (e) => {
   const b = e.target.closest("[data-base]"); if (!b || b.dataset.base === state.base) return;
   $("baseChoices").querySelectorAll("button").forEach((x) => (x.disabled = true));
-  $("baseError").textContent = "Пересчитываю операции…";
+  $("baseError").textContent = T("Пересчитываю операции…");
   try {
     const r = await api("/auth/settings", { method: "PATCH", body: JSON.stringify({ base_currency: b.dataset.base }) });
     state.base = r.base_currency;
     $("baseDialog").close();
-    toast(`Итоги теперь в ${BASE_NAME[state.base]}${r.not_converted ? ` (ещё ${r.not_converted} операций ждут курса)` : ""}`);
+    toast(`${T("Основная валюта: {0}{1}", curName(state.base), r.not_converted ? ` ${T("(ещё {0} операций ждут курса)", r.not_converted)}` : "")}`);
     await loadAccounts(); refresh();
   } catch (ex) { $("baseError").textContent = ex.message; }
   finally { $("baseChoices").querySelectorAll("button").forEach((x) => (x.disabled = false)); }
@@ -2599,7 +2645,7 @@ $("delAccCancel").onclick = () => $("delAccDialog").close();
 $("delAccForm").onsubmit = async (e) => {
   e.preventDefault();
   const password = $("delAccPass").value;
-  if (!password) return ($("delAccError").textContent = "Введите пароль");
+  if (!password) return ($("delAccError").textContent = T("Введите пароль"));
   $("delAccSave").disabled = true;
   try {
     await api("/auth/me", { method: "DELETE", body: JSON.stringify({ password }) });
@@ -2607,7 +2653,7 @@ $("delAccForm").onsubmit = async (e) => {
   finally { $("delAccSave").disabled = false; }
   $("delAccDialog").close();
   store.del(EMAIL_KEY);
-  logout("Аккаунт и все данные удалены");
+  logout(T("Аккаунт и все данные удалены"));
 };
 
 $("changePwBtn").onclick = () => {
@@ -2620,13 +2666,13 @@ $("pwCancel").onclick = () => $("pwDialog").close();
 $("pwForm").onsubmit = async (e) => {
   e.preventDefault();
   const cur = $("pwCurrent").value, p1 = $("pwNew").value, p2 = $("pwNew2").value;
-  if (!cur) return ($("pwError").textContent = "Введите текущий пароль");
-  if (p1.length < 8) return ($("pwError").textContent = "Новый пароль должен быть не короче 8 символов");
-  if (p1 !== p2) return ($("pwError").textContent = "Новые пароли не совпадают");
+  if (!cur) return ($("pwError").textContent = T("Введите текущий пароль"));
+  if (p1.length < 8) return ($("pwError").textContent = T("Новый пароль должен быть не короче 8 символов"));
+  if (p1 !== p2) return ($("pwError").textContent = T("Новые пароли не совпадают"));
   try {
     const r = await api("/auth/change-password", { method: "POST", body: JSON.stringify({ current_password: cur, new_password: p1 }) });
     store.set(TOKEN_KEY, r.access_token);
-    $("pwDialog").close(); toast("Пароль изменён");
+    $("pwDialog").close(); toast(T("Пароль изменён"));
   } catch (ex) { $("pwError").textContent = ex.message; }
 };
 
@@ -2636,15 +2682,20 @@ async function startApp(greeting = "", isNew = false) {
   $("accountEmail").textContent = email;
   $("authScreen").hidden = true; $("app").hidden = false;
   if (greeting) toast(greeting);
-  try { await Promise.all([loadCategories(), loadAccounts()]); } catch (e) { if (store.get(TOKEN_KEY)) toast("Сервер не отвечает. Проверьте, что он запущен.", true); return; }
+  try { await Promise.all([loadCategories(), loadAccounts()]); } catch (e) { if (store.get(TOKEN_KEY)) toast(T("Сервер не отвечает. Проверьте, что он запущен."), true); return; }
   if (isNew && !state.categories.length) {
     // a new account starts with a ready set of categories; they can be renamed or deleted later
     await createDefaultCats();
     try { await loadCategories(); } catch {}
   }
+  if (isNew && LANG !== "ru") {
+    // the server names the first account in Russian; give it a name in the user's language
+    const first = state.allAccounts.find((a) => a.name === "Основной");
+    if (first) { try { await api(`/accounts/${first.id}`, { method: "PATCH", body: JSON.stringify({ name: T("Основной") }) }); await loadAccounts(); } catch {} }
+  }
   try {
     const { created } = await api("/recurring/apply", { method: "POST" });
-    if (created) toast(`Добавлено регулярных платежей: ${created}`);
+    if (created) toast(`${T("Добавлено регулярных платежей: {0}", created)}`);
   } catch {}
   refresh();
 }

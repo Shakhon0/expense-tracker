@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -58,6 +59,10 @@ CSP = (
     "form-action 'self'; frame-ancestors 'self'"
 )
 NO_CSP = ("/docs", "/redoc")  # Swagger pages load their scripts from a CDN
+
+
+# Text files (page, translations, API JSON) travel compressed: a 60 KB dictionary becomes ~12 KB.
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 @app.exception_handler(Exception)

@@ -10,6 +10,7 @@ and the app keeps working with the last known rate if ČNB is unreachable.
 """
 
 import logging
+import time
 import urllib.request
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -23,9 +24,19 @@ from .timeutil import today as local_today
 log = logging.getLogger("rates")
 
 BASE = "CZK"
-CURRENCIES = ("CZK", "EUR", "USD", "KZT")
-MONTHLY = {"KZT"}  # published in the "other currencies" list
-CURRENCY_SYMBOLS = {"CZK": "Kč", "EUR": "€", "USD": "$", "KZT": "₸"}
+# Every currency the app accepts. Daily ones come from the ČNB fixing list,
+# MONTHLY ones from the "other currencies" list (declared on the last working day of a month).
+CURRENCIES = (
+    "CZK", "EUR", "USD", "GBP", "CHF", "PLN", "HUF",   # Europe + dollar
+    "TRY", "CNY", "JPY", "KRW",                        # Turkey and Asia
+    "KZT", "UAH", "UZS", "KGS", "GEL",                 # CIS (monthly)
+)
+MONTHLY = {"KZT", "UAH", "UZS", "KGS", "GEL"}
+CURRENCY_SYMBOLS = {
+    "CZK": "Kč", "EUR": "€", "USD": "$", "GBP": "£", "CHF": "CHF", "PLN": "zł", "HUF": "Ft",
+    "TRY": "₺", "CNY": "CN¥", "JPY": "JP¥", "KRW": "₩",
+    "KZT": "₸", "UAH": "₴", "UZS": "UZS", "KGS": "KGS", "GEL": "₾",
+}
 
 DAILY_URL = (
     "https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/"
@@ -95,15 +106,29 @@ def _cached(db: Session, currency: str, on: date, max_age: timedelta | None) -> 
     return Decimal(row.rate) if row else None
 
 
-def _fetch(db: Session, currency: str, on: date) -> None:
+# (url, currency) → when ČNB's file was downloaded and still had no rate for that currency.
+# Without this, a currency missing from ČNB would make every request download the file again.
+MISS_TTL = 600  # seconds
+_misses: dict[tuple[str, str], float] = {}
+
+
+def _url_for(currency: str, on: date) -> str:
     if currency in MONTHLY:
         first = on.replace(day=1)
         prev = first - timedelta(days=1)  # declared at the end of the previous month
-        url = MONTHLY_URL.format(y=prev.year, m=prev.month)
-    else:
-        url = DAILY_URL.format(d=on)
+        return MONTHLY_URL.format(y=prev.year, m=prev.month)
+    return DAILY_URL.format(d=on)
+
+
+def _fetch(db: Session, currency: str, on: date) -> None:
+    url = _url_for(currency, on)
+    missed = _misses.get((url, currency))
+    if missed is not None and time.monotonic() - missed < MISS_TTL:
+        return  # asked ČNB a moment ago, the currency wasn't there
     declared, rates = parse(_download(url))
     _store(db, declared, rates)
+    if currency not in rates:
+        _misses[(url, currency)] = time.monotonic()
 
 
 def rate(db: Session, currency: str, on: date | None = None) -> Decimal:

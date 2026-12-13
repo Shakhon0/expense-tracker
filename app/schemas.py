@@ -34,7 +34,7 @@ Day = Annotated[Date, AfterValidator(check_year)]
 
 
 # ---------- Accounts ----------
-Currency = Literal["CZK", "EUR", "USD", "KZT"]
+Currency = Literal["CZK", "EUR", "USD", "GBP", "CHF", "PLN", "HUF", "TRY", "CNY", "JPY", "KRW", "KZT", "UAH", "UZS", "KGS", "GEL"]  # keep in step with rates.CURRENCIES
 AccountKind = Literal["card", "cash", "savings", "other"]
 
 

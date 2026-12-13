@@ -37,10 +37,22 @@ MAX_KEYS = 10
 APP_TZ = ZoneInfo(os.getenv("APP_TZ", "Europe/Prague"))
 DUPLICATE_WINDOW = timedelta(minutes=3)
 
-CURRENCY_PATTERNS = [
+CURRENCY_PATTERNS = [  # order matters: specific marks before the bare "$"
     ("CZK", r"kč|kc\b|czk"),
     ("EUR", r"€|eur\b|euro"),
     ("KZT", r"₸|kzt|тг|tenge|тенге"),
+    ("GBP", r"£|gbp"),
+    ("CHF", r"\bchf\b"),
+    ("PLN", r"zł|\bzl\b|pln"),
+    ("HUF", r"\bft\b|huf"),
+    ("TRY", r"₺|\btry\b|\btl\b"),
+    ("CNY", r"cn¥|cny|rmb|元|yuan"),
+    ("JPY", r"jp¥|jpy|円|\byen\b"),
+    ("KRW", r"₩|krw|원"),
+    ("UAH", r"₴|uah|грн"),
+    ("UZS", r"uzs|so[ʻ']m|сум"),
+    ("KGS", r"kgs|\bсом\b"),
+    ("GEL", r"₾|\bgel\b|lari"),
     ("USD", r"us\$|\$|usd"),
 ]
 NUMBER = re.compile(r"\d[\d\s  .,']*")

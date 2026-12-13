@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from .. import emailer, ratelimit
 from ..ratelimit import client_ip, limiter
 from ..auth import create_token, get_current_user, hash_password, utcnow, verify_password
+from ..schemas import Currency
 from ..database import get_db
 from ..migrations import claim_orphans
 from .accounts import backfill, recompute_base
@@ -62,7 +63,7 @@ class MeOut(BaseModel):
 
 
 class SettingsIn(BaseModel):
-    base_currency: Literal["CZK", "EUR", "USD", "KZT"]
+    base_currency: Currency
 
 
 class SettingsOut(MeOut):
