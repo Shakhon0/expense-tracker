@@ -1,10 +1,10 @@
 # Expense Tracker API
 
-[![tests](https://gitlab.com/fjn_group-group/expense-tracker/badges/main/pipeline.svg)](https://gitlab.com/fjn_group-group/expense-tracker/-/pipelines)
+[![tests](https://github.com/Shakhon0/expense-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/Shakhon0/expense-tracker/actions/workflows/tests.yml)
 
 Учёт доходов и расходов: REST API + веб-приложение (PWA) с аккаунтами, счетами в разных валютах (курсы ЧНБ), переводами, бюджетами, целями накоплений, регулярными платежами, аналитикой и автоматическим учётом оплат через Apple Pay.
 
-**Стек:** Python, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, JWT-аутентификация, SQLite локально / PostgreSQL на сервере, Docker, Render, pytest, GitLab CI / GitHub Actions.
+**Стек:** Python, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, JWT-аутентификация, SQLite локально / PostgreSQL на сервере, Docker, Render, pytest, GitHub Actions.
 
 Живая версия: https://moi-dengi.onrender.com
 
@@ -28,7 +28,7 @@ pytest -q                                                    # на SQLite в п
 TEST_POSTGRES_URL=postgresql://user:pass@localhost/db pytest -q   # те же тесты на PostgreSQL
 ```
 
-CI (`.gitlab-ci.yml`, `.github/workflows/tests.yml`) на каждый push запускает тесты дважды: на SQLite и на PostgreSQL.
+CI (`.github/workflows/tests.yml`) на каждый push запускает тесты дважды: на SQLite и на PostgreSQL. Раз в неделю `.github/workflows/backup.yml` делает зашифрованную копию живой базы и проверяет, что она восстанавливается.
 
 Миграции базы — Alembic. При старте приложение само применяет новые миграции (`app/db_setup.py`). Новая миграция после изменения моделей:
 
