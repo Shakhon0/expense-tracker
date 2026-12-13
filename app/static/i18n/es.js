@@ -494,5 +494,6 @@ window.I18N_DICT = {
 "Основной": "Principal",
 "Добавлено регулярных платежей: {0}": "Pagos periódicos añadidos: {0}",
 "Лимиты бюджетов пересчитываются по курсу ЧНБ, а заданная сумма сохраняется: вернёте прежнюю валюту — увидите ту же цифру.": "Los límites de presupuesto se convierten al tipo del ČNB y el importe fijado se conserva: si vuelves a la moneda anterior, verás la misma cifra.",
-"Лимит задан как {0}, пересчитан по курсу ЧНБ": "Límite fijado en {0}, convertido al tipo del ČNB"
+"Лимит задан как {0}, пересчитан по курсу ЧНБ": "Límite fijado en {0}, convertido al tipo del ČNB",
+"Без курса ЧНБ пока: {0} — они не вошли в итоги и пересчитаются сами, когда курс появится": "Aún sin tipo del ČNB: {0}; no entran en los totales y se convertirán solas cuando haya tipo"
 };

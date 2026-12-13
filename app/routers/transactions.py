@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_user
+from .accounts import user_with_base
 from ..timeutil import today
 from ..database import get_db
 from ..models import Category, RecurringRun, Transaction, TransactionType, User
@@ -68,7 +69,7 @@ def list_transactions(
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(user_with_base),
 ):
     if date_from and date_to and date_from > date_to:
         raise HTTPException(422, "date_from must be <= date_to")

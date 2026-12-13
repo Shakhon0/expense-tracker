@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from .. import rates
 from ..auth import get_current_user
+from .accounts import user_with_base
 from ..database import get_db
 from ..models import Budget, Category, Transaction, TransactionType, User
 from ..schemas import BudgetSet, BudgetStatus
@@ -16,7 +17,7 @@ router = APIRouter(prefix="/budgets", tags=["budgets"])
 
 # Spending is summed in the user's main currency (amount_base). A limit keeps the currency it was
 # typed in and is converted to the main currency at today's ČNB rate when shown.
-BASE = func.coalesce(Transaction.amount_base, Transaction.amount)
+BASE = Transaction.amount_base  # not converted yet (no rate) → left out, see stats.py
 
 
 def limit_in_base(db: Session, budget: Budget, base: str) -> Decimal:
@@ -35,7 +36,7 @@ def budgets_status(
     year: int = Query(..., ge=1970, le=2100),
     month: int = Query(..., ge=1, le=12),
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(user_with_base),
 ):
     """Все бюджеты и сколько по ним потрачено в выбранном месяце."""
     start = date(year, month, 1)

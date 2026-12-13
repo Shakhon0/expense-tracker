@@ -46,12 +46,27 @@ MONTHLY_URL = (
     "https://www.cnb.cz/en/financial-markets/foreign-exchange-market/fx-rates-of-other-currencies/"
     "fx-rates-of-other-currencies/fx_rates.txt?year={y}&month={m}"
 )
+# The same rates from ČNB's JSON API (another server): tried first, the txt files are the fallback.
+API_DAILY_URL = "https://api.cnb.cz/cnbapi/exrates/daily?date={d:%Y-%m-%d}&lang=EN"
+API_MONTHLY_URL = "https://api.cnb.cz/cnbapi/fxrates/daily-month?yearMonth={y}-{m:02d}&lang=EN"
+# After a source fails (timeout, error) it is left alone for a while instead of making every request wait.
+DOWN_FOR = 300  # seconds
 # How old a cached rate may be and still count as "the rate for this day".
 MAX_AGE = {False: timedelta(days=7), True: timedelta(days=45)}
 
 
 class RateUnavailable(Exception):
     pass
+
+
+def parse_api(text: str) -> tuple[date, dict[str, Decimal]]:
+    """Parse ČNB JSON API answer into (date it was declared, {code: CZK per 1 unit})."""
+    import json
+    items = json.loads(text)["rates"]
+    if not items:
+        raise ValueError("empty ČNB answer")
+    declared = max(date.fromisoformat(i["validFor"]) for i in items)
+    return declared, {i["currencyCode"]: Decimal(str(i["rate"])) / Decimal(i["amount"]) for i in items}
 
 
 def _download(url: str) -> str:
@@ -112,23 +127,44 @@ MISS_TTL = 600  # seconds
 _misses: dict[tuple[str, str], float] = {}
 
 
-def _url_for(currency: str, on: date) -> str:
+_down_until: dict[str, float] = {}  # source name → monotonic time until which it is skipped
+
+
+def _sources(currency: str, on: date) -> list[tuple[str, str, object]]:
+    """(source name, url, parser) in the order to try them."""
     if currency in MONTHLY:
         first = on.replace(day=1)
         prev = first - timedelta(days=1)  # declared at the end of the previous month
-        return MONTHLY_URL.format(y=prev.year, m=prev.month)
-    return DAILY_URL.format(d=on)
+        return [("api", API_MONTHLY_URL.format(y=prev.year, m=prev.month), parse_api),
+                ("txt", MONTHLY_URL.format(y=prev.year, m=prev.month), parse)]
+    return [("api", API_DAILY_URL.format(d=on), parse_api), ("txt", DAILY_URL.format(d=on), parse)]
 
 
 def _fetch(db: Session, currency: str, on: date) -> None:
-    url = _url_for(currency, on)
-    missed = _misses.get((url, currency))
-    if missed is not None and time.monotonic() - missed < MISS_TTL:
+    sources = _sources(currency, on)
+    key = (sources[-1][1], currency)  # one "missing currency" note per ČNB file
+    missed = _misses.get(key)
+    now = time.monotonic()
+    if missed is not None and now - missed < MISS_TTL:
         return  # asked ČNB a moment ago, the currency wasn't there
-    declared, rates = parse(_download(url))
-    _store(db, declared, rates)
-    if currency not in rates:
-        _misses[(url, currency)] = time.monotonic()
+    last_error: Exception | None = None
+    for name, url, parser in sources:
+        if _down_until.get(name, 0) > now:
+            continue
+        try:
+            declared, rates = parser(_download(url))
+        except Exception as exc:  # timeout, HTTP error, changed format
+            _down_until[name] = now + DOWN_FOR
+            last_error = exc
+            log.warning("ČNB %s source failed: %s", name, exc)
+            continue
+        _store(db, declared, rates)
+        if currency not in rates:
+            _misses[key] = now
+        return
+    if last_error is not None:
+        raise last_error
+    raise RateUnavailable("ČNB sources are temporarily skipped after errors")
 
 
 def rate(db: Session, currency: str, on: date | None = None) -> Decimal:

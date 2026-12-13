@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from ..auth import get_current_user
+from .accounts import user_with_base
 from ..timeutil import today as local_today
 from ..database import get_db
 from ..models import Category, Transaction, TransactionType, User
@@ -14,8 +14,10 @@ from ..schemas import Balance, CategoryStat, DayStat, MonthlyStats, MonthTrend
 
 router = APIRouter(prefix="/stats", tags=["stats"])
 
-# All totals are in CZK: the amount converted at the ČNB rate of the operation's day.
-BASE = func.coalesce(Transaction.amount_base, Transaction.amount)
+# All totals are in the user's main currency: the amount converted at the ČNB rate of the
+# operation's day. An operation not converted yet (no rate) is left out — never counted with
+# its own number under another currency's sign. `not_converted` tells the page about them.
+BASE = Transaction.amount_base
 
 CENT = Decimal("0.01")
 
@@ -68,7 +70,7 @@ def get_balance(
     date_from: date | None = Query(None, description="Если не указано — с самого начала"),
     date_to: date | None = Query(None, description="Если не указано — по сегодняшний день включительно"),
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(user_with_base),
 ):
     filters = [Transaction.user_id == user.id]
     if date_from:
@@ -84,7 +86,7 @@ def monthly_stats(
     year: int = Query(..., ge=1970, le=2100),
     month: int = Query(..., ge=1, le=12),
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(user_with_base),
 ):
     days_in_month = calendar.monthrange(year, month)[1]
     start, end = date(year, month, 1), date(year, month, days_in_month)
@@ -111,6 +113,7 @@ def monthly_stats(
         expenses_by_category=_by_category(db, TransactionType.expense, expense, *filters),
         income_by_category=_by_category(db, TransactionType.income, income, *filters),
         daily_avg_expense=_money(expense / days) if days else _money(0),
+        not_converted=db.scalar(select(func.count()).select_from(Transaction).where(*filters, Transaction.amount_base.is_(None))) or 0,
     )
 
 
@@ -118,7 +121,7 @@ def monthly_stats(
 def monthly_trend(
     months: int = Query(6, ge=1, le=36, description="Сколько последних месяцев показать"),
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(user_with_base),
 ):
     """Доходы/расходы по месяцам за последние N месяцев (для графиков)."""
     today = local_today()
@@ -144,7 +147,7 @@ def daily_stats(
     year: int = Query(..., ge=1970, le=2100),
     month: int = Query(..., ge=1, le=12),
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(user_with_base),
 ):
     """Доходы и расходы по каждому дню месяца (только дни, где были операции) — для календаря."""
     start = date(year, month, 1)

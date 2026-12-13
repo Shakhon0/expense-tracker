@@ -84,6 +84,7 @@
   button, input, select { font: inherit; color: inherit; }
   .num { font-variant-numeric: tabular-nums; }
   .budget-orig { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+  .hero-warn { margin: 10px 0 0; font-size: 13px; line-height: 1.4; opacity: .9; }
   /* Right-to-left languages (Arabic): amounts keep their left-to-right order ("−250 Kč"), arrows point the other way */
   [dir="rtl"] .num, [dir="rtl"] .amt { direction: ltr; unicode-bidi: isolate; }
   [dir="rtl"] .chev { transform: scaleX(-1); }
@@ -642,6 +643,7 @@
       </div>
     </div>
     <div class="spend" id="spend"></div>
+    <p class="hero-warn" id="heroWarn" hidden></p>
   </section>
 
   <div class="qa" aria-label="Быстрые действия">
@@ -1350,6 +1352,9 @@ async function loadHero() {
   countTo($("heroBalance"), bal, (v) => `${v < 0 ? "−" : ""}${fmt.format(Math.abs(v))}<small>${CUR[state.base]}</small>`, true);
   countTo($("heroIncome"), Number(m.income), (v) => money(v));
   countTo($("heroExpense"), Number(m.expense), (v) => money(v));
+  // operations whose ČNB rate isn't known yet are left out of the totals — say so instead of guessing
+  $("heroWarn").hidden = !m.not_converted;
+  if (m.not_converted) $("heroWarn").textContent = T("Без курса ЧНБ пока: {0} — они не вошли в итоги и пересчитаются сами, когда курс появится", m.not_converted);
 
   const cats = m.expenses_by_category;
   if (!cats.length) {
@@ -2316,7 +2321,9 @@ async function showDay(key) {
   try { page = await api(`/transactions?date_from=${key}&date_to=${key}&limit=200&sort=-amount`); } catch (e) { toast(e.message, true); return; }
   if (state.calDay !== key) return; // user clicked another day meanwhile
   // amount is in the account's currency; amount_base is the same money in the main currency
-  const inBase = (t) => Number(t.amount_base ?? t.amount);
+  // only amounts really converted to the main currency are added up (no rate yet → left out)
+  const inBase = (t) => t.amount_base != null ? Number(t.amount_base)
+    : (t.account?.currency || state.base) === state.base ? Number(t.amount) : 0;
   const inc = page.items.filter((t) => t.type === "income").reduce((s, t) => s + inBase(t), 0);
   const exp = page.items.filter((t) => t.type === "expense").reduce((s, t) => s + inBase(t), 0);
   const avg = Number(state.monthStats?.daily_avg_expense || 0);

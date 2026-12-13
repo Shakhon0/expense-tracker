@@ -84,6 +84,34 @@ def recompute_base(db: Session, user: User) -> int:
     return missing
 
 
+def fill_missing_base(db: Session, user: User, limit: int = 300) -> int:
+    """Convert operations whose amount in the main currency is still unknown (the rate was
+    unavailable when they were saved or when the main currency changed).
+    Returns how many are still without it. Cheap when there are none."""
+    base = user.base_currency or "CZK"
+    txs = db.scalars(
+        select(Transaction).options(joinedload(Transaction.account))
+        .where(Transaction.user_id == user.id, Transaction.amount_base.is_(None)).limit(limit)
+    ).all()
+    if not txs:
+        return 0
+    left = 0
+    for tx in txs:
+        currency = tx.account.currency if tx.account else "CZK"
+        try:
+            tx.amount_base = rates.convert(db, tx.amount, currency, base, tx.date)
+        except rates.RateUnavailable:
+            left += 1
+    db.commit()
+    return left
+
+
+def user_with_base(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> User:
+    """Dependency for totals: first finish any conversions that are still missing."""
+    fill_missing_base(db, user)
+    return user
+
+
 def backfill(db: Session) -> None:
     """Give every user an account and put old operations on it; fill missing CZK amounts.
     Runs at startup; cheap and safe to repeat."""

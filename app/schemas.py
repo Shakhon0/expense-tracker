@@ -178,6 +178,7 @@ class MonthlyStats(BaseModel):
     expenses_by_category: list[CategoryStat]
     income_by_category: list[CategoryStat]
     daily_avg_expense: Decimal
+    not_converted: int = 0  # operations left out of the totals: no ČNB rate yet
 
 
 class MonthTrend(BaseModel):

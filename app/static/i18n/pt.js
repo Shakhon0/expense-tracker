@@ -494,5 +494,6 @@ window.I18N_DICT = {
 "Основной": "Principal",
 "Добавлено регулярных платежей: {0}": "Pagamentos recorrentes lançados: {0}",
 "Лимиты бюджетов пересчитываются по курсу ЧНБ, а заданная сумма сохраняется: вернёте прежнюю валюту — увидите ту же цифру.": "Os limites de orçamento são convertidos pela cotação do ČNB, e o valor definido é mantido: volte para a moeda anterior e verá o mesmo número.",
-"Лимит задан как {0}, пересчитан по курсу ЧНБ": "Limite definido como {0}, convertido pela cotação do ČNB"
+"Лимит задан как {0}, пересчитан по курсу ЧНБ": "Limite definido como {0}, convertido pela cotação do ČNB",
+"Без курса ЧНБ пока: {0} — они не вошли в итоги и пересчитаются сами, когда курс появится": "Ainda sem cotação do ČNB: {0} — ficaram fora dos totais e serão convertidas sozinhas quando a cotação sair"
 };
