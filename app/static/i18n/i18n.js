@@ -15,14 +15,16 @@
   var KEY = "md_lang";
 
   function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  // The start (login / sign-up) screen is in English until the person picks a language.
+  // People who were already logged in before languages existed keep Russian, the only language back then.
   function detect() {
     var s = saved();
     if (s && LANGS[s]) return s;
-    var list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]);
-    for (var i = 0; i < list.length; i++) {
-      var code = String(list[i]).toLowerCase().split("-")[0];
-      if (LANGS[code]) return code;
-      if (code === "uk" || code === "be" || code === "kk") return "ru"; // neighbours usually read Russian
+    var hadSession = false;
+    try { hadSession = !!localStorage.getItem("md_token"); } catch (e) {}
+    if (hadSession) {
+      try { localStorage.setItem(KEY, "ru"); } catch (e) {}
+      return "ru";
     }
     return "en";
   }
