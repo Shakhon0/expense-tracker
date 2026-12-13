@@ -1,7 +1,7 @@
 // Service worker: makes the site installable and opens instantly.
 // The page shell is cached; data (API calls) always comes from the server,
 // so you never see stale numbers.
-const CACHE = "moi-dengi-v4"; // v4: interface languages (/static/i18n/)
+const CACHE = "moi-dengi-v5"; // v5: new ring app icon
 const SHELL = ["/", "/manifest.webmanifest", "/static/icons/icon-192.png", "/static/icons/apple-touch-icon.png", "/static/fonts/onest.css",
   "/static/fonts/onest-cyrillic-wght-normal.woff2", "/static/fonts/onest-latin-wght-normal.woff2"];
 
