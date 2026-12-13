@@ -236,6 +236,7 @@ class RecurringOut(BaseModel):
     start_date: Date
     active: bool
     next_date: Date | None = None
+    amount_base: Decimal | None = None  # in the user's main currency (list only), for monthly totals
 
 
 class RecurringApplyResult(BaseModel):

@@ -4,11 +4,12 @@ from decimal import Decimal
 import pytest
 
 from app import rates
+from app.timeutil import today as _app_today
 from app.routers.goals import months_between
 from app.routers.hooks import parse_money
 from tests.test_api import client, fresh_db, make_cat, new_client  # noqa: F401
 
-DAILY = """04 Dec 2026 #233
+DAILY = f"""{_app_today():%d %b %Y} #233
 Country|Currency|Amount|Code|Rate
 EMU|euro|1|EUR|24.400
 USA|dollar|1|USD|22.589
@@ -49,7 +50,7 @@ def accounts(client):
 
 def test_parse_cnb_files():
     declared, daily = rates.parse(DAILY)
-    assert declared == date(2026, 12, 4)
+    assert declared == _app_today()  # the fake ČNB answer is always dated today
     assert daily["EUR"] == Decimal("24.400") and daily["JPY"] == Decimal("0.14026")
     declared, monthly = rates.parse(MONTHLY)
     assert declared == date(2026, 11, 30) and monthly["KZT"] == Decimal("0.04901")

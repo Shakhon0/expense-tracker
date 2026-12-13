@@ -13,11 +13,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import rates
+from app.timeutil import today as _app_today
 from app.auth import SECRET_KEY
 from app.main import app
 from tests.test_api import client, fresh_db, new_client  # noqa: F401
 
-DAILY = "04 Dec 2026 #233\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|24.400\nUSA|dollar|1|USD|22.589\n"
+DAILY = f"{_app_today():%d %b %Y} #233\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|24.400\nUSA|dollar|1|USD|22.589\n"
 MONTHLY = "30 Nov 2026 #11\nCountry|Currency|Amount|Code|Rate\nKazakhstan|tenge|100|KZT|4.901\n"
 
 

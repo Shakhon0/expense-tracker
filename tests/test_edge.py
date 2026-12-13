@@ -5,9 +5,10 @@ from datetime import date
 import pytest
 
 from app import rates
+from app.timeutil import today as _app_today
 from tests.test_api import client, fresh_db, make_cat, new_client  # noqa: F401
 
-DAILY = "04 Dec 2026 #233\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|24.400\nUSA|dollar|1|USD|22.589\n"
+DAILY = f"{_app_today():%d %b %Y} #233\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|24.400\nUSA|dollar|1|USD|22.589\n"
 MONTHLY = "30 Nov 2026 #11\nCountry|Currency|Amount|Code|Rate\nKazakhstan|tenge|100|KZT|4.901\n"
 TODAY = date.today().isoformat()
 
@@ -139,3 +140,15 @@ def test_transfer_amount_limits(client):
     for amount in ("0", "-1", "abc"):
         r = client.post("/transfers", json={"from_account_id": main["id"], "to_account_id": other["id"], "amount": amount})
         assert r.status_code == 422, amount
+
+
+def test_recurring_totals_come_in_main_currency(client):
+    """Bug from a real user: monthly totals added crowns and tenge as one number."""
+    from decimal import ROUND_HALF_UP, Decimal
+    assert client.patch("/auth/settings", json={"base_currency": "KZT"}).status_code == 200
+    r = client.post("/recurring", json={"amount": "1000", "type": "expense", "day_of_month": 5})
+    assert r.status_code == 201
+    rule = client.get("/recurring").json()[0]
+    expected = (Decimal("1000") / (Decimal("4.901") / 100)).quantize(Decimal("0.01"), ROUND_HALF_UP)
+    assert rule["amount"] == "1000.00"
+    assert Decimal(rule["amount_base"]) == expected  # ≈ 20 404 ₸, not 1 000

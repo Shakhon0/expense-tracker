@@ -111,7 +111,17 @@ def list_rules(db: Session = Depends(get_db), user: User = Depends(get_current_u
         .where(RecurringRule.user_id == user.id)
         .order_by(RecurringRule.active.desc(), RecurringRule.day_of_month)
     ).all()
-    return [_out(r) for r in rules]
+    fallback = default_account(db, user.id).currency
+    out = []
+    for r in rules:
+        item = _out(r)
+        try:
+            item.amount_base = rates.convert(db, r.amount, r.account.currency if r.account else fallback,
+                                             user.base_currency)
+        except rates.RateUnavailable:
+            item.amount_base = None
+        out.append(item)
+    return out
 
 
 @router.post("", response_model=RecurringOut, status_code=status.HTTP_201_CREATED)
