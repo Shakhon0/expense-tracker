@@ -188,7 +188,6 @@ window.I18N_DICT = {
 "На что уходят деньги": "Où va l’argent",
 "Доходы и расходы за полгода": "Revenus et dépenses sur six mois",
 "В ней показываются итоги месяца, графики, бюджеты и общий остаток по счетам. Операции в других валютах пересчитываются по курсу Чешского национального банка на день операции.": "Elle sert aux totaux du mois, aux graphiques, aux budgets et au solde total des comptes. Les opérations dans d’autres devises sont converties au cours de la Banque nationale tchèque du jour de l’opération.",
-"Лимиты бюджетов при смене валюты не пересчитываются — проверьте их после смены.": "Les limites de budget ne sont pas converties lors du changement de devise — vérifiez-les ensuite.",
 "Удалить аккаунт?": "Supprimer le compte ?",
 "Будут удалены <b>навсегда</b>: все операции, счета, переводы, категории, бюджеты, регулярные платежи, цели и ключи Apple Pay. Восстановить их будет нельзя.": "Seront supprimés <b>définitivement</b> : toutes les opérations, comptes, virements, catégories, budgets, paiements récurrents, objectifs et clés Apple Pay. Impossible de les récupérer.",
 "Если данные ещё нужны, сначала скачайте их: меню → «Скачать или загрузить данные».": "Si vous avez encore besoin des données, téléchargez-les d’abord : menu → « Télécharger ou importer des données ».",
@@ -493,5 +492,7 @@ window.I18N_DICT = {
 "Пароль изменён": "Mot de passe modifié",
 "Сервер не отвечает. Проверьте, что он запущен.": "Le serveur ne répond pas. Vérifiez qu’il est lancé.",
 "Основной": "Principal",
-"Добавлено регулярных платежей: {0}": "Paiements récurrents ajoutés : {0}"
+"Добавлено регулярных платежей: {0}": "Paiements récurrents ajoutés : {0}",
+"Лимиты бюджетов пересчитываются по курсу ЧНБ, а заданная сумма сохраняется: вернёте прежнюю валюту — увидите ту же цифру.": "Les limites de budget sont converties au cours de la ČNB, et le montant saisi est conservé : revenez à la devise précédente et vous retrouverez le même chiffre.",
+"Лимит задан как {0}, пересчитан по курсу ЧНБ": "Limite définie à {0}, convertie au cours de la ČNB"
 };

@@ -83,6 +83,7 @@
   body { margin: 0; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
   button, input, select { font: inherit; color: inherit; }
   .num { font-variant-numeric: tabular-nums; }
+  .budget-orig { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
   /* Right-to-left languages (Arabic): amounts keep their left-to-right order ("−250 Kč"), arrows point the other way */
   [dir="rtl"] .num, [dir="rtl"] .amt { direction: ltr; unicode-bidi: isolate; }
   [dir="rtl"] .chev { transform: scaleX(-1); }
@@ -1098,7 +1099,7 @@
     <h2 id="baseTitle">Основная валюта</h2>
     <p class="data-hint">В ней показываются итоги месяца, графики, бюджеты и общий остаток по счетам. Операции в других валютах пересчитываются по курсу Чешского национального банка на день операции.</p>
     <div class="cat-chips" id="baseChoices"></div>
-    <p class="data-hint" style="margin-top:12px">Лимиты бюджетов при смене валюты не пересчитываются — проверьте их после смены.</p>
+    <p class="data-hint" style="margin-top:12px">Лимиты бюджетов пересчитываются по курсу ЧНБ, а заданная сумма сохраняется: вернёте прежнюю валюту — увидите ту же цифру.</p>
     <div class="form-error" id="baseError" role="alert"></div>
     <div class="dlg-actions"><div class="right">
       <button type="button" class="btn btn-ghost" id="baseClose">Закрыть</button>
@@ -1423,6 +1424,7 @@ function renderBudgets() {
         <button class="icon-btn" data-budget-edit="${b.category_id}" aria-label="${T("Изменить лимит")}">✎</button></div>
       <div class="track"><i style="width:${Math.min(100, b.percent)}%"></i></div>
       <div class="budget-note"><span>${note}</span><span>${pct(b.percent)}</span></div>
+      ${b.limit_currency && b.limit_currency !== state.base ? `<div class="budget-orig">${T("Лимит задан как {0}, пересчитан по курсу ЧНБ", `<span class="num">${money(b.limit_original, b.limit_currency)}</span>`)}</div>` : ""}
       ${editRow(b.category_id, Number(b.limit))}
     </div>`;
   }).join("");

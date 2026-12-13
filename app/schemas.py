@@ -195,7 +195,9 @@ class BudgetSet(BaseModel):
 class BudgetStatus(BaseModel):
     category_id: int
     category_name: str
-    limit: Decimal
+    limit: Decimal                      # in the user's main currency (converted at today's ČNB rate)
+    limit_original: Decimal             # the number as it was typed …
+    limit_currency: str                 # … and its currency
     spent: Decimal
     remaining: Decimal
     percent: float

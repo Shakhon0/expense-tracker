@@ -188,7 +188,6 @@ window.I18N_DICT = {
 "На что уходят деньги": "En qué se va el dinero",
 "Доходы и расходы за полгода": "Ingresos y gastos de medio año",
 "В ней показываются итоги месяца, графики, бюджеты и общий остаток по счетам. Операции в других валютах пересчитываются по курсу Чешского национального банка на день операции.": "En ella se muestran los totales del mes, los gráficos, los presupuestos y el saldo total de las cuentas. Las operaciones en otras monedas se convierten al tipo del Banco Nacional Checo del día de la operación.",
-"Лимиты бюджетов при смене валюты не пересчитываются — проверьте их после смены.": "Los límites de presupuesto no se convierten al cambiar la moneda: revísalos después.",
 "Удалить аккаунт?": "¿Eliminar la cuenta?",
 "Будут удалены <b>навсегда</b>: все операции, счета, переводы, категории, бюджеты, регулярные платежи, цели и ключи Apple Pay. Восстановить их будет нельзя.": "Se eliminarán <b>para siempre</b>: todas las operaciones, cuentas, transferencias, categorías, presupuestos, pagos periódicos, metas y claves de Apple Pay. No se podrán recuperar.",
 "Если данные ещё нужны, сначала скачайте их: меню → «Скачать или загрузить данные».": "Si aún necesitas los datos, descárgalos antes: menú → «Descargar o subir datos».",
@@ -493,5 +492,7 @@ window.I18N_DICT = {
 "Пароль изменён": "Contraseña cambiada",
 "Сервер не отвечает. Проверьте, что он запущен.": "El servidor no responde. Comprueba que está en marcha.",
 "Основной": "Principal",
-"Добавлено регулярных платежей: {0}": "Pagos periódicos añadidos: {0}"
+"Добавлено регулярных платежей: {0}": "Pagos periódicos añadidos: {0}",
+"Лимиты бюджетов пересчитываются по курсу ЧНБ, а заданная сумма сохраняется: вернёте прежнюю валюту — увидите ту же цифру.": "Los límites de presupuesto se convierten al tipo del ČNB y el importe fijado se conserva: si vuelves a la moneda anterior, verás la misma cifra.",
+"Лимит задан как {0}, пересчитан по курсу ЧНБ": "Límite fijado en {0}, convertido al tipo del ČNB"
 };

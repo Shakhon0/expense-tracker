@@ -100,6 +100,8 @@ class Budget(Base):
         ForeignKey("categories.id", ondelete="CASCADE"), unique=True
     )
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    # the currency the limit was typed in; shown in the user's main currency at today's rate
+    currency: Mapped[str] = mapped_column(String(3), default="CZK", server_default="CZK")
 
     category: Mapped[Category] = relationship()
 

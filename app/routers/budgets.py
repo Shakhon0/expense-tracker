@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
+from .. import rates
 from ..auth import get_current_user
 from ..database import get_db
 from ..models import Budget, Category, Transaction, TransactionType, User
@@ -13,8 +14,18 @@ from ..schemas import BudgetSet, BudgetStatus
 
 router = APIRouter(prefix="/budgets", tags=["budgets"])
 
-# Budgets are in CZK; operations in other currencies count at the ČNB rate of their day.
+# Spending is summed in the user's main currency (amount_base). A limit keeps the currency it was
+# typed in and is converted to the main currency at today's ČNB rate when shown.
 BASE = func.coalesce(Transaction.amount_base, Transaction.amount)
+
+
+def limit_in_base(db: Session, budget: Budget, base: str) -> Decimal:
+    if budget.currency == base:
+        return Decimal(budget.amount)
+    try:
+        return rates.convert(db, budget.amount, budget.currency, base)
+    except rates.RateUnavailable:
+        return Decimal(budget.amount)  # no rate at all: better the raw number than no budget
 
 WARNING_AT = 80  # percent
 
@@ -45,17 +56,21 @@ def budgets_status(
     budgets = db.scalars(
         select(Budget).options(joinedload(Budget.category)).where(Budget.user_id == user.id)
     ).all()
+    base = user.base_currency or "CZK"
     result = []
     for b in budgets:
         spent = spent_by_cat.get(b.category_id, Decimal(0)).quantize(Decimal("0.01"))
-        percent = float(spent / b.amount * 100) if b.amount else 0.0
+        limit = limit_in_base(db, b, base)
+        percent = float(spent / limit * 100) if limit else 0.0
         result.append(
             BudgetStatus(
                 category_id=b.category_id,
                 category_name=b.category.name,
-                limit=b.amount,
+                limit=limit,
+                limit_original=b.amount,
+                limit_currency=b.currency,
                 spent=spent,
-                remaining=b.amount - spent,
+                remaining=limit - spent,
                 percent=round(percent, 1),
                 status="over" if percent > 100 else "warning" if percent >= WARNING_AT else "ok",
             )
@@ -77,10 +92,11 @@ def set_budget(
         raise HTTPException(422, "Budgets can only be set for expense categories")
 
     budget = db.scalar(select(Budget).where(Budget.category_id == category_id))
+    currency = user.base_currency or "CZK"  # the limit is typed in the current main currency
     if budget:
-        budget.amount = data.amount
+        budget.amount, budget.currency = data.amount, currency
     else:
-        db.add(Budget(category_id=category_id, amount=data.amount, user_id=user.id))
+        db.add(Budget(category_id=category_id, amount=data.amount, currency=currency, user_id=user.id))
     db.commit()
     return data
 
