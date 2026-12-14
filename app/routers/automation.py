@@ -12,7 +12,7 @@ import hashlib
 import os
 import re
 import secrets
-from datetime import date, datetime, timedelta
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
@@ -20,16 +20,17 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import rates, ratelimit
-from ..ratelimit import limiter
-from ..auth import get_current_user, utcnow
-from ..push import notify_after_expense
-from ..timeutil import today as local_today
-from ..database import get_db
-from ..models import Account, ApiKey, Transaction, User
-from ..schemas import ApiKeyCreate, ApiKeyCreated, ApiKeyOut, PaymentHook, PaymentHookResult
-from .accounts import base_amount, default_account
-from .transactions import _get_or_404 as get_transaction
+from app.core import ratelimit
+from app.core.database import get_db
+from app.core.dates import today as local_today
+from app.core.ratelimit import limiter
+from app.core.security import get_current_user, utcnow
+from app.models import Account, ApiKey, Transaction, User
+from app.routers.transactions import _get_or_404 as get_transaction
+from app.schemas import ApiKeyCreate, ApiKeyCreated, ApiKeyOut, PaymentHook, PaymentHookResult
+from app.services import rates
+from app.services.money import base_amount, default_account
+from app.services.push import notify_after_expense
 
 router = APIRouter(tags=["automations"])
 
@@ -64,6 +65,7 @@ def hash_key(key: str) -> str:
 
 
 # ---------------------------------------------------------------- parsing
+
 
 def detect_currency(text: str) -> str | None:
     low = text.lower()
@@ -114,7 +116,8 @@ def pick_account(db: Session, user: User, card: str | None) -> Account:
     if card:
         name = card.lower().strip()
         accounts = db.scalars(
-            select(Account).where(Account.user_id == user.id, Account.archived.is_(False))
+            select(Account)
+            .where(Account.user_id == user.id, Account.archived.is_(False))
             .order_by(Account.position, Account.id)
         ).all()
         for acc in accounts:
@@ -149,6 +152,7 @@ def guess_category(db: Session, user: User, merchant: str | None, tx_type) -> in
 
 # ---------------------------------------------------------------- keys
 
+
 def user_from_key(
     authorization: str | None = Header(None),
     x_api_key: str | None = Header(None),
@@ -158,13 +162,15 @@ def user_from_key(
     if not key and authorization and authorization.lower().startswith("bearer "):
         key = authorization[7:].strip()
     if not key or not key.startswith(KEY_PREFIX):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Personal key is missing",
-                            headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED, "Personal key is missing", headers={"WWW-Authenticate": "Bearer"}
+        )
     limiter.hit("hook-key", hash_key(key)[:16], *ratelimit.HOOK_KEY)
     api_key = db.scalar(select(ApiKey).where(ApiKey.key_hash == hash_key(key)))
     if not api_key:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Personal key is wrong or was deleted",
-                            headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED, "Personal key is wrong or was deleted", headers={"WWW-Authenticate": "Bearer"}
+        )
     api_key.last_used_at = utcnow()
     user = db.get(User, api_key.user_id)
     if user is None:
@@ -179,7 +185,7 @@ def list_keys(db: Session = Depends(get_db), user: User = Depends(get_current_us
 
 @router.post("/api-keys", response_model=ApiKeyCreated, status_code=status.HTTP_201_CREATED)
 def create_key(data: ApiKeyCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    """Личный ключ для автоматизаций. Сам ключ показывается один раз — на сервере хранится только хеш."""
+    """A personal key for automations. The key is shown once; the server keeps only its hash."""
     count = db.scalar(select(func.count(ApiKey.id)).where(ApiKey.user_id == user.id))
     if count >= MAX_KEYS:
         raise HTTPException(409, f"Too many keys (max {MAX_KEYS}) — delete an old one")
@@ -202,14 +208,16 @@ def delete_key(key_id: int, db: Session = Depends(get_db), user: User = Depends(
 
 # ---------------------------------------------------------------- the hook
 
-@router.post("/hooks/payment", response_model=PaymentHookResult)
-def payment_hook(data: PaymentHook, background: BackgroundTasks,
-                 db: Session = Depends(get_db), user: User = Depends(user_from_key)):
-    """Принять оплату из Apple Pay (Команды → Автоматизация → Транзакция) или Android-автоматизации.
 
-    Минимум — поле amount («149,90 Kč») или text (текст уведомления с суммой).
-    Счёт выбирается по названию карты (поле «Карта в Wallet» у счёта), категория — как в прошлый раз
-    у этого же магазина. Повтор той же оплаты в течение 3 минут не дублируется."""
+@router.post("/hooks/payment", response_model=PaymentHookResult)
+def payment_hook(
+    data: PaymentHook, background: BackgroundTasks, db: Session = Depends(get_db), user: User = Depends(user_from_key)
+):
+    """Record a payment from Apple Pay (Shortcuts → Automation → Transaction) or an Android automation.
+
+    At minimum: amount ("149,90 Kč") or text (a notification text containing the amount).
+    The account is chosen by card name (the account's "Card in Wallet" field), the category is the one
+    used last time at the same shop. The same payment repeated within 3 minutes is not duplicated."""
     raw = data.amount if data.amount not in (None, "") else data.text
     if raw in (None, ""):
         raise HTTPException(422, "Send amount (or text with the amount)")

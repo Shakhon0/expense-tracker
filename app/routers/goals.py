@@ -7,11 +7,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from ..auth import get_current_user
-from ..timeutil import today as local_today
-from ..database import get_db
-from ..models import GoalContribution, SavingsGoal, User
-from ..schemas import ContributionCreate, ContributionOut, GoalCreate, GoalOut, GoalUpdate
+from app.core.database import get_db
+from app.core.dates import today as local_today
+from app.core.security import get_current_user
+from app.models import GoalContribution, SavingsGoal, User
+from app.schemas import ContributionCreate, ContributionOut, GoalCreate, GoalOut, GoalUpdate
 
 router = APIRouter(prefix="/goals", tags=["savings goals"])
 CENT = Decimal("0.01")
@@ -38,7 +38,11 @@ def goal_out(goal: SavingsGoal, today: date | None = None) -> GoalOut:
     if goal.target_date:
         months_left = months_between(today, goal.target_date)
         if remaining > 0:
-            monthly = remaining if months_left == 0 else (remaining / months_left).quantize(Decimal("1"), rounding=ROUND_CEILING)
+            monthly = (
+                remaining
+                if months_left == 0
+                else (remaining / months_left).quantize(Decimal("1"), rounding=ROUND_CEILING)
+            )
         else:
             monthly = Decimal(0)
     return GoalOut(
@@ -80,8 +84,14 @@ def list_goals(include_archived: bool = False, db: Session = Depends(get_db), us
 
 @router.post("", response_model=GoalOut, status_code=status.HTTP_201_CREATED)
 def create_goal(data: GoalCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    goal = SavingsGoal(user_id=user.id, name=data.name, target_amount=data.target_amount,
-                       currency=data.currency, target_date=data.target_date, archived=False)
+    goal = SavingsGoal(
+        user_id=user.id,
+        name=data.name,
+        target_amount=data.target_amount,
+        currency=data.currency,
+        target_date=data.target_date,
+        archived=False,
+    )
     if data.saved:
         goal.contributions.append(GoalContribution(amount=data.saved, date=local_today(), note="Уже было отложено"))
     db.add(goal)
@@ -112,7 +122,7 @@ def delete_goal(goal_id: int, db: Session = Depends(get_db), user: User = Depend
 def add_contribution(
     goal_id: int, data: ContributionCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ):
-    """Отложить деньги на цель (или забрать — отрицательной суммой)."""
+    """Put money aside for a goal (or take it out with a negative amount)."""
     goal = _get_or_404(db, goal_id, user)
     if data.amount == 0:
         raise HTTPException(422, "Amount must not be zero")

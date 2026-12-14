@@ -1,3 +1,5 @@
+"""Request and response shapes of the API (validated by Pydantic, shown in /docs)."""
+
 from datetime import date as Date
 from datetime import datetime as DateTime
 from decimal import Decimal
@@ -5,7 +7,8 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from .models import TransactionType
+from app.core.dates import check_year
+from app.models import TransactionType
 
 
 # ---------- Categories ----------
@@ -27,14 +30,14 @@ class CategoryOut(BaseModel):
     type: TransactionType
 
 
-from .timeutil import check_year
-
 # A date people enter: must be a real year (1990–2100), not a typo.
 Day = Annotated[Date, AfterValidator(check_year)]
 
 
 # ---------- Accounts ----------
-Currency = Literal["CZK", "EUR", "USD", "GBP", "CHF", "PLN", "HUF", "TRY", "CNY", "JPY", "KRW", "KZT", "UAH", "UZS", "KGS", "GEL"]  # keep in step with rates.CURRENCIES
+Currency = Literal[
+    "CZK", "EUR", "USD", "GBP", "CHF", "PLN", "HUF", "TRY", "CNY", "JPY", "KRW", "KZT", "UAH", "UZS", "KGS", "GEL"
+]  # keep in step with rates.CURRENCIES
 AccountKind = Literal["card", "cash", "savings", "other"]
 
 
@@ -76,26 +79,29 @@ class AccountOut(BaseModel):
     wallet_card: str | None
     archived: bool
     position: int
-    balance: Decimal = Decimal(0)              # in the account's currency
-    balance_base: Decimal | None = None        # in the main currency at today's ČNB rate (None if no rate yet)
+    balance: Decimal = Decimal(0)  # in the account's currency
+    balance_base: Decimal | None = None  # in the main currency at today's ČNB rate (None if no rate yet)
     operations_count: int = 0
 
 
 class AccountsOverview(BaseModel):
     accounts: list[AccountOut]
-    total_base: Decimal                        # everything together, in the main currency
-    base_currency: str = "CZK"                 # the user's main currency
-    rates: dict[str, Decimal]                  # CZK for 1 unit (ČNB), used for the conversion
+    total_base: Decimal  # everything together, in the main currency
+    base_currency: str = "CZK"  # the user's main currency
+    rates: dict[str, Decimal]  # CZK for 1 unit (ČNB), used for the conversion
 
 
 class TransferCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     from_account_id: int
     to_account_id: int
-    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2, description="Сколько ушло со счёта-источника")
+    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2, description="Amount taken from the source account")
     amount_to: Decimal | None = Field(
-        default=None, gt=0, max_digits=12, decimal_places=2,
-        description="Сколько пришло (для разных валют; если не указано — по курсу ЧНБ)",
+        default=None,
+        gt=0,
+        max_digits=12,
+        decimal_places=2,
+        description="Amount received (different currencies; if omitted, converted at the ČNB rate)",
     )
     date: Day | None = None
     description: str | None = Field(default=None, max_length=255)
@@ -120,7 +126,7 @@ class TransactionCreate(BaseModel):
     date: Day
     description: str | None = Field(default=None, max_length=255)
     category_id: int | None = None
-    account_id: int | None = Field(default=None, description="Если не указан — основной счёт")
+    account_id: int | None = Field(default=None, description="If omitted, the main account")
 
 
 class TransactionUpdate(BaseModel):
@@ -142,7 +148,7 @@ class TransactionOut(BaseModel):
     description: str | None
     category: CategoryOut | None
     account: AccountRef | None = None
-    amount_base: Decimal | None = None   # in the user's main currency
+    amount_base: Decimal | None = None  # in the user's main currency
     source: str | None = None
 
 
@@ -196,9 +202,9 @@ class BudgetSet(BaseModel):
 class BudgetStatus(BaseModel):
     category_id: int
     category_name: str
-    limit: Decimal                      # in the user's main currency (converted at today's ČNB rate)
-    limit_original: Decimal             # the number as it was typed …
-    limit_currency: str                 # … and its currency
+    limit: Decimal  # in the user's main currency (converted at today's ČNB rate)
+    limit_original: Decimal  # the number as it was typed …
+    limit_currency: str  # … and its currency
     spent: Decimal
     remaining: Decimal
     percent: float
@@ -255,11 +261,12 @@ class DayStat(BaseModel):
 
 class QuickSuggestion(BaseModel):
     """A frequent operation the user can repeat in one tap."""
+
     type: TransactionType
     category: CategoryOut | None
     description: str | None
-    amount: Decimal        # amount used the last time
-    count: int             # how often it happened in the period
+    amount: Decimal  # amount used the last time
+    count: int  # how often it happened in the period
     account: AccountRef | None = None
 
 
@@ -270,8 +277,9 @@ class GoalCreate(BaseModel):
     target_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     currency: Currency = "CZK"
     target_date: Day | None = None
-    saved: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2,
-                                  description="Сколько уже отложено (необязательно)")
+    saved: Decimal | None = Field(
+        default=None, gt=0, max_digits=12, decimal_places=2, description="Amount already saved (optional)"
+    )
 
 
 class GoalUpdate(BaseModel):
@@ -284,7 +292,9 @@ class GoalUpdate(BaseModel):
 
 class ContributionCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
-    amount: Decimal = Field(max_digits=12, decimal_places=2, description="Отрицательная сумма — забрать из цели")
+    amount: Decimal = Field(
+        max_digits=12, decimal_places=2, description="A negative amount takes money out of the goal"
+    )
     date: Day | None = None
     note: str | None = Field(default=None, max_length=255)
 
@@ -308,7 +318,7 @@ class GoalOut(BaseModel):
     remaining: Decimal
     percent: float
     reached: bool
-    months_left: int | None        # full months until target_date
+    months_left: int | None  # full months until target_date
     monthly_needed: Decimal | None  # how much to put aside per month to make it in time
     contributions: list[ContributionOut] = []
 
@@ -334,14 +344,15 @@ class ApiKeyCreated(ApiKeyOut):
 
 class PaymentHook(BaseModel):
     """What Shortcuts (Apple Pay) or an Android automation sends after a payment."""
+
     model_config = ConfigDict(str_strip_whitespace=True)
     amount: str | float | None = Field(default=None, description="«149,90 Kč», «€12.50», 149.9 …")
     merchant: str | None = Field(default=None, max_length=255)
-    card: str | None = Field(default=None, max_length=255, description="Название карты в Wallet")
+    card: str | None = Field(default=None, max_length=255, description="Card name in Apple Wallet")
     currency: str | None = Field(default=None, max_length=8)
     type: TransactionType = TransactionType.expense
     date: Day | None = None
-    text: str | None = Field(default=None, max_length=1000, description="Текст уведомления (Android)")
+    text: str | None = Field(default=None, max_length=1000, description="Notification text (Android)")
     source: str | None = Field(default=None, max_length=20)
 
 

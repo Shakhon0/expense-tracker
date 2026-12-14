@@ -4,7 +4,7 @@ services:
   - type: web
     name: moi-dengi
     runtime: docker
-    plan: free
+    plan: starter           # $7/month: never sleeps (free instances sleep after 15 minutes)
     region: frankfurt       # next to the Neon database (AWS eu-central-1)
     healthCheckPath: /health
     autoDeploy: true          # every git push to main redeploys the site

@@ -4,18 +4,20 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from app import emailer
-from app.auth import utcnow
+from app.core.security import utcnow
 from app.main import app
 from app.routers import auth as auth_router
-from tests.test_api import fresh_db, new_client  # noqa: F401
+from app.services import mailer
+from tests.helpers import new_client
 
 
 @pytest.fixture
 def outbox(monkeypatch):
     sent = []
-    monkeypatch.setattr(emailer, "is_configured", lambda: True)
-    monkeypatch.setattr(emailer, "send_email", lambda to, subject, text, html=None: sent.append((to, text)) or True)
+    monkeypatch.setattr(mailer, "is_configured", lambda: True)
+    monkeypatch.setattr(
+        mailer, "send_email", lambda to, subject, text, html=None, sender_name=None: sent.append((to, text)) or True
+    )
     return sent
 
 

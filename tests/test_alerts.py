@@ -4,8 +4,8 @@ import time
 
 from fastapi.testclient import TestClient
 
-from app import alerts
 from app.main import app
+from app.services import monitoring as alerts
 
 
 def _boom():
@@ -50,6 +50,7 @@ def test_sentry_starts_with_a_real_looking_dsn(monkeypatch):
 
 def test_broken_sentry_does_not_stop_the_app(monkeypatch):
     import sentry_sdk
+
     monkeypatch.setattr(alerts, "SENTRY_DSN", "https://abc123@o1.ingest.de.sentry.io/1")
     monkeypatch.setattr(sentry_sdk, "init", lambda **kw: (_ for _ in ()).throw(TypeError("Unknown option")))
     assert alerts.init_sentry() is False

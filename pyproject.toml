@@ -1,0 +1,26 @@
+[project]
+name = "moi-dengi"
+version = "1.0.0"
+description = "Personal finance tracker: FastAPI REST API + installable web app (PWA)"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["app/static"]
+
+[tool.ruff.lint]
+# pyflakes, pycodestyle, import order, common bugs, modern syntax
+select = ["F", "E", "W", "I", "B", "UP"]
+ignore = [
+    "E501",  # long lines: some SQL and texts read better on one line
+    "B008",  # FastAPI dependencies are declared as default values (Depends(...)) by design
+    "B904",  # `raise ... from` inside except: we re-raise HTTP errors on purpose
+    "UP042", # TransactionType(str, Enum) is stored in the database; StrEnum would change str() output
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests", "scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

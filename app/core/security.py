@@ -4,12 +4,13 @@
 * After login the client gets a JWT. It sends it back in every request as
   "Authorization: Bearer <token>", and get_current_user() checks it.
 """
+
 import base64
 import hashlib
 import hmac
 import os
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import jwt
@@ -17,12 +18,12 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from .database import get_db
-from .models import User
+from app.core.database import get_db
+from app.models import User
 
 TOKEN_DAYS = 30
 PBKDF2_ITERATIONS = 390_000
-_SECRET_FILE = Path(__file__).resolve().parent.parent / ".secret_key"
+_SECRET_FILE = Path(__file__).resolve().parents[2] / ".secret_key"  # project root, ignored by git
 
 
 def _load_secret() -> str:
@@ -55,12 +56,12 @@ def verify_password(password: str, stored: str) -> bool:
 
 def utcnow() -> datetime:
     """Naive UTC time, the way it's stored in the database."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 # ---------- tokens ----------
 def create_token(user_id: int) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {"sub": str(user_id), "iat": now, "exp": now + timedelta(days=TOKEN_DAYS)}
     return jwt.encode(payload, SECRET_KEY, algorithm="HS256")
 
@@ -86,7 +87,7 @@ def get_current_user(
         raise unauthorized
     # After a password change, tokens issued before it no longer work (e.g. on a lost phone).
     if user.password_changed_at is not None:
-        changed = int(user.password_changed_at.replace(tzinfo=timezone.utc).timestamp())
+        changed = int(user.password_changed_at.replace(tzinfo=UTC).timestamp())
         if int(payload.get("iat", 0)) < changed:
             raise unauthorized
     return user

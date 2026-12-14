@@ -1,9 +1,9 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, inspect, text
 
-from app import migrations
+from app.core import legacy_schema as migrations
 from app.main import app
-from tests.test_api import client, fresh_db, make_cat, make_tx, new_client  # noqa: F401
+from tests.helpers import make_cat, make_tx, new_client
 
 
 def test_register_login_me():
@@ -48,15 +48,20 @@ def test_old_database_is_upgraded_and_claimed(tmp_path):
     path = tmp_path / "old.db"
     eng = create_engine(f"sqlite:///{path}")
     with eng.begin() as c:
-        c.execute(text("""CREATE TABLE categories (id INTEGER PRIMARY KEY, name VARCHAR(50) NOT NULL,
-                          type VARCHAR(7) NOT NULL, CONSTRAINT uq_category_name_type UNIQUE (name, type))"""))
-        c.execute(text("""CREATE TABLE transactions (id INTEGER PRIMARY KEY, amount NUMERIC(12,2), type VARCHAR(7),
+        c.execute(
+            text("""CREATE TABLE categories (id INTEGER PRIMARY KEY, name VARCHAR(50) NOT NULL,
+                          type VARCHAR(7) NOT NULL, CONSTRAINT uq_category_name_type UNIQUE (name, type))""")
+        )
+        c.execute(
+            text("""CREATE TABLE transactions (id INTEGER PRIMARY KEY, amount NUMERIC(12,2), type VARCHAR(7),
                           date DATE, description VARCHAR(255), category_id INTEGER REFERENCES categories(id),
-                          created_at DATETIME)"""))
+                          created_at DATETIME)""")
+        )
         c.execute(text("INSERT INTO categories VALUES (1,'Еда','expense'),(2,'Зарплата','income')"))
         c.execute(text("INSERT INTO transactions VALUES (1,300,'expense','2026-11-01','Lidl',1,NULL)"))
 
-    from app.database import Base
+    from app.core.database import Base
+
     Base.metadata.create_all(eng)
     changes = migrations.upgrade(eng)
     assert "categories: unique per user" in changes
@@ -76,9 +81,11 @@ def test_old_database_is_upgraded_and_claimed(tmp_path):
 
 
 def test_first_user_gets_existing_data():
-    from tests.test_api import TestingSession
-    from app.models import Transaction
     from datetime import date
+
+    from app.models import Transaction
+    from tests.helpers import TestingSession
+
     db = TestingSession()
     db.add(Transaction(amount=100, type="expense", date=date(2026, 11, 1)))  # pre-accounts data
     db.commit()

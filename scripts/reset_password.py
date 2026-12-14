@@ -1,15 +1,16 @@
 """Сменить пароль аккаунта в локальной базе.
 
 Запуск (из папки проекта):
-    .venv/bin/python reset_password.py
+    .venv/bin/python -m scripts.reset_password
 Пароль вводится скрыто и нигде не сохраняется в открытом виде.
 """
+
 import getpass
 
 from sqlalchemy import select
 
-from app.auth import hash_password
-from app.database import SessionLocal
+from app.core.database import SessionLocal
+from app.core.security import hash_password
 from app.models import User
 
 with SessionLocal() as db:

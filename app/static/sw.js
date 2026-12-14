@@ -1,9 +1,12 @@
 // Service worker: makes the site installable and opens instantly.
 // The page shell is cached; data (API calls) always comes from the server,
 // so you never see stale numbers.
-const CACHE = "moi-dengi-v6"; // v6: budget notifications, first-steps screens
+const CACHE = "moi-dengi-v8"; // v8: css/ and js/ files, language kept after sign-up
 const SHELL = ["/", "/manifest.webmanifest", "/static/icons/icon-192.png", "/static/icons/apple-touch-icon.png", "/static/fonts/onest.css",
-  "/static/fonts/onest-cyrillic-wght-normal.woff2", "/static/fonts/onest-latin-wght-normal.woff2"];
+  "/static/fonts/onest-cyrillic-wght-normal.woff2", "/static/fonts/onest-latin-wght-normal.woff2",
+  "/static/css/app.css", "/static/js/boot.js",
+  ...["core", "home", "budgets", "recurring", "transactions", "accounts", "goals", "automation", "forms",
+      "onboarding", "controls", "calendar", "auth", "data", "app"].map((n) => `/static/js/${n}.js`)];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -5,9 +5,10 @@ Three cases:
 2. Database from before Alembic (tables made by create_all, possibly even
    before user accounts existed) -> the baseline revision "0001" creates only
    the tables that are missing, then the old one-off upgrade in
-   app/migrations.py fixes old columns/constraints, then newer migrations run.
+   app/core/legacy_schema.py fixes old columns/constraints, then newer migrations run.
 3. Database already managed by Alembic -> just apply new migrations.
 """
+
 import logging
 from pathlib import Path
 
@@ -16,10 +17,10 @@ from alembic.config import Config
 from sqlalchemy import inspect
 from sqlalchemy.engine import Engine
 
-from . import migrations as legacy
+from app.core import legacy_schema as legacy
 
 log = logging.getLogger("uvicorn.error")
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]  # project root (app/core/ → ../..)
 BASELINE = "0001"
 
 

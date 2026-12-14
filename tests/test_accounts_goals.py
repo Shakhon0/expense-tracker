@@ -3,11 +3,11 @@ from decimal import Decimal
 
 import pytest
 
-from app import rates
-from app.timeutil import today as _app_today
+from app.core.dates import today as _app_today
+from app.routers.automation import parse_money
 from app.routers.goals import months_between
-from app.routers.hooks import parse_money
-from tests.test_api import client, fresh_db, make_cat, new_client  # noqa: F401
+from app.services import rates
+from tests.helpers import make_cat, new_client
 
 DAILY = f"""{_app_today():%d %b %Y} #233
 Country|Currency|Amount|Code|Rate
@@ -15,10 +15,10 @@ EMU|euro|1|EUR|24.400
 USA|dollar|1|USD|22.589
 Japan|yen|100|JPY|14.026
 """
-MONTHLY = '''"30 Nov 2026 #11"
+MONTHLY = """"30 Nov 2026 #11"
 "Country|Currency|Amount|Code|Rate"
 "Kazakhstan|tenge|100|KZT|4.901"
-'''
+"""
 
 
 @pytest.fixture(autouse=True)
@@ -47,6 +47,7 @@ def accounts(client):
 
 
 # ---------------------------------------------------------------- rates
+
 
 def test_parse_cnb_files():
     declared, daily = rates.parse(DAILY)
@@ -77,6 +78,7 @@ def test_rates_survive_cnb_outage(client, monkeypatch):
 
 # ---------------------------------------------------------------- accounts
 
+
 def test_default_account_and_old_operations(client):
     client.post("/transactions", json={"amount": "100", "type": "expense", "date": "2026-12-01"})
     accs = client.get("/accounts").json()
@@ -90,8 +92,14 @@ def test_default_account_and_old_operations(client):
 def test_accounts_balances_and_total(client):
     cash = account(client, name="Наличные", kind="cash", initial_balance="500")
     eur = account(client, name="Revolut EUR", currency="EUR", initial_balance="100")
-    client.post("/transactions", json={"amount": "20", "type": "expense", "date": date.today().isoformat(), "account_id": eur["id"]})
-    client.post("/transactions", json={"amount": "150", "type": "expense", "date": date.today().isoformat(), "account_id": cash["id"]})
+    client.post(
+        "/transactions",
+        json={"amount": "20", "type": "expense", "date": date.today().isoformat(), "account_id": eur["id"]},
+    )
+    client.post(
+        "/transactions",
+        json={"amount": "150", "type": "expense", "date": date.today().isoformat(), "account_id": cash["id"]},
+    )
     a = accounts(client)
     assert Decimal(a["Revolut EUR"]["balance"]) == Decimal("80.00")
     assert Decimal(a["Revolut EUR"]["balance_base"]) == Decimal("1952.00")  # 80 × 24.40
@@ -104,7 +112,10 @@ def test_foreign_currency_counts_in_czk_everywhere(client):
     eur = account(client, name="EUR", currency="EUR")
     food = make_cat(client, "Еда", "expense")
     day = date.today()
-    client.post("/transactions", json={"amount": "10", "type": "expense", "date": day.isoformat(), "account_id": eur["id"], "category_id": food})
+    client.post(
+        "/transactions",
+        json={"amount": "10", "type": "expense", "date": day.isoformat(), "account_id": eur["id"], "category_id": food},
+    )
     client.post("/transactions", json={"amount": "56", "type": "expense", "date": day.isoformat(), "category_id": food})
     stats = client.get("/stats/monthly", params={"year": day.year, "month": day.month}).json()
     assert Decimal(stats["expense"]) == Decimal("300.00")  # 10 € = 244 Kč + 56 Kč
@@ -117,7 +128,9 @@ def test_foreign_currency_counts_in_czk_everywhere(client):
 
 def test_changing_amount_or_account_recomputes_czk(client):
     eur = account(client, name="EUR", currency="EUR")
-    tx = client.post("/transactions", json={"amount": "100", "type": "expense", "date": date.today().isoformat()}).json()
+    tx = client.post(
+        "/transactions", json={"amount": "100", "type": "expense", "date": date.today().isoformat()}
+    ).json()
     tx = client.patch(f"/transactions/{tx['id']}", json={"account_id": eur["id"]}).json()
     assert tx["amount_base"] == "2440.00"
     tx = client.patch(f"/transactions/{tx['id']}", json={"amount": "1"}).json()
@@ -145,12 +158,15 @@ def test_accounts_are_private(client):
     stranger = new_client("x@example.com")
     acc = account(client, name="Моя карта")
     assert stranger.patch(f"/accounts/{acc['id']}", json={"name": "ха"}).status_code == 404
-    r = stranger.post("/transactions", json={"amount": "1", "type": "expense", "date": "2026-12-01", "account_id": acc["id"]})
+    r = stranger.post(
+        "/transactions", json={"amount": "1", "type": "expense", "date": "2026-12-01", "account_id": acc["id"]}
+    )
     assert r.status_code == 422
     assert "Моя карта" not in accounts(stranger)
 
 
 # ---------------------------------------------------------------- transfers
+
 
 def test_transfer_same_currency_is_not_income_or_expense(client):
     main = accounts(client)["Основной"]
@@ -170,9 +186,14 @@ def test_transfer_same_currency_is_not_income_or_expense(client):
 def test_transfer_between_currencies(client):
     main = accounts(client)["Основной"]
     eur = account(client, name="EUR", currency="EUR")
-    auto = client.post("/transfers", json={"from_account_id": main["id"], "to_account_id": eur["id"], "amount": "244"}).json()
+    auto = client.post(
+        "/transfers", json={"from_account_id": main["id"], "to_account_id": eur["id"], "amount": "244"}
+    ).json()
     assert auto["amount_to"] == "10.00"  # by ČNB rate
-    manual = client.post("/transfers", json={"from_account_id": eur["id"], "to_account_id": main["id"], "amount": "5", "amount_to": "120"}).json()
+    manual = client.post(
+        "/transfers",
+        json={"from_account_id": eur["id"], "to_account_id": main["id"], "amount": "5", "amount_to": "120"},
+    ).json()
     assert manual["amount_to"] == "120.00"  # what the bank actually gave
     a = accounts(client)
     assert a["EUR"]["balance"] == "5.00" and a["Основной"]["balance"] == "-124.00"
@@ -183,6 +204,7 @@ def test_transfer_between_currencies(client):
 
 # ---------------------------------------------------------------- goals
 
+
 def test_months_between():
     assert months_between(date(2026, 12, 7), date(2027, 5, 31)) == 6
     assert months_between(date(2026, 12, 7), date(2027, 5, 1)) == 5
@@ -192,7 +214,9 @@ def test_months_between():
 
 def test_goal_progress_and_monthly_plan(client):
     target = date.today().replace(day=1) + timedelta(days=200)
-    g = client.post("/goals", json={"name": "Ноутбук", "target_amount": "30000", "target_date": target.isoformat(), "saved": "6000"}).json()
+    g = client.post(
+        "/goals", json={"name": "Ноутбук", "target_amount": "30000", "target_date": target.isoformat(), "saved": "6000"}
+    ).json()
     assert g["saved"] == "6000.00" and g["remaining"] == "24000.00" and g["percent"] == 20.0
     assert g["months_left"] >= 6 and Decimal(g["monthly_needed"]) * g["months_left"] >= Decimal("24000")
     g = client.post(f"/goals/{g['id']}/contributions", json={"amount": "24000", "note": "Премия"}).json()
@@ -219,18 +243,22 @@ def test_goal_without_date_and_privacy(client):
 
 # ---------------------------------------------------------------- Apple Pay / Android
 
-@pytest.mark.parametrize("text, amount, currency", [
-    ("149,90 Kč", "149.90", "CZK"),
-    ("1 234,50 Kč", "1234.50", "CZK"),
-    ("1 234,50 Kč", "1234.50", "CZK"),
-    ("€12.50", "12.50", "EUR"),
-    ("$1,234.56", "1234.56", "USD"),
-    ("US$5", "5.00", "USD"),
-    ("2 500 ₸", "2500.00", "KZT"),
-    ("Platba kartou 89,00 CZK, Albert", "89.00", "CZK"),
-    ("1,234 Kč", "1234.00", "CZK"),
-    ("99", "99.00", None),
-])
+
+@pytest.mark.parametrize(
+    "text, amount, currency",
+    [
+        ("149,90 Kč", "149.90", "CZK"),
+        ("1 234,50 Kč", "1234.50", "CZK"),
+        ("1 234,50 Kč", "1234.50", "CZK"),
+        ("€12.50", "12.50", "EUR"),
+        ("$1,234.56", "1234.56", "USD"),
+        ("US$5", "5.00", "USD"),
+        ("2 500 ₸", "2500.00", "KZT"),
+        ("Platba kartou 89,00 CZK, Albert", "89.00", "CZK"),
+        ("1,234 Kč", "1234.00", "CZK"),
+        ("99", "99.00", None),
+    ],
+)
 def test_parse_money(text, amount, currency):
     assert parse_money(text) == (Decimal(amount), currency)
     assert parse_money(12.5) == (Decimal("12.50"), None)
@@ -255,7 +283,10 @@ def test_api_keys(client):
     hook = new_client("z@example.com")  # any client; auth is the key
     hook.headers.pop("Authorization")
     assert hook.post("/hooks/payment", json={"amount": "1 Kč"}).status_code == 401
-    assert hook.post("/hooks/payment", json={"amount": "1 Kč"}, headers={"Authorization": "Bearer md_wrong"}).status_code == 401
+    assert (
+        hook.post("/hooks/payment", json={"amount": "1 Kč"}, headers={"Authorization": "Bearer md_wrong"}).status_code
+        == 401
+    )
     ok = hook.post("/hooks/payment", json={"amount": "1 Kč"}, headers={"X-Api-Key": key})
     assert ok.status_code == 200
     assert client.get("/api-keys").json()[0]["last_used_at"] is not None
@@ -271,9 +302,14 @@ def test_apple_pay_payment(client):
     card = account(client, name="Карта Fio", wallet_card="Fio Visa")
     food = make_cat(client, "Еда", "expense")
     # a previous purchase at the same shop decides the category
-    client.post("/transactions", json={"amount": "50", "type": "expense", "date": "2026-11-01", "description": "Albert", "category_id": food})
+    client.post(
+        "/transactions",
+        json={"amount": "50", "type": "expense", "date": "2026-11-01", "description": "Albert", "category_id": food},
+    )
 
-    r = client.post("/hooks/payment", headers=auth, json={"amount": "149,90 Kč", "merchant": "Albert", "card": "Fio Visa •••• 1234"})
+    r = client.post(
+        "/hooks/payment", headers=auth, json={"amount": "149,90 Kč", "merchant": "Albert", "card": "Fio Visa •••• 1234"}
+    )
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["status"] == "created"
@@ -281,17 +317,23 @@ def test_apple_pay_payment(client):
     assert tx["amount"] == "149.90" and tx["description"] == "Albert" and tx["type"] == "expense"
     assert tx["account"]["id"] == card["id"] and tx["category"]["id"] == food and tx["source"] == "apple_pay"
 
-    again = client.post("/hooks/payment", headers=auth, json={"amount": "149,90 Kč", "merchant": "Albert", "card": "Fio Visa •••• 1234"}).json()
+    again = client.post(
+        "/hooks/payment", headers=auth, json={"amount": "149,90 Kč", "merchant": "Albert", "card": "Fio Visa •••• 1234"}
+    ).json()
     assert again["status"] == "duplicate" and again["transaction"]["id"] == tx["id"]
 
-    unknown_card = client.post("/hooks/payment", headers=auth, json={"amount": "10 Kč", "merchant": "Kiosk", "card": "Some Mastercard"}).json()
+    unknown_card = client.post(
+        "/hooks/payment", headers=auth, json={"amount": "10 Kč", "merchant": "Kiosk", "card": "Some Mastercard"}
+    ).json()
     assert unknown_card["transaction"]["account"]["name"] == "Основной"
     assert unknown_card["transaction"]["category"] is None
 
 
 def test_payment_abroad_is_converted_to_card_currency(client):
     key = make_key(client)
-    r = client.post("/hooks/payment", headers={"X-Api-Key": key}, json={"amount": "€10.00", "merchant": "Lidl Wien"}).json()
+    r = client.post(
+        "/hooks/payment", headers={"X-Api-Key": key}, json={"amount": "€10.00", "merchant": "Lidl Wien"}
+    ).json()
     tx = r["transaction"]
     assert tx["account"]["currency"] == "CZK" and tx["amount"] == "244.00"
     assert tx["description"] == "Lidl Wien (10.00 €)"
@@ -299,8 +341,11 @@ def test_payment_abroad_is_converted_to_card_currency(client):
 
 def test_android_notification_text(client):
     key = make_key(client)
-    r = client.post("/hooks/payment", headers={"X-Api-Key": key},
-                    json={"text": "Platba kartou 89,00 CZK u BILLA. Zůstatek 1 000 CZK"})
+    r = client.post(
+        "/hooks/payment",
+        headers={"X-Api-Key": key},
+        json={"text": "Platba kartou 89,00 CZK u BILLA. Zůstatek 1 000 CZK"},
+    )
     tx = r.json()["transaction"]
     assert tx["amount"] == "89.00" and tx["source"] == "android" and tx["description"].startswith("Platba kartou")
     assert client.post("/hooks/payment", headers={"X-Api-Key": key}, json={"merchant": "X"}).status_code == 422
@@ -309,13 +354,16 @@ def test_android_notification_text(client):
 
 # ---------------------------------------------------------------- main currency
 
+
 def test_main_currency_tenge(client):
     """A user from Kazakhstan: totals, budgets and balances in tenge."""
     assert client.get("/auth/me").json()["base_currency"] == "CZK"
     food = make_cat(client, "Еда", "expense")
     day = date.today()
     # 100 Kč before switching
-    client.post("/transactions", json={"amount": "100", "type": "expense", "date": day.isoformat(), "category_id": food})
+    client.post(
+        "/transactions", json={"amount": "100", "type": "expense", "date": day.isoformat(), "category_id": food}
+    )
 
     r = client.patch("/auth/settings", json={"base_currency": "KZT"})
     assert r.status_code == 200 and r.json()["base_currency"] == "KZT" and r.json()["not_converted"] == 0
@@ -324,8 +372,16 @@ def test_main_currency_tenge(client):
     assert tx["amount"] == "100.00" and tx["amount_base"] == "2040.40"
 
     kzt = account(client, name="Kaspi", currency="KZT", initial_balance="50000")
-    client.post("/transactions", json={"amount": "3000", "type": "expense", "date": day.isoformat(),
-                                       "account_id": kzt["id"], "category_id": food})
+    client.post(
+        "/transactions",
+        json={
+            "amount": "3000",
+            "type": "expense",
+            "date": day.isoformat(),
+            "account_id": kzt["id"],
+            "category_id": food,
+        },
+    )
     stats = client.get("/stats/monthly", params={"year": day.year, "month": day.month}).json()
     assert Decimal(stats["expense"]) == Decimal("5040.40")
     client.put(f"/budgets/{food}", json={"amount": "5000"})
@@ -341,7 +397,9 @@ def test_main_currency_tenge(client):
 
     # EUR account: € → ₸ through CZK (24.40 / 0.04901)
     eur = account(client, name="EUR", currency="EUR")
-    t = client.post("/transactions", json={"amount": "1", "type": "expense", "date": day.isoformat(), "account_id": eur["id"]}).json()
+    t = client.post(
+        "/transactions", json={"amount": "1", "type": "expense", "date": day.isoformat(), "account_id": eur["id"]}
+    ).json()
     assert t["amount_base"] == "497.86"
 
     # back to crowns: everything recounted

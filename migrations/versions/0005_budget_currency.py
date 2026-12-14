@@ -8,19 +8,19 @@ A limit is kept in the currency it was typed in («200 000 ₸») and shown in t
 current main currency at today's ČNB rate, so switching the main currency back and forth
 never changes the original number. Existing limits were typed in the owner's main currency.
 """
-from alembic import op
+
 import sqlalchemy as sa
+from alembic import op
 
-
-revision = '0005'
-down_revision = '0004'
+revision = "0005"
+down_revision = "0004"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
-    with op.batch_alter_table('budgets') as batch_op:
-        batch_op.add_column(sa.Column('currency', sa.String(length=3), server_default='CZK', nullable=False))
+    with op.batch_alter_table("budgets") as batch_op:
+        batch_op.add_column(sa.Column("currency", sa.String(length=3), server_default="CZK", nullable=False))
     op.execute(
         "UPDATE budgets SET currency = COALESCE("
         "(SELECT users.base_currency FROM users WHERE users.id = budgets.user_id), 'CZK')"
@@ -28,5 +28,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    with op.batch_alter_table('budgets') as batch_op:
-        batch_op.drop_column('currency')
+    with op.batch_alter_table("budgets") as batch_op:
+        batch_op.drop_column("currency")

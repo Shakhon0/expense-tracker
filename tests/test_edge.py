@@ -4,11 +4,13 @@ from datetime import date
 
 import pytest
 
-from app import rates
-from app.timeutil import today as _app_today
-from tests.test_api import client, fresh_db, make_cat, new_client  # noqa: F401
+from app.core.dates import today as _app_today
+from app.services import rates
+from tests.helpers import make_cat
 
-DAILY = f"{_app_today():%d %b %Y} #233\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|24.400\nUSA|dollar|1|USD|22.589\n"
+DAILY = (
+    f"{_app_today():%d %b %Y} #233\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|24.400\nUSA|dollar|1|USD|22.589\n"
+)
 MONTHLY = "30 Nov 2026 #11\nCountry|Currency|Amount|Code|Rate\nKazakhstan|tenge|100|KZT|4.901\n"
 TODAY = date.today().isoformat()
 
@@ -42,21 +44,29 @@ def test_absurd_years_rejected(client, day):
 
 
 def test_long_and_unicode_text(client):
-    ok = client.post("/transactions", json={"amount": "1", "type": "expense", "date": TODAY, "description": "🍕 Пицца «Mamma» — 😀" * 5})
+    ok = client.post(
+        "/transactions",
+        json={"amount": "1", "type": "expense", "date": TODAY, "description": "🍕 Пицца «Mamma» — 😀" * 5},
+    )
     assert ok.status_code == 201
-    long = client.post("/transactions", json={"amount": "1", "type": "expense", "date": TODAY, "description": "x" * 256})
+    long = client.post(
+        "/transactions", json={"amount": "1", "type": "expense", "date": TODAY, "description": "x" * 256}
+    )
     assert long.status_code == 422
 
 
-@pytest.mark.parametrize("path, body", [
-    ("/categories", {"name": "   ", "type": "expense"}),
-    ("/categories", {"name": "", "type": "expense"}),
-    ("/accounts", {"name": "   "}),
-    ("/goals", {"name": "  ", "target_amount": "100"}),
-    ("/goals", {"name": "Цель", "target_amount": "0"}),
-    ("/accounts", {"name": "Счёт", "currency": "RUB"}),
-    ("/accounts", {"name": "Счёт", "kind": "crypto"}),
-])
+@pytest.mark.parametrize(
+    "path, body",
+    [
+        ("/categories", {"name": "   ", "type": "expense"}),
+        ("/categories", {"name": "", "type": "expense"}),
+        ("/accounts", {"name": "   "}),
+        ("/goals", {"name": "  ", "target_amount": "100"}),
+        ("/goals", {"name": "Цель", "target_amount": "0"}),
+        ("/accounts", {"name": "Счёт", "currency": "RUB"}),
+        ("/accounts", {"name": "Счёт", "kind": "crypto"}),
+    ],
+)
 def test_empty_names_and_bad_choices(client, path, body):
     assert client.post(path, json=body).status_code == 422, (path, body)
 
@@ -114,7 +124,9 @@ def test_deleting_category_keeps_operations(client):
     assert items[0]["category"] is None
     assert client.get("/budgets", params={"year": date.today().year, "month": date.today().month}).json() == []
     assert client.get("/recurring").json()[0]["category"] is None
-    assert client.get(f"/stats/monthly", params={"year": date.today().year, "month": date.today().month}).status_code == 200
+    assert (
+        client.get("/stats/monthly", params={"year": date.today().year, "month": date.today().month}).status_code == 200
+    )
 
 
 def test_wrong_category_type_rejected(client):
@@ -122,7 +134,9 @@ def test_wrong_category_type_rejected(client):
     r = client.post("/transactions", json={"amount": "1", "type": "expense", "date": TODAY, "category_id": salary})
     assert r.status_code == 422
     food = make_cat(client, "Еда", "expense")
-    tx = client.post("/transactions", json={"amount": "1", "type": "expense", "date": TODAY, "category_id": food}).json()
+    tx = client.post(
+        "/transactions", json={"amount": "1", "type": "expense", "date": TODAY, "category_id": food}
+    ).json()
     # switching type would leave an expense category on an income
     assert client.patch(f"/transactions/{tx['id']}", json={"type": "income"}).status_code == 422
 
@@ -138,13 +152,16 @@ def test_transfer_amount_limits(client):
     main = client.get("/accounts").json()["accounts"][0]
     other = client.post("/accounts", json={"name": "Наличные", "kind": "cash"}).json()
     for amount in ("0", "-1", "abc"):
-        r = client.post("/transfers", json={"from_account_id": main["id"], "to_account_id": other["id"], "amount": amount})
+        r = client.post(
+            "/transfers", json={"from_account_id": main["id"], "to_account_id": other["id"], "amount": amount}
+        )
         assert r.status_code == 422, amount
 
 
 def test_recurring_totals_come_in_main_currency(client):
     """Bug from a real user: monthly totals added crowns and tenge as one number."""
     from decimal import ROUND_HALF_UP, Decimal
+
     assert client.patch("/auth/settings", json={"base_currency": "KZT"}).status_code == 200
     r = client.post("/recurring", json={"amount": "1000", "type": "expense", "day_of_month": 5})
     assert r.status_code == 201

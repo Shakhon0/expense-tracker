@@ -1,3 +1,5 @@
+"""Income and expense operations: list with filters and paging, create, edit, delete, quick suggestions."""
+
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
@@ -6,14 +8,13 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, s
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
-from ..auth import get_current_user
-from ..push import notify_after_expense
-from .accounts import user_with_base
-from ..timeutil import today
-from ..database import get_db
-from ..models import Category, RecurringRun, Transaction, TransactionType, User
-from ..schemas import QuickSuggestion, TransactionCreate, TransactionOut, TransactionPage, TransactionUpdate
-from .accounts import base_amount, resolve_account
+from app.core.database import get_db
+from app.core.dates import today
+from app.core.security import get_current_user
+from app.models import Category, RecurringRun, Transaction, TransactionType, User
+from app.schemas import QuickSuggestion, TransactionCreate, TransactionOut, TransactionPage, TransactionUpdate
+from app.services.money import base_amount, resolve_account, user_with_base
+from app.services.push import notify_after_expense
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
@@ -44,14 +45,20 @@ def _get_or_404(db: Session, tx_id: int, user: User) -> Transaction:
 
 @router.post("", response_model=TransactionOut, status_code=status.HTTP_201_CREATED)
 def create_transaction(
-    data: TransactionCreate, background: BackgroundTasks,
-    db: Session = Depends(get_db), user: User = Depends(get_current_user),
+    data: TransactionCreate,
+    background: BackgroundTasks,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
     check_category(db, data.category_id, data.type, user)
     account = resolve_account(db, data.account_id, user)
     values = data.model_dump(exclude={"account_id"})
-    tx = Transaction(**values, user_id=user.id, account_id=account.id,
-                     amount_base=base_amount(db, data.amount, account.currency, data.date, user.base_currency))
+    tx = Transaction(
+        **values,
+        user_id=user.id,
+        account_id=account.id,
+        amount_base=base_amount(db, data.amount, account.currency, data.date, user.base_currency),
+    )
     db.add(tx)
     db.commit()
     notify_after_expense(background, db, user, tx)  # budget at 80 % / over the limit → notification
@@ -60,14 +67,14 @@ def create_transaction(
 
 @router.get("", response_model=TransactionPage)
 def list_transactions(
-    date_from: date | None = Query(None, description="YYYY-MM-DD, включительно"),
-    date_to: date | None = Query(None, description="YYYY-MM-DD, включительно"),
+    date_from: date | None = Query(None, description="YYYY-MM-DD, inclusive"),
+    date_to: date | None = Query(None, description="YYYY-MM-DD, inclusive"),
     type: TransactionType | None = None,
     category_id: int | None = None,
     account_id: int | None = None,
     min_amount: Decimal | None = Query(None, ge=0),
     max_amount: Decimal | None = Query(None, ge=0),
-    search: str | None = Query(None, description="Поиск по описанию"),
+    search: str | None = Query(None, description="Search in descriptions"),
     sort: str = Query("-date", pattern="^-?(date|amount)$"),
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
@@ -114,13 +121,12 @@ def list_transactions(
 @router.get("/suggestions", response_model=list[QuickSuggestion])
 def quick_suggestions(
     limit: int = Query(6, ge=1, le=20),
-    days: int = Query(90, ge=7, le=365, description="За сколько последних дней смотреть"),
+    days: int = Query(90, ge=7, le=365, description="How many recent days to look at"),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Частые операции для быстрого ввода: одинаковые тип + категория + комментарий,
-    с суммой из последнего раза. Операции, созданные регулярными платежами, не учитываются —
-    они и так добавляются сами."""
+    """Frequent operations for one-tap entry: the same type + category + note, with the amount
+    from the last time. Operations created by recurring payments are left out: they add themselves."""
     since = today() - timedelta(days=days)
     auto_ids = select(RecurringRun.transaction_id).where(RecurringRun.transaction_id.is_not(None))
     rows = db.scalars(
@@ -164,7 +170,7 @@ def frequent_descriptions(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Комментарии, которые вы уже писали (самые частые первыми) — для автоподсказки."""
+    """Notes you have written before (most frequent first), for autocomplete."""
     filters = [Transaction.user_id == user.id, Transaction.description.is_not(None), Transaction.description != ""]
     if q:
         filters.append(Transaction.description.ilike(f"%{q}%"))
@@ -208,8 +214,9 @@ def update_transaction(
     if {"amount", "date", "account_id"} & changes.keys():
         db.flush()
         db.refresh(tx, ["account"])
-        tx.amount_base = base_amount(db, tx.amount, tx.account.currency if tx.account else "CZK", tx.date,
-                                     user.base_currency)
+        tx.amount_base = base_amount(
+            db, tx.amount, tx.account.currency if tx.account else "CZK", tx.date, user.base_currency
+        )
     db.commit()
     if {"amount", "type", "date", "category_id", "account_id"} & changes.keys():
         notify_after_expense(background, db, user, tx)

@@ -1,24 +1,23 @@
+"""Accounts of people: sign up, sign in, settings (main currency, language),
+password reset and change, account deletion."""
+
 import hashlib
+import os
 import secrets
 from datetime import timedelta
-import os
-
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from typing import Annotated, Literal
 
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from pydantic import BaseModel, BeforeValidator, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from .. import emailer, ratelimit
-from ..ratelimit import client_ip, limiter
-from ..auth import create_token, get_current_user, hash_password, utcnow, verify_password
-from ..schemas import Currency
-from ..i18n import LANGS
-from ..database import get_db
-from ..migrations import claim_orphans
-from .accounts import backfill, recompute_base
-from ..models import (
+from app.core import ratelimit
+from app.core.database import get_db
+from app.core.legacy_schema import claim_orphans
+from app.core.ratelimit import client_ip, limiter
+from app.core.security import create_token, get_current_user, hash_password, utcnow, verify_password
+from app.models import (
     Account,
     ApiKey,
     Budget,
@@ -32,6 +31,10 @@ from ..models import (
     Transfer,
     User,
 )
+from app.schemas import Currency
+from app.services import mailer
+from app.services.money import backfill, recompute_base
+from app.services.texts import LANGS, tr
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -45,7 +48,8 @@ Lang = Literal[LANGS]  # ru, en, zh, es, hi, fr, ar, pt
 class Credentials(BaseModel):
     # phone keyboards often add a space after an autocompleted email — strip it before checking
     email: Annotated[str, BeforeValidator(lambda v: v.strip() if isinstance(v, str) else v)] = Field(
-        min_length=3, max_length=255, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+        min_length=3, max_length=255, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+    )
     password: str = Field(min_length=8, max_length=128)
     lang: Lang | None = None  # interface language chosen on the sign-up screen
 
@@ -108,11 +112,14 @@ def _hash_token(token: str) -> str:
 
 @router.get("/config", response_model=AuthConfig)
 def auth_config():
-    """Что доступно на этом сервере (например, отправка писем для сброса пароля)."""
+    """What this server supports (for example, password reset emails)."""
     contact = os.getenv("CONTACT_EMAIL") or os.getenv("SMTP_FROM") or os.getenv("SMTP_USER") or None
-    return AuthConfig(password_reset_email=emailer.is_configured(), contact_email=contact,
-                      operator_name=os.getenv("OPERATOR_NAME") or None,
-                      shortcut_url=_shortcut_url())
+    return AuthConfig(
+        password_reset_email=mailer.is_configured(),
+        contact_email=contact,
+        operator_name=os.getenv("OPERATOR_NAME") or None,
+        shortcut_url=_shortcut_url(),
+    )
 
 
 def _shortcut_url() -> str | None:
@@ -144,14 +151,14 @@ def register(data: Credentials, request: Request, db: Session = Depends(get_db))
         claim_orphans(db.connection(), user.id)
     db.commit()
     if is_first:
-        backfill(db)  # the claimed old operations go to the new «Основной» account
+        backfill(db)  # the claimed old operations go to the new main account
     return TokenOut(access_token=create_token(user.id), email=user.email)
 
 
 @router.post("/login", response_model=TokenOut)
 def login(data: LoginIn, request: Request, db: Session = Depends(get_db)):
-    """Вход. После 5 неверных паролей к одному email вход для него закрывается на 15 минут,
-    а с одного адреса можно не больше 20 попыток за 10 минут."""
+    """Sign in. After 5 wrong passwords for one email, that email is locked for 15 minutes;
+    one IP address gets at most 20 attempts per 10 minutes."""
     email = data.email.strip().lower()
     limiter.hit("login-ip", client_ip(request), *ratelimit.LOGIN_IP)
     limiter.check("login-fail", email, *ratelimit.LOGIN_FAILS)
@@ -170,9 +177,9 @@ def me(user: User = Depends(get_current_user)):
 
 @router.patch("/settings", response_model=SettingsOut)
 def update_settings(data: SettingsIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Основная валюта и язык интерфейса. Валюта: в ней показываются итоги, графики, бюджеты и общий остаток.
-    При смене все операции пересчитываются по курсам ЧНБ на их даты.
-    Лимиты бюджетов не пересчитываются — их стоит поправить вручную."""
+    """Main currency and interface language. Totals, charts, budgets and the overall balance use the
+    main currency; when it changes, every operation is reconverted at the ČNB rate of its date.
+    Budget limits keep their own currency and are converted when shown."""
     missing = 0
     if data.lang and data.lang != user.lang:
         user.lang = data.lang
@@ -181,18 +188,19 @@ def update_settings(data: SettingsIn, user: User = Depends(get_current_user), db
         user.base_currency = data.base_currency
         missing = recompute_base(db, user)
         db.commit()
-    return SettingsOut(id=user.id, email=user.email, base_currency=user.base_currency, lang=user.lang,
-                       not_converted=missing)
+    return SettingsOut(
+        id=user.id, email=user.email, base_currency=user.base_currency, lang=user.lang, not_converted=missing
+    )
 
 
 @router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
 def forgot_password(data: ForgotIn, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
-    """Отправить письмо со ссылкой для нового пароля.
+    """Send an email with a link to set a new password.
 
-    Ответ всегда одинаковый, есть такой аккаунт или нет, — чтобы по нему
-    нельзя было узнать, чьи адреса зарегистрированы.
+    The answer is the same whether the account exists or not, so it can't be
+    used to find out which addresses are registered.
     """
-    if not emailer.is_configured():
+    if not mailer.is_configured():
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Password reset by email is not configured")
     limiter.hit("forgot-ip", client_ip(request), *ratelimit.FORGOT_IP)
     done = {"detail": "If this email is registered, a reset link has been sent"}
@@ -210,26 +218,24 @@ def forgot_password(data: ForgotIn, request: Request, background: BackgroundTask
 
     base = (os.getenv("APP_URL") or str(request.base_url)).rstrip("/")
     link = f"{base}/#reset={token}"
+    lang = user.lang
     text = (
-        "Здравствуйте!\n\n"
-        "Кто-то (надеемся, вы) попросил сменить пароль в «Мои деньги».\n"
-        f"Чтобы задать новый пароль, откройте ссылку (действует 1 час):\n\n{link}\n\n"
-        "Если вы не просили сменить пароль, просто проигнорируйте это письмо — "
-        "ваш текущий пароль останется прежним."
+        f"{tr(lang, 'reset_hello')}\n\n{tr(lang, 'reset_intro')}\n"
+        f"{tr(lang, 'reset_open')}\n\n{link}\n\n{tr(lang, 'reset_ignore')}"
     )
     html = (
-        "<p>Здравствуйте!</p><p>Кто-то (надеемся, вы) попросил сменить пароль в «Мои деньги».</p>"
+        f"<p>{tr(lang, 'reset_hello')}</p><p>{tr(lang, 'reset_intro')}</p>"
         f'<p><a href="{link}" style="display:inline-block;padding:12px 20px;background:#2F3DB8;color:#fff;'
-        'border-radius:8px;text-decoration:none;font-weight:600">Задать новый пароль</a></p>'
-        "<p>Ссылка действует 1 час. Если вы не просили сменить пароль, просто проигнорируйте это письмо.</p>"
+        f'border-radius:8px;text-decoration:none;font-weight:600">{tr(lang, "reset_button")}</a></p>'
+        f"<p>{tr(lang, 'reset_ignore')}</p>"
     )
-    background.add_task(emailer.send_email, user.email, "Сброс пароля — Мои деньги", text, html)
+    background.add_task(mailer.send_email, user.email, tr(lang, "reset_subject"), text, html, tr(lang, "app_name"))
     return done
 
 
 @router.post("/reset-password", response_model=TokenOut)
 def reset_password(data: ResetIn, request: Request, db: Session = Depends(get_db)):
-    """Задать новый пароль по ссылке из письма. Сразу выполняет вход."""
+    """Set a new password from the emailed link. Signs in right away."""
     limiter.hit("reset-ip", client_ip(request), *ratelimit.RESET_IP)
     reset = db.scalar(select(PasswordReset).where(PasswordReset.token_hash == _hash_token(data.token)))
     if not reset or reset.used_at is not None or reset.expires_at < utcnow():
@@ -249,7 +255,7 @@ def reset_password(data: ResetIn, request: Request, db: Session = Depends(get_db
 def change_password(
     data: ChangeIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
-    """Сменить пароль, зная текущий. Входы на других устройствах после этого закроются."""
+    """Change the password (the current one is required). Sign-ins on other devices are closed."""
     _check_password(user, data.current_password, request)
     user.password_hash = hash_password(data.new_password)
     user.password_changed_at = utcnow()
@@ -261,8 +267,8 @@ def change_password(
 def delete_account(
     data: DeleteIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
-    """Удалить аккаунт и все его данные навсегда: операции, счета, переводы, категории,
-    бюджеты, регулярные платежи, цели, ключи. Нужен текущий пароль. Отменить нельзя."""
+    """Delete the account and all its data for good: operations, accounts, transfers, categories,
+    budgets, recurring payments, goals, keys. Requires the current password. Cannot be undone."""
     _check_password(user, data.password, request)
     uid = user.id
     goal_ids = select(SavingsGoal.id).where(SavingsGoal.user_id == uid)

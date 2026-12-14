@@ -1,13 +1,22 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
+from app.core.ratelimit import limiter
 from app.main import app
 from app.models import (
-    Account, ApiKey, Budget, Category, GoalContribution, RecurringRule, RecurringRun,
-    SavingsGoal, Transaction, Transfer, User,
+    Account,
+    ApiKey,
+    Budget,
+    Category,
+    GoalContribution,
+    RecurringRule,
+    RecurringRun,
+    SavingsGoal,
+    Transaction,
+    Transfer,
+    User,
 )
-from app.ratelimit import limiter
-from tests.test_api import TestingSession, client, fresh_db, new_client  # noqa: F401
+from tests.helpers import TestingSession, new_client
 
 PASSWORD = "secret123"
 
@@ -51,7 +60,10 @@ def test_delete_account_removes_everything(client):
         assert db.get(User, me) is None
     # the session token no longer works, the email is free again
     assert client.get("/transactions").status_code == 401
-    assert TestClient(app).post("/auth/register", json={"email": "me@example.com", "password": PASSWORD}).status_code == 201
+    assert (
+        TestClient(app).post("/auth/register", json={"email": "me@example.com", "password": PASSWORD}).status_code
+        == 201
+    )
     # the other user is untouched
     assert other.get("/transactions").json()["total"] >= 2
     assert len(other.get("/goals").json()[0]["contributions"]) == 2
@@ -86,8 +98,9 @@ def test_login_limit_per_ip(client):
         anon.post("/auth/login", json={"email": f"x{i}@example.com", "password": "whatever1"})
     assert anon.post("/auth/login", json={"email": "me@example.com", "password": PASSWORD}).status_code == 429
     # a different visitor (Cloudflare in front of Render sends the real address)
-    r = anon.post("/auth/login", json={"email": "me@example.com", "password": PASSWORD},
-                  headers={"True-Client-IP": "203.0.113.7"})
+    r = anon.post(
+        "/auth/login", json={"email": "me@example.com", "password": PASSWORD}, headers={"True-Client-IP": "203.0.113.7"}
+    )
     assert r.status_code == 200
 
 
@@ -110,7 +123,9 @@ def test_password_guessing_with_stolen_session_is_limited(client):
 def test_hook_limit_per_key(client):
     key = client.post("/api-keys", json={"name": "iPhone"}).json()["key"]
     for i in range(60):
-        assert client.post("/hooks/payment", headers={"X-Api-Key": key}, json={"amount": f"{i + 1} Kč"}).status_code == 200
+        assert (
+            client.post("/hooks/payment", headers={"X-Api-Key": key}, json={"amount": f"{i + 1} Kč"}).status_code == 200
+        )
     assert client.post("/hooks/payment", headers={"X-Api-Key": key}, json={"amount": "1 Kč"}).status_code == 429
 
 
@@ -148,3 +163,16 @@ def test_privacy_page_and_no_third_party_fonts():
     for page in ("/", "/privacy", "/phone"):
         html = anon.get(page).text
         assert "googleapis" not in html and "gstatic" not in html, page
+
+
+def test_pages_have_no_inline_scripts():
+    """The Content-Security-Policy allows only script files from our server; an inline <script> would be blocked."""
+    import re
+    from pathlib import Path
+
+    from app.main import CSP
+
+    assert "script-src 'self';" in CSP
+    static = Path(__file__).resolve().parent.parent / "app" / "static"
+    for page in [*static.glob("*.html"), *static.glob("privacy/*.html")]:
+        assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", page.read_text(encoding="utf-8")), page.name

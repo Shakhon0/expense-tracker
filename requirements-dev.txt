@@ -1,0 +1,5 @@
+# Everything for developing and testing on your own computer.
+-r requirements.txt
+pytest>=8
+httpx>=0.27
+ruff>=0.8       # linter and formatter: `ruff check .` and `ruff format .`

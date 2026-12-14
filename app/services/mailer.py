@@ -10,6 +10,7 @@ Configured with environment variables:
 Without SMTP_HOST, nothing is sent: the message is written to the server log
 instead, which is handy when developing on your own computer.
 """
+
 import logging
 import os
 import smtplib
@@ -24,14 +25,14 @@ def is_configured() -> bool:
     return bool(os.getenv("SMTP_HOST") and os.getenv("SMTP_USER") and os.getenv("SMTP_PASSWORD"))
 
 
-def send_email(to: str, subject: str, text: str, html: str | None = None) -> bool:
+def send_email(to: str, subject: str, text: str, html: str | None = None, sender_name: str = "Мои деньги") -> bool:
     if not is_configured():
         log.warning("SMTP is not configured; email to %s not sent. Content:\n%s", to, text)
         return False
     user = os.environ["SMTP_USER"]
     msg = EmailMessage()
     msg["Subject"] = subject
-    msg["From"] = formataddr(("Мои деньги", os.getenv("SMTP_FROM") or user))
+    msg["From"] = formataddr((sender_name, os.getenv("SMTP_FROM") or user))
     msg["To"] = to
     msg.set_content(text)
     if html:

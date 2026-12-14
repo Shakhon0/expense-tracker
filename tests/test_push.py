@@ -1,13 +1,13 @@
 """Budget notifications: Web Push subscriptions and the 80 % / 100 % alerts."""
+
 import base64
 from datetime import timedelta
 
 import pytest
 
-from app import push
-from app.timeutil import today
-from tests.test_api import client, fresh_db, new_client  # noqa: F401
-from tests.test_server_i18n import lang_client
+from app.core.dates import today
+from app.services import push
+from tests.helpers import lang_client, new_client
 
 APPLE = "https://web.push.apple.com/QGuQyavXutnMH-test"
 SUB = {"endpoint": APPLE, "keys": {"p256dh": "B" + "x" * 86, "auth": "a" * 22}}
@@ -16,6 +16,7 @@ SUB = {"endpoint": APPLE, "keys": {"p256dh": "B" + "x" * 86, "auth": "a" * 22}}
 @pytest.fixture
 def sent(monkeypatch):
     """Instead of calling Apple/Google: remember what would be sent."""
+
     class Box(list):
         alive: dict
 
@@ -45,7 +46,11 @@ def test_only_real_push_services_are_accepted(client, sent):
         r = client.post("/push/subscribe", json={**SUB, "endpoint": bad})
         assert r.status_code == 422, bad
     assert sent == []
-    for good in (APPLE, "https://fcm.googleapis.com/fcm/send/abc", "https://updates.push.services.mozilla.com/wpush/v2/x"):
+    for good in (
+        APPLE,
+        "https://fcm.googleapis.com/fcm/send/abc",
+        "https://updates.push.services.mozilla.com/wpush/v2/x",
+    ):
         assert push.allowed_endpoint(good), good
 
 
@@ -53,9 +58,17 @@ def test_subscribing_sends_a_test_notification_in_the_users_language(sent):
     c = lang_client("en", "push-en@example.com")
     r = c.post("/push/subscribe", json=SUB)
     assert r.status_code == 201
-    assert sent == [(APPLE, {"title": "Notifications are on",
-                             "body": "We’ll tell you when a budget reaches 80% and 100% of its limit.",
-                             "url": "/#budgets", "tag": "push-on"})]
+    assert sent == [
+        (
+            APPLE,
+            {
+                "title": "Notifications are on",
+                "body": "We’ll tell you when a budget reaches 80% and 100% of its limit.",
+                "url": "/#budgets",
+                "tag": "push-on",
+            },
+        )
+    ]
     assert c.post("/push/status", json={"endpoint": APPLE}).json() == {"on": True}
     assert c.post("/push/unsubscribe", json={"endpoint": APPLE}).status_code == 204
     assert c.post("/push/status", json={"endpoint": APPLE}).json() == {"on": False}
@@ -68,8 +81,10 @@ def _budget(c, amount="1000"):
 
 
 def _spend(c, cat, amount, day=None):
-    r = c.post("/transactions", json={"amount": amount, "type": "expense", "category_id": cat,
-                                      "date": (day or today()).isoformat()})
+    r = c.post(
+        "/transactions",
+        json={"amount": amount, "type": "expense", "category_id": cat, "date": (day or today()).isoformat()},
+    )
     assert r.status_code == 201, r.text
     return r.json()["id"]
 
@@ -132,8 +147,16 @@ def test_apple_pay_payment_triggers_the_check(client, sent):
     cat = _budget(client)
     _spend(client, cat, "700")
     # the hook puts the next payment at this shop in the same category as last time
-    first = client.post("/transactions", json={"amount": "1", "type": "expense", "category_id": cat,
-                                               "date": today().isoformat(), "description": "Albert"})
+    first = client.post(
+        "/transactions",
+        json={
+            "amount": "1",
+            "type": "expense",
+            "category_id": cat,
+            "date": today().isoformat(),
+            "description": "Albert",
+        },
+    )
     assert first.status_code == 201
     key = client.post("/api-keys", json={"name": "iPhone"}).json()["key"]
     r = client.post("/hooks/payment", json={"amount": "150 Kč", "merchant": "Albert"}, headers={"X-Api-Key": key})
@@ -174,7 +197,8 @@ def test_real_sending_handles_a_gone_device(client, monkeypatch):
     """_send_one itself: 410 from the push service → False, network error → True (try later)."""
     from pywebpush import WebPushException
 
-    from tests.test_api import TestingSession
+    from tests.helpers import TestingSession
+
     with TestingSession() as db:
         pem, _ = push.vapid_keys(db)
 
@@ -202,12 +226,18 @@ def test_a_real_push_is_signed_with_our_key_and_encrypted(client, monkeypatch):
     from cryptography.hazmat.primitives.asymmetric import ec
 
     public = client.get("/push/key").json()["public_key"]
-    from tests.test_api import TestingSession
+    from tests.helpers import TestingSession
+
     with TestingSession() as db:
         pem, _ = push.vapid_keys(db)
     browser = ec.generate_private_key(ec.SECP256R1())
-    p256dh = base64.urlsafe_b64encode(browser.public_key().public_bytes(
-        serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)).decode().rstrip("=")
+    p256dh = (
+        base64.urlsafe_b64encode(
+            browser.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+        )
+        .decode()
+        .rstrip("=")
+    )
     seen = {}
 
     class Resp:
@@ -226,6 +256,10 @@ def test_a_real_push_is_signed_with_our_key_and_encrypted(client, monkeypatch):
     token, key = auth.removeprefix("vapid t=").split(",k=")
     assert key == public
     point = base64.urlsafe_b64decode(public + "=" * (-len(public) % 4))
-    claims = jwt.decode(token, ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), point),
-                        algorithms=["ES256"], audience="https://web.push.apple.com")
+    claims = jwt.decode(
+        token,
+        ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), point),
+        algorithms=["ES256"],
+        audience="https://web.push.apple.com",
+    )
     assert claims["sub"].startswith(("mailto:", "https://"))

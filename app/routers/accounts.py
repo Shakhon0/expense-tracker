@@ -7,12 +7,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session, joinedload
 
-from .. import rates
-from ..timeutil import today
-from ..auth import get_current_user
-from ..database import get_db
-from ..models import Account, RecurringRule, Transaction, TransactionType, Transfer, User
-from ..schemas import (
+from app.core.database import get_db
+from app.core.dates import today
+from app.core.security import get_current_user
+from app.models import Account, RecurringRule, Transaction, TransactionType, Transfer, User
+from app.schemas import (
     AccountCreate,
     AccountOut,
     AccountsOverview,
@@ -20,128 +19,10 @@ from ..schemas import (
     TransferCreate,
     TransferOut,
 )
+from app.services import rates
+from app.services.money import base_amount, default_account, resolve_account
 
 router = APIRouter(tags=["accounts"])
-DEFAULT_ACCOUNT_NAME = "Основной"
-
-
-# ---------------------------------------------------------------- helpers used elsewhere
-
-def default_account(db: Session, user_id: int) -> Account:
-    """The account operations go to when none is chosen: the first active one.
-    Creates «Основной» (CZK) for users who don't have any account yet."""
-    acc = db.scalar(
-        select(Account)
-        .where(Account.user_id == user_id, Account.archived.is_(False))
-        .order_by(Account.position, Account.id)
-        .limit(1)
-    )
-    if acc is None:
-        acc = db.scalar(select(Account).where(Account.user_id == user_id).order_by(Account.id).limit(1))
-    if acc is None:
-        acc = Account(user_id=user_id, name=DEFAULT_ACCOUNT_NAME, currency="CZK", kind="card",
-                      initial_balance=Decimal(0), archived=False, position=0)
-        db.add(acc)
-        db.flush()
-    return acc
-
-
-def resolve_account(db: Session, account_id: int | None, user: User, keep: int | None = None) -> Account:
-    """The account for a new operation. Archived accounts take nothing new
-    (except `keep`: the account an edited operation already is on)."""
-    if account_id is None:
-        return default_account(db, user.id)
-    acc = db.get(Account, account_id)
-    if not acc or acc.user_id != user.id:
-        raise HTTPException(422, "Account does not exist")
-    if acc.archived and acc.id != keep:
-        raise HTTPException(422, "Account is archived — restore it to add operations")
-    return acc
-
-
-def base_amount(db: Session, amount: Decimal, currency: str, on: date, base: str = "CZK") -> Decimal:
-    """The amount in the user's main currency (`base`), by ČNB rates of that day."""
-    try:
-        return rates.convert(db, amount, currency, base, on)
-    except rates.RateUnavailable:
-        raise HTTPException(503, f"Exchange rate for {currency} is not available yet, try again later") from None
-
-
-def recompute_base(db: Session, user: User) -> int:
-    """After the main currency changes: recount every operation's amount_base.
-    Returns how many could not be converted yet (no rate) — backfill finishes them later."""
-    missing = 0
-    txs = db.scalars(
-        select(Transaction).options(joinedload(Transaction.account)).where(Transaction.user_id == user.id)
-    ).all()
-    for tx in txs:
-        currency = tx.account.currency if tx.account else "CZK"
-        try:
-            tx.amount_base = rates.convert(db, tx.amount, currency, user.base_currency, tx.date)
-        except rates.RateUnavailable:
-            tx.amount_base = None
-            missing += 1
-    return missing
-
-
-def fill_missing_base(db: Session, user: User, limit: int = 300) -> int:
-    """Convert operations whose amount in the main currency is still unknown (the rate was
-    unavailable when they were saved or when the main currency changed).
-    Returns how many are still without it. Cheap when there are none."""
-    base = user.base_currency or "CZK"
-    txs = db.scalars(
-        select(Transaction).options(joinedload(Transaction.account))
-        .where(Transaction.user_id == user.id, Transaction.amount_base.is_(None)).limit(limit)
-    ).all()
-    if not txs:
-        return 0
-    left = 0
-    for tx in txs:
-        currency = tx.account.currency if tx.account else "CZK"
-        try:
-            tx.amount_base = rates.convert(db, tx.amount, currency, base, tx.date)
-        except rates.RateUnavailable:
-            left += 1
-    db.commit()
-    return left
-
-
-def user_with_base(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> User:
-    """Dependency for totals: first finish any conversions that are still missing."""
-    fill_missing_base(db, user)
-    return user
-
-
-def backfill(db: Session) -> None:
-    """Give every user an account and put old operations on it; fill missing CZK amounts.
-    Runs at startup; cheap and safe to repeat."""
-    user_ids = db.scalars(
-        select(Transaction.user_id).where(Transaction.account_id.is_(None), Transaction.user_id.is_not(None)).distinct()
-    ).all()
-    rule_users = db.scalars(
-        select(RecurringRule.user_id).where(RecurringRule.account_id.is_(None), RecurringRule.user_id.is_not(None)).distinct()
-    ).all()
-    for uid in set(user_ids) | set(rule_users):
-        acc = default_account(db, uid)
-        db.execute(update(Transaction).where(Transaction.user_id == uid, Transaction.account_id.is_(None))
-                   .values(account_id=acc.id))
-        db.execute(update(RecurringRule).where(RecurringRule.user_id == uid, RecurringRule.account_id.is_(None))
-                   .values(account_id=acc.id))
-    # Operations whose main-currency amount couldn't be computed (ČNB was unreachable at the time).
-    missing = db.scalars(
-        select(Transaction).options(joinedload(Transaction.account)).where(Transaction.amount_base.is_(None)).limit(5000)
-    ).all()
-    bases: dict[int | None, str] = {}
-    for tx in missing:
-        if tx.user_id not in bases:
-            owner = db.get(User, tx.user_id) if tx.user_id else None
-            bases[tx.user_id] = owner.base_currency if owner else "CZK"
-        currency = tx.account.currency if tx.account else "CZK"
-        try:
-            tx.amount_base = rates.convert(db, tx.amount, currency, bases[tx.user_id], tx.date)
-        except rates.RateUnavailable:
-            pass
-    db.commit()
 
 
 def balances(db: Session, user_id: int) -> dict[int, tuple[Decimal, int]]:
@@ -152,7 +33,9 @@ def balances(db: Session, user_id: int) -> dict[int, tuple[Decimal, int]]:
             Transaction.account_id,
             func.sum(case((Transaction.type == TransactionType.income, Transaction.amount), else_=-Transaction.amount)),
             func.count(Transaction.id),
-        ).where(Transaction.user_id == user_id).group_by(Transaction.account_id)
+        )
+        .where(Transaction.user_id == user_id)
+        .group_by(Transaction.account_id)
     ).all()
     for acc_id, total, count in rows:
         result.setdefault(acc_id, [Decimal(0), 0])
@@ -164,7 +47,8 @@ def balances(db: Session, user_id: int) -> dict[int, tuple[Decimal, int]]:
     ):
         for acc_id, total, count in db.execute(
             select(col_acc, func.sum(col_amount), func.count(Transfer.id))
-            .where(Transfer.user_id == user_id).group_by(col_acc)
+            .where(Transfer.user_id == user_id)
+            .group_by(col_acc)
         ).all():
             result.setdefault(acc_id, [Decimal(0), 0])
             result[acc_id][0] += sign * Decimal(total or 0)
@@ -212,11 +96,12 @@ def _get_or_404(db: Session, account_id: int, user: User) -> Account:
 
 # ---------------------------------------------------------------- accounts
 
+
 @router.get("/accounts", response_model=AccountsOverview)
 def list_accounts(
     include_archived: bool = False, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ):
-    """Счета с остатками. total_base — всё вместе в основной валюте по сегодняшнему курсу ЧНБ."""
+    """Accounts with balances. total_base: everything together in the main currency at today's ČNB rate."""
     default_account(db, user.id)
     stmt = select(Account).where(Account.user_id == user.id).order_by(Account.archived, Account.position, Account.id)
     if not include_archived:
@@ -265,8 +150,11 @@ def update_account(
     if "currency" in changes and changes["currency"] != acc.currency and bal.get(acc.id, (0, 0))[1]:
         raise HTTPException(409, "Currency can't be changed for an account that has operations")
     if changes.get("archived"):
-        active = db.scalar(select(func.count(Account.id)).where(
-            Account.user_id == user.id, Account.archived.is_(False), Account.id != acc.id))
+        active = db.scalar(
+            select(func.count(Account.id)).where(
+                Account.user_id == user.id, Account.archived.is_(False), Account.id != acc.id
+            )
+        )
         if not active:
             raise HTTPException(409, "You need at least one active account")
     for key, value in changes.items():
@@ -278,7 +166,7 @@ def update_account(
 
 @router.delete("/accounts/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_account(account_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    """Удалить можно только пустой счёт. Счёт с операциями можно спрятать в архив."""
+    """Only an empty account can be deleted; an account with operations can be archived instead."""
     acc = _get_or_404(db, account_id, user)
     if balances(db, user.id).get(acc.id, (0, 0))[1]:
         raise HTTPException(409, "Account has operations — archive it instead")
@@ -291,6 +179,7 @@ def delete_account(account_id: int, db: Session = Depends(get_db), user: User = 
 
 
 # ---------------------------------------------------------------- transfers
+
 
 def _transfer_or_404(db: Session, transfer_id: int, user: User) -> Transfer:
     t = db.get(Transfer, transfer_id, options=[joinedload(Transfer.from_account), joinedload(Transfer.to_account)])
@@ -326,8 +215,8 @@ def list_transfers(
 
 @router.post("/transfers", response_model=TransferOut, status_code=status.HTTP_201_CREATED)
 def create_transfer(data: TransferCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    """Перевод между своими счетами: не доход и не расход.
-    Для счетов в разных валютах можно указать amount_to (сколько пришло), иначе — по курсу ЧНБ."""
+    """A transfer between your own accounts: neither income nor expense.
+    Between currencies, amount_to is what arrived; if omitted, the ČNB rate is used."""
     src = resolve_account(db, data.from_account_id, user)
     dst = resolve_account(db, data.to_account_id, user)
     if src.id == dst.id:
@@ -338,8 +227,15 @@ def create_transfer(data: TransferCreate, db: Session = Depends(get_db), user: U
         amount_to = data.amount
     elif amount_to is None:
         amount_to = base_amount(db, data.amount, src.currency, day, dst.currency)
-    t = Transfer(user_id=user.id, from_account_id=src.id, to_account_id=dst.id,
-                 amount_from=data.amount.quantize(Decimal("0.01")), amount_to=amount_to.quantize(Decimal("0.01")), date=day, description=data.description)
+    t = Transfer(
+        user_id=user.id,
+        from_account_id=src.id,
+        to_account_id=dst.id,
+        amount_from=data.amount.quantize(Decimal("0.01")),
+        amount_to=amount_to.quantize(Decimal("0.01")),
+        date=day,
+        description=data.description,
+    )
     db.add(t)
     db.commit()
     return _transfer_or_404(db, t.id, user)
@@ -353,9 +249,10 @@ def delete_transfer(transfer_id: int, db: Session = Depends(get_db), user: User 
 
 # ---------------------------------------------------------------- rates
 
+
 @router.get("/rates", tags=["rates"])
 def get_rates(on: date | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    """Курсы ЧНБ: сколько крон стоит 1 единица валюты на дату (по умолчанию сегодня)."""
+    """ČNB exchange rates: how many crowns one unit of each currency costs on a date (today by default)."""
     result = {}
     for cur in rates.CURRENCIES:
         try:

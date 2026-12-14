@@ -2,7 +2,7 @@ from datetime import date
 
 from app.models import RecurringRule, TransactionType, User
 from app.routers.recurring import apply_recurring
-from tests.test_api import TestingSession, client, fresh_db, make_cat, make_tx  # noqa: F401
+from tests.helpers import TestingSession, make_cat, make_tx
 
 
 def test_budget_status(client):
@@ -37,8 +37,13 @@ def test_recurring_catch_up_no_duplicates_and_clamping():
     db.add(User(id=1, email="u@x.cz", password_hash="x"))
     db.commit()
     rule = RecurringRule(
-        user_id=1, amount=12500, type=TransactionType.expense, description="Аренда",
-        day_of_month=31, start_date=date(2026, 1, 10), active=True,
+        user_id=1,
+        amount=12500,
+        type=TransactionType.expense,
+        description="Аренда",
+        day_of_month=31,
+        start_date=date(2026, 1, 10),
+        active=True,
     )
     db.add(rule)
     db.commit()
@@ -54,10 +59,16 @@ def test_recurring_catch_up_no_duplicates_and_clamping():
 def test_recurring_api(client):
     rent = make_cat(client, "Жильё", "expense")
     today = date.today()
-    r = client.post("/recurring", json={
-        "amount": 12500, "type": "expense", "category_id": rent,
-        "description": "Аренда", "day_of_month": today.day,
-    })
+    r = client.post(
+        "/recurring",
+        json={
+            "amount": 12500,
+            "type": "expense",
+            "category_id": rent,
+            "description": "Аренда",
+            "day_of_month": today.day,
+        },
+    )
     assert r.status_code == 201
     rule = r.json()
     assert rule["category"]["name"] == "Жильё"

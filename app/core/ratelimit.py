@@ -56,13 +56,13 @@ limiter = Limiter()
 
 MINUTE, HOUR = 60, 3600
 # rule: (attempts, seconds)
-LOGIN_IP = (20, 10 * MINUTE)         # any login attempts from one address
-LOGIN_FAILS = (5, 15 * MINUTE)       # wrong passwords for one email
+LOGIN_IP = (20, 10 * MINUTE)  # any login attempts from one address
+LOGIN_FAILS = (5, 15 * MINUTE)  # wrong passwords for one email
 REGISTER_IP = (10, HOUR)
 FORGOT_IP = (5, HOUR)
 RESET_IP = (20, HOUR)
-PASSWORD_CHECK = (5, 15 * MINUTE)    # change password / delete account: wrong current password
-HOOK_KEY = (60, MINUTE)              # Apple Pay / Android payments per key
+PASSWORD_CHECK = (5, 15 * MINUTE)  # change password / delete account: wrong current password
+HOOK_KEY = (60, MINUTE)  # Apple Pay / Android payments per key
 
 
 def client_ip(request: Request) -> str:

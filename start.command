@@ -12,7 +12,7 @@ if [ ! -d .venv ]; then
   .venv/bin/pip install -q --upgrade pip
 fi
 # Always make sure dependencies are up to date (fast when nothing changed)
-.venv/bin/pip install -q -r requirements.txt || { read -p "Ошибка установки. Enter, чтобы закрыть..."; exit 1; }
+.venv/bin/pip install -q -r requirements-dev.txt || { read -p "Ошибка установки. Enter, чтобы закрыть..."; exit 1; }
 (sleep 3 && open "http://127.0.0.1:8000/") &
 echo "Сайт: http://127.0.0.1:8000   Превью iPhone: http://127.0.0.1:8000/phone  (чтобы остановить — закрой это окно или нажми Ctrl+C)"
 .venv/bin/uvicorn app.main:app --reload

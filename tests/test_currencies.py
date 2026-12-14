@@ -4,15 +4,18 @@ from decimal import Decimal
 
 import pytest
 
-from app import rates
-from app.timeutil import today
-from tests.test_api import client, fresh_db, new_client  # noqa: F401
+from app.core.dates import today
+from app.services import rates
 
-DAILY = (f"{today():%d %b %Y} #238\nCountry|Currency|Amount|Code|Rate\n"
-         "EMU|euro|1|EUR|24.495\nPoland|zloty|1|PLN|5.483\nUnited Kingdom|pound|1|GBP|29.336\n"
-         "Japan|yen|100|JPY|14.048\nTurkey|lira|100|TRY|44.226\nUSA|dollar|1|USD|22.647\n")
-MONTHLY = ("30 Nov 2026 #11\nCountry|Currency|Amount|Code|Rate\n"
-           "Kazakhstan|tenge|100|KZT|4.901\nUkraine|hryvna|100|UAH|49.758\nUzbekistan|sum|1000|UZS|1.865\n")
+DAILY = (
+    f"{today():%d %b %Y} #238\nCountry|Currency|Amount|Code|Rate\n"
+    "EMU|euro|1|EUR|24.495\nPoland|zloty|1|PLN|5.483\nUnited Kingdom|pound|1|GBP|29.336\n"
+    "Japan|yen|100|JPY|14.048\nTurkey|lira|100|TRY|44.226\nUSA|dollar|1|USD|22.647\n"
+)
+MONTHLY = (
+    "30 Nov 2026 #11\nCountry|Currency|Amount|Code|Rate\n"
+    "Kazakhstan|tenge|100|KZT|4.901\nUkraine|hryvna|100|UAH|49.758\nUzbekistan|sum|1000|UZS|1.865\n"
+)
 
 
 @pytest.fixture(autouse=True)
@@ -24,8 +27,18 @@ def test_new_currencies_convert(client):
     pln = client.post("/accounts", json={"name": "Złotówki", "currency": "PLN"}).json()
     uah = client.post("/accounts", json={"name": "Гривны", "currency": "UAH"}).json()
     day = today().isoformat()
-    assert client.post("/transactions", json={"amount": "100", "type": "expense", "date": day, "account_id": pln["id"]}).status_code == 201
-    assert client.post("/transactions", json={"amount": "1000", "type": "expense", "date": day, "account_id": uah["id"]}).status_code == 201
+    assert (
+        client.post(
+            "/transactions", json={"amount": "100", "type": "expense", "date": day, "account_id": pln["id"]}
+        ).status_code
+        == 201
+    )
+    assert (
+        client.post(
+            "/transactions", json={"amount": "1000", "type": "expense", "date": day, "account_id": uah["id"]}
+        ).status_code
+        == 201
+    )
     items = client.get("/transactions").json()
     items = items if isinstance(items, list) else items["items"]
     base = sorted(Decimal(t["amount_base"]) for t in items)
@@ -55,7 +68,8 @@ def test_rates_list_has_all_currencies(client):
 
 def test_budget_limits_follow_the_main_currency(client):
     """Bug from a real user: limits typed in tenge stayed the same number after switching to euro."""
-    from tests.test_api import make_cat
+    from tests.helpers import make_cat
+
     assert client.patch("/auth/settings", json={"base_currency": "KZT"}).status_code == 200
     food, home, transport = (make_cat(client, n, "expense") for n in ("Еда", "Жильё", "Транспорт"))
     for cat, limit in ((food, "100000"), (home, "200000"), (transport, "12000")):
@@ -77,11 +91,15 @@ def test_budget_limits_follow_the_main_currency(client):
     client.patch("/auth/settings", json={"base_currency": "CZK"})
     client.patch("/auth/settings", json={"base_currency": "KZT"})
     assert {k: Decimal(v["limit"]) for k, v in limits().items()} == {
-        "Еда": Decimal("100000"), "Жильё": Decimal("200000"), "Транспорт": Decimal("12000")}
+        "Еда": Decimal("100000"),
+        "Жильё": Decimal("200000"),
+        "Транспорт": Decimal("12000"),
+    }
 
 
 def test_new_limit_is_kept_in_the_current_main_currency(client):
-    from tests.test_api import make_cat
+    from tests.helpers import make_cat
+
     client.patch("/auth/settings", json={"base_currency": "EUR"})
     cat = make_cat(client, "Кафе", "expense")
     client.put(f"/budgets/{cat}", json={"amount": "300"})

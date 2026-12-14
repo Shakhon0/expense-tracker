@@ -1,78 +1,6 @@
-import os
 from datetime import date
 
-import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
-
-from app.database import Base, get_db, normalize_url
-from app.main import app
-
-# By default the tests use an in-memory SQLite database. Set TEST_POSTGRES_URL to run the
-# same tests on PostgreSQL, like the live server (CI does both).
-if os.getenv("TEST_POSTGRES_URL"):
-    engine = create_engine(normalize_url(os.environ["TEST_POSTGRES_URL"]))
-else:
-    engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-    )
-TestingSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
-
-
-def override_get_db():
-    db = TestingSession()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-app.dependency_overrides[get_db] = override_get_db
-
-
-@pytest.fixture(autouse=True)
-def fresh_db():
-    from app.ratelimit import limiter
-    limiter.reset()
-    Base.metadata.drop_all(engine)
-    Base.metadata.create_all(engine)
-    yield
-
-
-def new_client(email="me@example.com", password="secret123"):
-    c = TestClient(app)
-    r = c.post("/auth/register", json={"email": email, "password": password})
-    assert r.status_code == 201, r.text
-    c.headers["Authorization"] = f"Bearer {r.json()['access_token']}"
-    return c
-
-
-@pytest.fixture
-def client():
-    return new_client()
-
-
-def make_cat(client, name, type_):
-    r = client.post("/categories", json={"name": name, "type": type_})
-    assert r.status_code == 201, r.text
-    return r.json()["id"]
-
-
-def make_tx(client, amount, type_, day, category_id=None, description=None):
-    r = client.post(
-        "/transactions",
-        json={
-            "amount": amount,
-            "type": type_,
-            "date": day,
-            "category_id": category_id,
-            "description": description,
-        },
-    )
-    assert r.status_code == 201, r.text
-    return r.json()
+from tests.helpers import make_cat, make_tx
 
 
 def test_categories_crud_and_duplicates(client):
@@ -115,7 +43,7 @@ def test_filtering_sorting_pagination(client):
     r = client.get("/transactions?date_from=2026-11-01&date_to=2026-11-30").json()
     assert r["total"] == 3
 
-    r = client.get("/transactions?type=expense&category_id=%d" % food).json()
+    r = client.get(f"/transactions?type=expense&category_id={food}").json()
     assert r["total"] == 2
 
     r = client.get("/transactions?sort=-amount&limit=1").json()
@@ -215,8 +143,12 @@ def test_daily_stats(client):
 
 def test_quick_suggestions_and_descriptions(client):
     from datetime import timedelta
+
     today = date.today()
-    d = lambda n: (today - timedelta(days=n)).isoformat()
+
+    def d(n):
+        return (today - timedelta(days=n)).isoformat()
+
     cafe = make_cat(client, "Кафе", "expense")
     food = make_cat(client, "Еда", "expense")
     for n, amt in [(5, 89), (3, 95), (1, 99)]:  # coffee 3 times, latest 99
@@ -226,9 +158,17 @@ def test_quick_suggestions_and_descriptions(client):
     make_tx(client, 50, "expense", d(200), food, "Old")  # too old
     # created by a recurring rule -> not suggested
     rent = make_cat(client, "Жильё", "expense")
-    client.post("/recurring", json={"amount": 12500, "type": "expense", "category_id": rent,
-                                    "description": "Аренда", "day_of_month": today.day,
-                                    "start_date": today.isoformat()})
+    client.post(
+        "/recurring",
+        json={
+            "amount": 12500,
+            "type": "expense",
+            "category_id": rent,
+            "description": "Аренда",
+            "day_of_month": today.day,
+            "start_date": today.isoformat(),
+        },
+    )
 
     s = client.get("/transactions/suggestions").json()
     assert [(x["description"], x["count"], x["amount"]) for x in s] == [("Кофе", 3, "99.00"), ("Lidl", 2, "300.00")]
@@ -237,3 +177,17 @@ def test_quick_suggestions_and_descriptions(client):
     descs = client.get("/transactions/descriptions").json()
     assert descs[0] == "Кофе" and "Аренда" in descs
     assert client.get("/transactions/descriptions?q=lid").json() == ["Lidl", "lidl"]  # spaces stripped on save
+
+
+def test_server_starts_up(monkeypatch):
+    """The startup tasks (schema upgrade, backfill, recurring catch-up) run without errors."""
+    from fastapi.testclient import TestClient
+
+    import app.main as main
+    from tests.helpers import TestingSession, engine
+
+    monkeypatch.setattr(main, "engine", engine)
+    monkeypatch.setattr(main, "SessionLocal", TestingSession)
+    monkeypatch.setattr(main, "upgrade_database", lambda e: None)  # tables already exist (fresh_db)
+    with TestClient(main.app) as c:
+        assert c.get("/health").json() == {"status": "ok"}

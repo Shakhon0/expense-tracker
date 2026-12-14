@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
 from app.main import app
-from tests.test_api import client, fresh_db, new_client  # noqa: F401
+from tests.helpers import new_client
 
 
 @pytest.fixture
@@ -46,13 +46,23 @@ def test_export_csv(client):
     assert 'filename="moi-dengi_all.csv"' in r.headers["content-disposition"]
     assert r.content.startswith("﻿".encode())
     rows = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))
-    assert rows[0] == ["date", "type", "amount", "currency", "account", "category", "description", "amount_main", "main_currency"]
+    assert rows[0] == [
+        "date",
+        "type",
+        "amount",
+        "currency",
+        "account",
+        "category",
+        "description",
+        "amount_main",
+        "main_currency",
+    ]
     assert rows[1] == ["2026-11-01", "income", "30000.00", "CZK", "Основной", "Зарплата", "", "30000.00", "CZK"]
     assert rows[2] == ["2026-11-03", "expense", "250.50", "CZK", "Основной", "Еда", "Обед, с другом", "250.50", "CZK"]
     assert len(rows) == 4
 
     r = client.get("/export/transactions.csv", params={"date_from": "2026-11-01", "date_to": "2026-11-30"})
-    assert 'moi-dengi_2026-11-01_2026-11-30.csv' in r.headers["content-disposition"]
+    assert "moi-dengi_2026-11-01_2026-11-30.csv" in r.headers["content-disposition"]
     assert len(list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))) == 3
 
 
@@ -86,11 +96,11 @@ def test_import_flexible_formats(client):
     _cat(client, "Еда", "expense")
     text = (
         "Дата;Сумма;Категория;Комментарий\n"
-        "01.12.2026;-1 250,50 Kč;еда;Продукты\n"        # minus → expense, existing category (case-insensitive)
-        "02.12.2026;30000;Стипендия;\n"                  # no minus → income, new category
+        "01.12.2026;-1 250,50 Kč;еда;Продукты\n"  # minus → expense, existing category (case-insensitive)
+        "02.12.2026;30000;Стипендия;\n"  # no minus → income, new category
         "2026-12-03;-80;Транспорт;Метро\n"
-        "32.12.2026;-10;;\n"                             # bad date
-        "04.12.2026;abc;;\n"                             # bad amount
+        "32.12.2026;-10;;\n"  # bad date
+        "04.12.2026;abc;;\n"  # bad amount
     )
     preview = client.post("/import/transactions?dry_run=true", content=text.replace(" Kč", "").encode("cp1251"))
     assert preview.status_code == 200, preview.text
@@ -103,7 +113,11 @@ def test_import_flexible_formats(client):
     assert [e["row"] for e in body["errors"]] == [5, 6]
     assert sorted(body["created_categories"]) == ["Стипендия", "Транспорт"]
     items = client.get("/transactions", params={"sort": "date"}).json()["items"]
-    assert [(i["type"], i["amount"]) for i in items] == [("expense", "1250.50"), ("income", "30000.00"), ("expense", "80.00")]
+    assert [(i["type"], i["amount"]) for i in items] == [
+        ("expense", "1250.50"),
+        ("income", "30000.00"),
+        ("expense", "80.00"),
+    ]
     assert items[0]["category"]["name"] == "Еда"
 
 
@@ -116,12 +130,12 @@ def test_import_with_type_column(client):
 
 def test_import_rejects_bad_files(client):
     assert client.post("/import/transactions", content=b"").status_code == 422
-    r = client.post("/import/transactions", content="name,value\na,1\n".encode())
+    r = client.post("/import/transactions", content=b"name,value\na,1\n")
     assert r.status_code == 422 and "date и amount" in r.json()["detail"]
 
 
 def test_import_is_per_user(client, other_client):
-    client.post("/import/transactions", content="date,amount\n2026-12-01,-5\n".encode())
+    client.post("/import/transactions", content=b"date,amount\n2026-12-01,-5\n")
     assert other_client.get("/transactions").json()["total"] == 0
     assert client.get("/transactions").json()["total"] == 1
 

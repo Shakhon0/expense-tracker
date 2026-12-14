@@ -1,11 +1,11 @@
 """Alembic environment: uses the app's engine settings and models."""
+
 from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import create_engine, pool
 
-from app import models  # noqa: F401  (registers all tables on Base.metadata)
-from app.database import DATABASE_URL, Base
+from app.core.database import DATABASE_URL, Base
 
 config = context.config
 if config.config_file_name is not None and not config.attributes.get("skip_logging"):

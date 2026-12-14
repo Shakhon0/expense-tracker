@@ -1,3 +1,6 @@
+"""Database connection: one SQLAlchemy engine, a session per request (get_db), the models' Base class.
+SQLite on a laptop, PostgreSQL (Neon) in production — chosen by DATABASE_URL."""
+
 import os
 
 from sqlalchemy import create_engine
@@ -7,9 +10,9 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 def normalize_url(url: str) -> str:
     # Hosting providers (Render, Neon, Heroku) give "postgres://..." - SQLAlchemy needs the driver name.
     if url.startswith("postgres://"):
-        url = "postgresql+psycopg://" + url[len("postgres://"):]
+        url = "postgresql+psycopg://" + url[len("postgres://") :]
     elif url.startswith("postgresql://"):
-        url = "postgresql+psycopg://" + url[len("postgresql://"):]
+        url = "postgresql+psycopg://" + url[len("postgresql://") :]
     return url
 
 

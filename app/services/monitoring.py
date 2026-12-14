@@ -35,8 +35,7 @@ def init_sentry() -> bool:
         return False
     try:
         # Personal data (emails, IPs, cookies) is not collected by default in sentry-sdk 3.
-        sentry_sdk.init(dsn=SENTRY_DSN, traces_sample_rate=0.0,
-                        environment=os.getenv("RENDER_SERVICE_NAME", "local"))
+        sentry_sdk.init(dsn=SENTRY_DSN, traces_sample_rate=0.0, environment=os.getenv("RENDER_SERVICE_NAME", "local"))
     except Exception as exc:  # monitoring must never stop the app from starting
         log.warning("Sentry could not start: %s: %s", type(exc).__name__, exc)
         return False
@@ -78,4 +77,3 @@ def notify(kind: str, where: str, detail: str = "") -> bool:
 def reset() -> None:
     with _lock:
         _last_sent.clear()
-

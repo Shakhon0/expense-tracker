@@ -22,11 +22,12 @@
     if (s && LANGS[s]) return s;
     var hadSession = false;
     try { hadSession = !!localStorage.getItem("md_token"); } catch (e) {}
-    if (hadSession) {
-      try { localStorage.setItem(KEY, "ru"); } catch (e) {}
-      return "ru";
-    }
-    return "en";
+    // People signed in before languages existed used the app in Russian: keep it for them.
+    // Everyone else starts in English; it is saved right away, so signing up and reloading
+    // doesn't fall into the "had a session → Russian" case above.
+    var lang = hadSession ? "ru" : "en";
+    try { localStorage.setItem(KEY, lang); } catch (e) {}
+    return lang;
   }
 
   var lang = detect();

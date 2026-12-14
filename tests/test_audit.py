@@ -12,13 +12,15 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-from app import rates
-from app.timeutil import today as _app_today
-from app.auth import SECRET_KEY
+from app.core.dates import today as _app_today
+from app.core.security import SECRET_KEY
 from app.main import app
-from tests.test_api import client, fresh_db, new_client  # noqa: F401
+from app.services import rates
+from tests.helpers import new_client
 
-DAILY = f"{_app_today():%d %b %Y} #233\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|24.400\nUSA|dollar|1|USD|22.589\n"
+DAILY = (
+    f"{_app_today():%d %b %Y} #233\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|24.400\nUSA|dollar|1|USD|22.589\n"
+)
 MONTHLY = "30 Nov 2026 #11\nCountry|Currency|Amount|Code|Rate\nKazakhstan|tenge|100|KZT|4.901\n"
 
 
@@ -39,13 +41,28 @@ def build_owner(c, secret="секрет"):
     ids["cat_in"] = ok(c.post("/categories", json={"name": "Зарплата", "type": "income"}))["id"]
     accounts = ok(c.get("/accounts"))["accounts"]
     ids["acc"] = accounts[0]["id"]
-    ids["acc2"] = ok(c.post("/accounts", json={"name": "Сбережения", "kind": "savings", "initial_balance": "1000"}))["id"]
-    ids["tx"] = ok(c.post("/transactions", json={"amount": "100", "type": "expense", "date": date.today().isoformat(),
-                                                 "category_id": ids["cat"], "description": secret}))["id"]
+    ids["acc2"] = ok(c.post("/accounts", json={"name": "Сбережения", "kind": "savings", "initial_balance": "1000"}))[
+        "id"
+    ]
+    ids["tx"] = ok(
+        c.post(
+            "/transactions",
+            json={
+                "amount": "100",
+                "type": "expense",
+                "date": date.today().isoformat(),
+                "category_id": ids["cat"],
+                "description": secret,
+            },
+        )
+    )["id"]
     ok(c.put(f"/budgets/{ids['cat']}", json={"amount": "500"}))
-    ids["rule"] = ok(c.post("/recurring", json={"amount": "50", "type": "expense", "day_of_month": 1,
-                                                "category_id": ids["cat"]}))["id"]
-    ids["transfer"] = ok(c.post("/transfers", json={"from_account_id": ids["acc"], "to_account_id": ids["acc2"], "amount": "10"}))["id"]
+    ids["rule"] = ok(
+        c.post("/recurring", json={"amount": "50", "type": "expense", "day_of_month": 1, "category_id": ids["cat"]})
+    )["id"]
+    ids["transfer"] = ok(
+        c.post("/transfers", json={"from_account_id": ids["acc"], "to_account_id": ids["acc2"], "amount": "10"})
+    )["id"]
     goal = ok(c.post("/goals", json={"name": "Ноутбук", "target_amount": "1000", "saved": "100"}))
     ids["goal"] = goal["id"]
     ids["contrib"] = goal["contributions"][0]["id"]
@@ -122,7 +139,10 @@ def test_other_user_cannot_touch_anything(client):
     # filters with someone else's ids show nothing of theirs
     for params in ({"category_id": i["cat"]}, {"account_id": i["acc"]}):
         assert attacker.get("/transactions", params=params).json()["total"] == 0
-        assert b"\xd1\x81\xd0\xb5\xd0\xba\xd1\x80\xd0\xb5\xd1\x82" not in attacker.get("/export/transactions.csv", params=params).content
+        assert (
+            b"\xd1\x81\xd0\xb5\xd0\xba\xd1\x80\xd0\xb5\xd1\x82"
+            not in attacker.get("/export/transactions.csv", params=params).content
+        )
     assert attacker.get("/transfers", params={"account_id": i["acc"]}).json() == []
     # searches / suggestions never leak another user's descriptions
     assert "секрет" not in attacker.get("/transactions/descriptions", params={"q": "се"}).text
@@ -135,16 +155,29 @@ def test_other_user_cannot_touch_anything(client):
 def test_anonymous_gets_nothing(client):
     i = build_owner(client)
     anon = TestClient(app)
-    public = {"/health", "/auth/config", "/auth/register", "/auth/login", "/auth/forgot-password", "/auth/reset-password",
-              "/hooks/payment"}
+    public = {
+        "/health",
+        "/auth/config",
+        "/auth/register",
+        "/auth/login",
+        "/auth/forgot-password",
+        "/auth/reset-password",
+        "/hooks/payment",
+    }
     for route in app.openapi()["paths"].items():
         path, methods = route
         if path in public:
             continue
-        concrete = (path.replace("{category_id}", str(i["cat"])).replace("{tx_id}", str(i["tx"]))
-                    .replace("{rule_id}", str(i["rule"])).replace("{account_id}", str(i["acc"]))
-                    .replace("{transfer_id}", str(i["transfer"])).replace("{goal_id}", str(i["goal"]))
-                    .replace("{contribution_id}", str(i["contrib"])).replace("{key_id}", str(i["key"])))
+        concrete = (
+            path.replace("{category_id}", str(i["cat"]))
+            .replace("{tx_id}", str(i["tx"]))
+            .replace("{rule_id}", str(i["rule"]))
+            .replace("{account_id}", str(i["acc"]))
+            .replace("{transfer_id}", str(i["transfer"]))
+            .replace("{goal_id}", str(i["goal"]))
+            .replace("{contribution_id}", str(i["contrib"]))
+            .replace("{key_id}", str(i["key"]))
+        )
         for method in methods:
             r = anon.request(method.upper(), concrete, json={})
             assert r.status_code == 401, f"{method.upper()} {concrete} → {r.status_code}"
@@ -164,10 +197,10 @@ def test_forged_and_old_tokens_are_rejected(client):
     forged = [
         jwt.encode({"sub": str(me), "iat": now, "exp": now + 3600}, "wrong-secret", algorithm="HS256"),
         jwt.encode({"sub": str(me), "iat": now - 7200, "exp": now - 3600}, SECRET_KEY, algorithm="HS256"),  # expired
-        jwt.encode({"sub": str(me), "iat": now, "exp": now + 3600}, None, algorithm="none"),                 # alg=none
-        jwt.encode({"sub": "999999", "iat": now, "exp": now + 3600}, SECRET_KEY, algorithm="HS256"),         # no such user
+        jwt.encode({"sub": str(me), "iat": now, "exp": now + 3600}, None, algorithm="none"),  # alg=none
+        jwt.encode({"sub": "999999", "iat": now, "exp": now + 3600}, SECRET_KEY, algorithm="HS256"),  # no such user
         jwt.encode({"sub": "abc", "iat": now, "exp": now + 3600}, SECRET_KEY, algorithm="HS256"),
-        jwt.encode({"iat": now, "exp": now + 3600}, SECRET_KEY, algorithm="HS256"),                          # no subject
+        jwt.encode({"iat": now, "exp": now + 3600}, SECRET_KEY, algorithm="HS256"),  # no subject
         "not-a-token",
         "",
     ]
@@ -183,8 +216,12 @@ def test_registration_and_login_inputs(client):
     # the same email in another case / with spaces is the same account
     assert anon.post("/auth/register", json={"email": "  ME@Example.com ", "password": "secret123"}).status_code == 409
     assert anon.post("/auth/login", json={"email": "ME@EXAMPLE.COM", "password": "secret123"}).status_code == 200
-    for bad in ({"email": "not-an-email", "password": "secret123"}, {"email": "a@b.c", "password": "short"},
-                {"email": "x@example.com", "password": "x" * 200}, {"email": "x" * 300 + "@example.com", "password": "secret123"}):
+    for bad in (
+        {"email": "not-an-email", "password": "secret123"},
+        {"email": "a@b.c", "password": "short"},
+        {"email": "x@example.com", "password": "x" * 200},
+        {"email": "x" * 300 + "@example.com", "password": "secret123"},
+    ):
         assert anon.post("/auth/register", json=bad).status_code == 422, bad
     # the error doesn't reveal whether the email exists
     a = anon.post("/auth/login", json={"email": "nobody@example.com", "password": "secret123"}).json()
@@ -194,11 +231,21 @@ def test_registration_and_login_inputs(client):
 
 def test_export_never_contains_live_formulas(client):
     import io
+
     from openpyxl import load_workbook
+
     evil = '=HYPERLINK("http://evil.example","click")'
     cat = client.post("/categories", json={"name": "+cmd|calc", "type": "expense"}).json()["id"]
-    client.post("/transactions", json={"amount": "1", "type": "expense", "date": date.today().isoformat(),
-                                       "description": evil, "category_id": cat})
+    client.post(
+        "/transactions",
+        json={
+            "amount": "1",
+            "type": "expense",
+            "date": date.today().isoformat(),
+            "description": evil,
+            "category_id": cat,
+        },
+    )
     wb = load_workbook(io.BytesIO(client.get("/export/transactions.xlsx").content))
     ws = wb["Операции"]
     assert ws["G2"].value == evil and ws["G2"].data_type == "s"
@@ -232,11 +279,17 @@ def test_spoofed_forwarded_for_does_not_bypass_rate_limit():
 
 def test_cloudflare_header_identifies_visitor():
     from starlette.requests import Request
-    from app.ratelimit import client_ip
+
+    from app.core.ratelimit import client_ip
 
     def req(headers):
-        return Request({"type": "http", "headers": [(k.encode(), v.encode()) for k, v in headers.items()],
-                        "client": ("1.1.1.1", 1)})
+        return Request(
+            {
+                "type": "http",
+                "headers": [(k.encode(), v.encode()) for k, v in headers.items()],
+                "client": ("1.1.1.1", 1),
+            }
+        )
 
     assert client_ip(req({"true-client-ip": "5.5.5.5", "x-forwarded-for": "6.6.6.6, 7.7.7.7"})) == "5.5.5.5"
     assert client_ip(req({"x-forwarded-for": "fake, 7.7.7.7"})) == "7.7.7.7"
@@ -245,6 +298,7 @@ def test_cloudflare_header_identifies_visitor():
 
 def test_csp_on_pages_not_on_api(client):
     from app.main import CSP
+
     page = TestClient(app).get("/")
     assert page.headers["content-security-policy"] == CSP
     assert "'unsafe-inline'" not in CSP.split("script-src")[1].split(";")[0]

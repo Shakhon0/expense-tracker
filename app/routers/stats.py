@@ -1,3 +1,5 @@
+"""Numbers for the home screen and charts: monthly totals, per-category breakdown, trends, calendar."""
+
 import calendar
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -6,11 +8,12 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from .accounts import user_with_base
-from ..timeutil import today as local_today
-from ..database import get_db
-from ..models import Category, Transaction, TransactionType, User
-from ..schemas import Balance, CategoryStat, DayStat, MonthlyStats, MonthTrend
+from app.core.database import get_db
+from app.core.dates import today as local_today
+from app.models import Category, Transaction, TransactionType, User
+from app.schemas import Balance, CategoryStat, DayStat, MonthlyStats, MonthTrend
+from app.services.money import user_with_base
+from app.services.texts import tr
 
 router = APIRouter(prefix="/stats", tags=["stats"])
 
@@ -36,7 +39,9 @@ def _sum_by_type(db: Session, *filters) -> tuple[Decimal, Decimal, int]:
     return _money(income), _money(expense), count
 
 
-def _by_category(db: Session, tx_type: TransactionType, total: Decimal, *filters) -> list[CategoryStat]:
+def _by_category(
+    db: Session, tx_type: TransactionType, total: Decimal, *filters, lang: str = "ru"
+) -> list[CategoryStat]:
     stmt = (
         select(
             Transaction.category_id,
@@ -56,7 +61,7 @@ def _by_category(db: Session, tx_type: TransactionType, total: Decimal, *filters
         result.append(
             CategoryStat(
                 category_id=cat_id,
-                category_name=name or "Без категории",
+                category_name=name or tr(lang, "no_category"),
                 total=amount,
                 count=count,
                 percent=round(percent, 2),
@@ -67,8 +72,8 @@ def _by_category(db: Session, tx_type: TransactionType, total: Decimal, *filters
 
 @router.get("/balance", response_model=Balance)
 def get_balance(
-    date_from: date | None = Query(None, description="Если не указано — с самого начала"),
-    date_to: date | None = Query(None, description="Если не указано — по сегодняшний день включительно"),
+    date_from: date | None = Query(None, description="If omitted, from the very beginning"),
+    date_to: date | None = Query(None, description="If omitted, up to and including today"),
     db: Session = Depends(get_db),
     user: User = Depends(user_with_base),
 ):
@@ -110,20 +115,23 @@ def monthly_stats(
         expense=expense,
         balance=income - expense,
         transactions_count=count,
-        expenses_by_category=_by_category(db, TransactionType.expense, expense, *filters),
-        income_by_category=_by_category(db, TransactionType.income, income, *filters),
+        expenses_by_category=_by_category(db, TransactionType.expense, expense, *filters, lang=user.lang),
+        income_by_category=_by_category(db, TransactionType.income, income, *filters, lang=user.lang),
         daily_avg_expense=_money(expense / days) if days else _money(0),
-        not_converted=db.scalar(select(func.count()).select_from(Transaction).where(*filters, Transaction.amount_base.is_(None))) or 0,
+        not_converted=db.scalar(
+            select(func.count()).select_from(Transaction).where(*filters, Transaction.amount_base.is_(None))
+        )
+        or 0,
     )
 
 
 @router.get("/trend", response_model=list[MonthTrend])
 def monthly_trend(
-    months: int = Query(6, ge=1, le=36, description="Сколько последних месяцев показать"),
+    months: int = Query(6, ge=1, le=36, description="How many recent months to show"),
     db: Session = Depends(get_db),
     user: User = Depends(user_with_base),
 ):
-    """Доходы/расходы по месяцам за последние N месяцев (для графиков)."""
+    """Income and expenses per month for the last N months (for charts)."""
     today = local_today()
     result = []
     y, m = today.year, today.month
@@ -133,9 +141,7 @@ def monthly_trend(
         income, expense, _ = _sum_by_type(
             db, Transaction.user_id == user.id, Transaction.date >= start, Transaction.date <= end
         )
-        result.append(
-            {"month": f"{y}-{m:02d}", "income": income, "expense": expense, "balance": income - expense}
-        )
+        result.append({"month": f"{y}-{m:02d}", "income": income, "expense": expense, "balance": income - expense})
         m -= 1
         if m == 0:
             y, m = y - 1, 12
@@ -149,7 +155,7 @@ def daily_stats(
     db: Session = Depends(get_db),
     user: User = Depends(user_with_base),
 ):
-    """Доходы и расходы по каждому дню месяца (только дни, где были операции) — для календаря."""
+    """Income and expenses for each day of a month (only days with operations), for the calendar."""
     start = date(year, month, 1)
     end = date(year, month, calendar.monthrange(year, month)[1])
     rows = db.execute(

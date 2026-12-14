@@ -1,7 +1,7 @@
-"""List every Russian UI text of index.html that needs a translation.
+"""List every Russian UI text of the web app that needs a translation.
 
 Two sources:
-  1. T("…") calls in the app script;
+  1. T("…") calls in the app scripts (app/static/js/*.js, in the order index.html loads them);
   2. static page text, found with the same rules as i18nStatic() in static/i18n/i18n.js.
 
 Used by tests/test_i18n.py (every language must translate every key) and by hand:
@@ -103,9 +103,15 @@ def static_keys(html: str) -> list[str]:
     return keys
 
 
+def app_scripts(html: str) -> str:
+    """The app's JavaScript: the files index.html loads after the page body, joined in order."""
+    body = html[html.index("</head>") :]
+    names = re.findall(r'<script src="/static/(js/[\w-]+\.js)"></script>', body)
+    return "\n".join((PAGE.parent / n).read_text(encoding="utf-8") for n in names)
+
+
 def script_keys(html: str) -> list[str]:
-    start = html.index("<script>", html.index("</head>")) + len("<script>")
-    js = html[start:html.index("</script>", start)]
+    js = app_scripts(html)
     return [json.loads(f'"{m}"') for m in re.findall(r'(?<![\w.$])T\("((?:[^"\\]|\\.)*)"', js)]
 
 

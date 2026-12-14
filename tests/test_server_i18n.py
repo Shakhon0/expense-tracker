@@ -1,19 +1,12 @@
 """Exports, import errors and the privacy page come in the user's interface language."""
+
 import io
 
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
 from app.main import app
-from tests.test_api import client, fresh_db, new_client  # noqa: F401
-
-
-def lang_client(lang, email="lang@example.com"):
-    c = TestClient(app)
-    r = c.post("/auth/register", json={"email": email, "password": "secret123", "lang": lang})
-    assert r.status_code == 201, r.text
-    c.headers["Authorization"] = f"Bearer {r.json()['access_token']}"
-    return c
+from tests.helpers import lang_client
 
 
 def test_language_is_remembered_at_sign_up_and_changed_in_settings():
@@ -33,9 +26,11 @@ def test_old_users_and_the_currency_switch_keep_working(client):
 
 def _seed(c):
     food = c.post("/categories", json={"name": "Food", "type": "expense"}).json()["id"]
-    for kw in (dict(amount="250", type="expense", date="2026-11-03", category_id=food),
-               dict(amount="99.90", type="expense", date="2026-11-04"),
-               dict(amount="30000", type="income", date="2026-11-01")):
+    for kw in (
+        dict(amount="250", type="expense", date="2026-11-03", category_id=food),
+        dict(amount="99.90", type="expense", date="2026-11-04"),
+        dict(amount="30000", type="income", date="2026-11-01"),
+    ):
         assert c.post("/transactions", json=kw).status_code == 201
 
 
@@ -66,11 +61,11 @@ def test_excel_export_in_arabic_names_the_sheets_in_arabic():
 
 def test_import_errors_in_the_users_language():
     c = lang_client("es")
-    body = c.post("/import/transactions", content="date,amount,type\n2026-12-01,5,maybe\nxx,5,\n".encode()).json()
+    body = c.post("/import/transactions", content=b"date,amount,type\n2026-12-01,5,maybe\nxx,5,\n").json()
     errors = [e["error"] for e in body["errors"]]
     assert errors[0].startswith("tipo no válido «maybe»")
     assert errors[1].startswith("fecha no válida «xx»")
-    r = c.post("/import/transactions", content="name,value\na,1\n".encode())
+    r = c.post("/import/transactions", content=b"name,value\na,1\n")
     assert r.status_code == 422 and "date y amount" in r.json()["detail"]
 
 
@@ -100,7 +95,9 @@ def test_privacy_page_language():
 
 def test_every_privacy_page_has_the_same_sections():
     import re
+
     from scripts.build_privacy import T
+
     keys = set(T["ru"])
     for lang, t in T.items():
         assert set(t) == keys, lang
@@ -108,3 +105,16 @@ def test_every_privacy_page_has_the_same_sections():
         assert "{OP}" in t["who1"] and "{LINK}" in t["who2"] and "{SHORT}" in t["rights"][3], lang
     page = TestClient(app).get("/privacy?lang=hi").text
     assert len(re.findall(r"<h2>", page)) == 10
+
+
+def test_uncategorized_spending_is_named_in_the_users_language():
+    from datetime import date
+
+    c = lang_client("en")
+    assert (
+        c.post("/transactions", json={"amount": "50", "type": "expense", "date": date.today().isoformat()}).status_code
+        == 201
+    )
+    today = date.today()
+    stats = c.get(f"/stats/monthly?year={today.year}&month={today.month}").json()
+    assert [x["category_name"] for x in stats["expenses_by_category"]] == ["No category"]

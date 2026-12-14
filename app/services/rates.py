@@ -18,8 +18,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .models import ExchangeRate
-from .timeutil import today as local_today
+from app.core.dates import today as local_today
+from app.models import ExchangeRate
 
 log = logging.getLogger("rates")
 
@@ -27,15 +27,41 @@ BASE = "CZK"
 # Every currency the app accepts. Daily ones come from the ČNB fixing list,
 # MONTHLY ones from the "other currencies" list (declared on the last working day of a month).
 CURRENCIES = (
-    "CZK", "EUR", "USD", "GBP", "CHF", "PLN", "HUF",   # Europe + dollar
-    "TRY", "CNY", "JPY", "KRW",                        # Turkey and Asia
-    "KZT", "UAH", "UZS", "KGS", "GEL",                 # CIS (monthly)
+    "CZK",
+    "EUR",
+    "USD",
+    "GBP",
+    "CHF",
+    "PLN",
+    "HUF",  # Europe + dollar
+    "TRY",
+    "CNY",
+    "JPY",
+    "KRW",  # Turkey and Asia
+    "KZT",
+    "UAH",
+    "UZS",
+    "KGS",
+    "GEL",  # CIS (monthly)
 )
 MONTHLY = {"KZT", "UAH", "UZS", "KGS", "GEL"}
 CURRENCY_SYMBOLS = {
-    "CZK": "Kč", "EUR": "€", "USD": "$", "GBP": "£", "CHF": "CHF", "PLN": "zł", "HUF": "Ft",
-    "TRY": "₺", "CNY": "CN¥", "JPY": "JP¥", "KRW": "₩",
-    "KZT": "₸", "UAH": "₴", "UZS": "UZS", "KGS": "KGS", "GEL": "₾",
+    "CZK": "Kč",
+    "EUR": "€",
+    "USD": "$",
+    "GBP": "£",
+    "CHF": "CHF",
+    "PLN": "zł",
+    "HUF": "Ft",
+    "TRY": "₺",
+    "CNY": "CN¥",
+    "JPY": "JP¥",
+    "KRW": "₩",
+    "KZT": "₸",
+    "UAH": "₴",
+    "UZS": "UZS",
+    "KGS": "KGS",
+    "GEL": "₾",
 }
 
 DAILY_URL = (
@@ -62,6 +88,7 @@ class RateUnavailable(Exception):
 def parse_api(text: str) -> tuple[date, dict[str, Decimal]]:
     """Parse ČNB JSON API answer into (date it was declared, {code: CZK per 1 unit})."""
     import json
+
     items = json.loads(text)["rates"]
     if not items:
         raise ValueError("empty ČNB answer")
@@ -135,8 +162,10 @@ def _sources(currency: str, on: date) -> list[tuple[str, str, object]]:
     if currency in MONTHLY:
         first = on.replace(day=1)
         prev = first - timedelta(days=1)  # declared at the end of the previous month
-        return [("api", API_MONTHLY_URL.format(y=prev.year, m=prev.month), parse_api),
-                ("txt", MONTHLY_URL.format(y=prev.year, m=prev.month), parse)]
+        return [
+            ("api", API_MONTHLY_URL.format(y=prev.year, m=prev.month), parse_api),
+            ("txt", MONTHLY_URL.format(y=prev.year, m=prev.month), parse),
+        ]
     return [("api", API_DAILY_URL.format(d=on), parse_api), ("txt", DAILY_URL.format(d=on), parse)]
 
 

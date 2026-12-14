@@ -1,19 +1,23 @@
+"""Income and expense categories (each user has their own list)."""
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..auth import get_current_user
-from ..database import get_db
-from ..models import Budget, Category, RecurringRule, TransactionType, User
-from ..schemas import CategoryCreate, CategoryOut, CategoryUpdate
+from app.core.database import get_db
+from app.core.security import get_current_user
+from app.models import Budget, Category, RecurringRule, TransactionType, User
+from app.schemas import CategoryCreate, CategoryOut, CategoryUpdate
 
 router = APIRouter(prefix="/categories", tags=["categories"])
 
 
 def _name_taken(db: Session, user: User, name: str, type_, except_id: int | None = None) -> bool:
     """«Еда» and «еда» are the same category (compared in Python: SQLite only lowercases Latin)."""
-    rows = db.execute(select(Category.id, Category.name).where(Category.user_id == user.id, Category.type == type_)).all()
+    rows = db.execute(
+        select(Category.id, Category.name).where(Category.user_id == user.id, Category.type == type_)
+    ).all()
     return any(n.casefold() == name.casefold() and i != except_id for i, n in rows)
 
 
@@ -25,9 +29,7 @@ def _get_or_404(db: Session, category_id: int, user: User) -> Category:
 
 
 @router.post("", response_model=CategoryOut, status_code=status.HTTP_201_CREATED)
-def create_category(
-    data: CategoryCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
-):
+def create_category(data: CategoryCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if _name_taken(db, user, data.name, data.type):
         raise HTTPException(status.HTTP_409_CONFLICT, "Category already exists")
     category = Category(name=data.name.strip(), type=data.type, user_id=user.id)

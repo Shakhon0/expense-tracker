@@ -1,7 +1,7 @@
-import base64
-import hashlib
+"""The application entry point: creates the FastAPI app, connects the routers,
+adds security headers and compression, serves the web app and runs startup tasks."""
+
 import logging
-import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -10,13 +10,25 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import alerts, i18n
-from .database import SessionLocal, engine
-from .db_setup import upgrade_database
-from .routers import accounts, auth, budgets, categories, data_io, goals, hooks, push, recurring, stats, transactions
+from app.core.database import SessionLocal, engine
+from app.core.db_upgrade import upgrade_database
+from app.routers import (
+    accounts,
+    auth,
+    automation,
+    budgets,
+    categories,
+    goals,
+    import_export,
+    notifications,
+    recurring,
+    stats,
+    transactions,
+)
+from app.services import money, monitoring, texts
 
 log = logging.getLogger("uvicorn.error")
-alerts.init_sentry()  # no-op unless SENTRY_DSN is set
+monitoring.init_sentry()  # no-op unless SENTRY_DSN is set
 STATIC_DIR = Path(__file__).parent / "static"
 
 
@@ -24,7 +36,7 @@ STATIC_DIR = Path(__file__).parent / "static"
 async def lifespan(app: FastAPI):
     upgrade_database(engine)  # Alembic: create or update tables, existing data is kept
     with SessionLocal() as db:
-        accounts.backfill(db)  # every user gets an account; old operations go to «Основной»
+        money.backfill(db)  # every user gets an account; old operations go to the main one
         recurring.apply_recurring(db)  # catch up on payments that came due while the server was off
     yield
 
@@ -32,28 +44,21 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Expense Tracker API",
     description=(
-        "Доходы, расходы, счета в разных валютах, переводы, бюджеты, цели накоплений, "
-        "регулярные платежи, статистика и приём оплат из Apple Pay.\n\n"
-        "Чтобы пробовать эндпоинты здесь: вызовите **POST /auth/login**, скопируйте "
-        "`access_token` и вставьте его в кнопку **Authorize** справа вверху."
+        "Income and expenses, multi-currency accounts, transfers, budgets, savings goals, "
+        "recurring payments, statistics and automatic Apple Pay expenses.\n\n"
+        "To try the endpoints here: call **POST /auth/login**, copy the "
+        "`access_token` and paste it into **Authorize** at the top right."
     ),
     version="3.0.0",
     lifespan=lifespan,
 )
 
-def _inline_script_hashes() -> str:
-    """CSP hashes of the <script> blocks inside our own pages: only these may run."""
-    hashes = set()
-    for page in STATIC_DIR.glob("*.html"):
-        for body in re.findall(rb"<script>(.*?)</script>", page.read_bytes(), re.S):
-            hashes.add("'sha256-" + base64.b64encode(hashlib.sha256(body).digest()).decode() + "'")
-    return " ".join(sorted(hashes))
 
-
+# Only scripts from our own server may run: no inline <script>, no third-party code.
 CSP = (
     "default-src 'self'; "
-    f"script-src 'self' {_inline_script_hashes()}; "
-    "style-src 'self' 'unsafe-inline'; "   # style="" attributes are everywhere; styles can't run code
+    "script-src 'self'; "
+    "style-src 'self' 'unsafe-inline'; "  # style="" attributes are everywhere; styles can't run code
     "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; "
     "manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; "
     "form-action 'self'; frame-ancestors 'self'"
@@ -69,7 +74,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 async def crash(request: Request, exc: Exception):
     """Any unexpected error: tell the owner, give the visitor a calm message."""
     log.exception("Unhandled error on %s %s", request.method, request.url.path)
-    alerts.notify(type(exc).__name__, f"{request.method} {request.url.path}")
+    monitoring.notify(type(exc).__name__, f"{request.method} {request.url.path}")
     return JSONResponse({"detail": "Что-то пошло не так на сервере. Мы уже знаем и починим."}, status_code=500)
 
 
@@ -94,11 +99,11 @@ app.include_router(transactions.router)
 app.include_router(stats.router)
 app.include_router(budgets.router)
 app.include_router(recurring.router)
-app.include_router(data_io.router)
+app.include_router(import_export.router)
 app.include_router(accounts.router)
 app.include_router(goals.router)
-app.include_router(hooks.router)
-app.include_router(push.router)
+app.include_router(automation.router)
+app.include_router(notifications.router)
 
 
 @app.get("/health", tags=["system"])
@@ -117,14 +122,14 @@ def index():
 
 @app.get("/phone", include_in_schema=False)
 def phone_preview():
-    """Сайт в рамке iPhone рядом с компьютерной версией — для проверки дизайна."""
+    """The site inside an iPhone frame next to the desktop version, for checking the design."""
     return FileResponse(STATIC_DIR / "phone.html")
 
 
 @app.get("/privacy", include_in_schema=False)
 def privacy(request: Request, lang: str | None = None):
-    """Политика конфиденциальности (GDPR) на языке интерфейса: ?lang=en, иначе по языку браузера."""
-    if lang not in i18n.LANGS:
+    """Privacy policy (GDPR) in the interface language: ?lang=en, otherwise the browser's language."""
+    if lang not in texts.LANGS:
         lang = _browser_lang(request.headers.get("accept-language", ""))
     return FileResponse(STATIC_DIR / "privacy" / f"{lang}.html")
 
@@ -133,7 +138,7 @@ def _browser_lang(header: str) -> str:
     """The first of the browser's preferred languages that we have; English otherwise."""
     for part in header.split(","):
         code = part.split(";")[0].strip().lower()[:2]
-        if code in i18n.LANGS:
+        if code in texts.LANGS:
             return code
     return "en"
 

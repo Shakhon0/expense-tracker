@@ -1,187 +1,169 @@
-# Expense Tracker API
+# My Money (Мои деньги)
 
 [![tests](https://github.com/Shakhon0/expense-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/Shakhon0/expense-tracker/actions/workflows/tests.yml)
 
-Учёт доходов и расходов: REST API + веб-приложение (PWA) с аккаунтами, счетами в разных валютах (курсы ЧНБ), переводами, бюджетами, целями накоплений, регулярными платежами, аналитикой и автоматическим учётом оплат через Apple Pay.
+A personal finance tracker: a **FastAPI REST API** and an installable **web app (PWA)** on top of it.
+Income and expenses, accounts in 16 currencies, budgets with phone notifications, savings goals,
+recurring payments, analytics, and Apple Pay payments that record themselves. The interface comes in 8 languages.
 
-**Стек:** Python, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, JWT-аутентификация, SQLite локально / PostgreSQL на сервере, Docker, Render, pytest, GitHub Actions.
+**Live:** https://moi-dengi.onrender.com · **API docs:** https://moi-dengi.onrender.com/docs · [Русская версия](README.ru.md)
 
-Живая версия: https://moi-dengi.onrender.com
+<p>
+  <img src="docs/screenshots/home.png" width="200" alt="Home screen: money left this month and spending by category">
+  <img src="docs/screenshots/budgets.png" width="200" alt="Budgets: monthly limits per category">
+  <img src="docs/screenshots/accounts.png" width="200" alt="Accounts in different currencies">
+  <img src="docs/screenshots/calendar.png" width="200" alt="Calendar and analytics">
+</p>
 
-Подробная пошаговая инструкция (запуск, превью iPhone, деплой): **[ИНСТРУКЦИЯ.md](ИНСТРУКЦИЯ.md)**.
+## What it does
 
-## Запуск
+- **Operations**: income and expenses with categories, notes, search, filters, one-tap repeats of frequent payments.
+- **Accounts in any of 16 currencies** (CZK, EUR, USD, GBP, KZT, UAH, PLN…) and transfers between them.
+  Totals are converted into the user's main currency by the **Czech National Bank** rate of each operation's day.
+- **Budgets**: a monthly limit per category; a **push notification** at 80 % and when the limit is exceeded.
+- **Savings goals** with a deadline and "how much to put aside per month".
+- **Recurring payments** (rent, subscriptions, salary) that add themselves every month.
+- **Apple Pay automation**: an iPhone Shortcut sends each card payment to the API; the account is picked by card,
+  the category by the shop's previous category.
+- **Analytics**: calendar of daily spending, breakdown by category, 6-month trend.
+- **Export / import**: Excel (with formulas) and CSV; import understands Russian, Czech and English headers.
+- **8 interface languages** (en, ru, zh, es, hi, fr, ar with right-to-left layout, pt), including exports,
+  error messages, emails and notifications.
+- Installs on the home screen and opens without a network (service worker), dark theme.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+## Tech stack
+
+| Layer | Tools |
+|---|---|
+| API | Python 3.12, FastAPI, Pydantic v2 |
+| Database | SQLAlchemy 2.0, Alembic migrations, PostgreSQL (Neon) in production, SQLite locally |
+| Auth & security | JWT, PBKDF2 password hashes, rate limiting, strict Content-Security-Policy |
+| Frontend | Vanilla JavaScript PWA (no framework, no build step), Web Push, Intl API for languages |
+| Ops | Docker, Render, GitHub Actions (lint + tests on SQLite and PostgreSQL + weekly encrypted backup), Sentry, Telegram alerts |
+| Tests | pytest: 180+ tests, run on SQLite and PostgreSQL |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Client["Phone / browser"]
+        PWA["Web app (PWA)<br/>app/static"]
+        SC["iPhone Shortcut<br/>(Apple Pay)"]
+    end
+    subgraph Server["FastAPI on Render (Docker)"]
+        R["routers/<br/>HTTP endpoints"]
+        S["services/<br/>money, rates, push, texts"]
+        C["core/<br/>DB, security, rate limit"]
+    end
+    DB[("PostgreSQL<br/>Neon")]
+    CNB["Czech National Bank<br/>exchange rates"]
+    PUSH["Apple / Google<br/>push services"]
+    PWA -- "JSON + JWT" --> R
+    SC -- "X-Api-Key" --> R
+    R --> S --> C --> DB
+    S -- "daily rates" --> CNB
+    S -- "budget alerts" --> PUSH
 ```
-
-Документация Swagger: http://127.0.0.1:8000/docs. Там можно потыкать все эндпоинты прямо из браузера.
-
-Тесты:
-
-```bash
-pytest -q                                                    # на SQLite в памяти
-TEST_POSTGRES_URL=postgresql://user:pass@localhost/db pytest -q   # те же тесты на PostgreSQL
-```
-
-CI (`.github/workflows/tests.yml`) на каждый push запускает тесты дважды: на SQLite и на PostgreSQL. Раз в неделю `.github/workflows/backup.yml` делает зашифрованную копию живой базы и проверяет, что она восстанавливается.
-
-Миграции базы — Alembic. При старте приложение само применяет новые миграции (`app/db_setup.py`). Новая миграция после изменения моделей:
-
-```bash
-alembic revision --autogenerate -m "что изменилось"
-alembic upgrade head
-```
-
-## Структура
 
 ```
 app/
-  main.py            # создание приложения, подключение роутеров
-  database.py        # engine, сессия, get_db
-  db_setup.py        # применение миграций Alembic при старте
-  models.py          # таблицы SQLAlchemy
-  schemas.py         # Pydantic-схемы запросов и ответов
-  auth.py            # хеширование паролей, JWT, текущий пользователь
-  emailer.py         # отправка писем по SMTP
-  rates.py           # курсы ЧНБ (загрузка, кэш в базе, пересчёт в кроны)
-  routers/
-    auth.py          # регистрация, вход, восстановление и смена пароля
-    categories.py    # CRUD категорий
-    transactions.py  # CRUD транзакций + фильтры + быстрый ввод
-    stats.py         # баланс, статистика за месяц, тренд
-    budgets.py       # лимиты по категориям
-    recurring.py     # регулярные платежи
-    data_io.py       # экспорт CSV/Excel, импорт CSV
-    accounts.py      # счета, остатки, переводы, курсы
-    goals.py         # цели накоплений
-    hooks.py         # личные ключи и приём оплат из Apple Pay / Android
-  static/            # веб-приложение (PWA)
-migrations/          # миграции Alembic
-tests/
+  main.py              entry point: creates the app, connects routers, security headers, serves the web app
+  models.py            database tables (SQLAlchemy); every user-owned row has user_id
+  schemas.py           request / response shapes (Pydantic), shown in /docs
+  core/                infrastructure
+    database.py        engine and a session per request
+    db_upgrade.py      applies Alembic migrations on startup
+    legacy_schema.py   one-off upgrade for databases older than Alembic
+    security.py        password hashing, JWT tokens, current user
+    ratelimit.py       limits for login, sign-up, password reset, Apple Pay
+    dates.py           "today" in Prague time, date validation
+  services/            business logic used by several endpoints
+    money.py           accounts, conversion to the main currency, budget limits
+    rates.py           Czech National Bank rates: download, cache in DB, fallbacks
+    push.py            Web Push: keys, budget checks, delivery
+    texts.py           server-side texts in 8 languages
+    mailer.py          email over SMTP
+    monitoring.py      Sentry and Telegram error alerts
+  routers/             HTTP endpoints, one file per area (59 endpoints)
+    auth.py  categories.py  transactions.py  stats.py  budgets.py  recurring.py
+    accounts.py  goals.py  automation.py  notifications.py  import_export.py
+  static/              the web app
+    index.html         page markup
+    css/app.css        styles
+    js/*.js            one file per screen (home, budgets, accounts, goals, calendar…)
+    i18n/*.js          translations
+migrations/            Alembic migrations (0001 … 0006)
+tests/                 pytest: API, security, migrations, currencies, notifications, languages
+scripts/               maintenance tools (privacy page builder, translation key extractor, password reset)
 ```
 
-## Эндпоинты
+## Engineering decisions
 
-### Категории
-| Метод | Путь | Описание |
-|---|---|---|
-| POST | `/categories` | создать `{ "name": "Еда", "type": "expense" }` |
-| GET | `/categories?type=expense` | список (фильтр по типу необязателен) |
-| GET | `/categories/{id}` | одна категория |
-| PATCH | `/categories/{id}` | переименовать |
-| DELETE | `/categories/{id}` | удалить (транзакции остаются, но без категории) |
+- **Money is `Decimal` / `Numeric(12, 2)`**, never `float`, so 0.1 + 0.2 is exactly 0.3. Amounts travel as strings in JSON.
+- **Every operation stores two amounts**: in its account's currency and in the user's main currency
+  (`amount_base`, converted by the rate of that day). Totals add up `amount_base`, so currencies never mix.
+  If the rate isn't available yet, the operation is left out of totals with a visible warning and converted later.
+- **Exchange rates are resilient**: ČNB's JSON API first, its text files as a fallback, a cache in the database,
+  and a 5-minute pause for a source that failed, so an outage never slows the app down.
+- **Users are isolated**: every query filters by `user_id`; tests check that one user can't reach another's data.
+- **Security**: PBKDF2-SHA256 password hashes; tokens issued before a password change stop working;
+  login attempts are rate-limited per email and per IP; CSP allows only scripts from our own server;
+  push subscriptions are accepted only for real push services (no server-side request forgery);
+  personal API keys are stored as hashes.
+- **Backups**: every Monday GitHub Actions dumps the production database, restores it into an empty
+  PostgreSQL and compares row counts, then encrypts the dump (AES-256) before storing it.
+- **Notifications**: each budget level (80 %, 100 %) is sent once per month, recorded in the database;
+  sending happens after the response, so saving an expense stays fast.
 
-### Транзакции
-| Метод | Путь | Описание |
-|---|---|---|
-| POST | `/transactions` | создать |
-| GET | `/transactions` | список с фильтрами и пагинацией |
-| GET | `/transactions/{id}` | одна транзакция |
-| PATCH | `/transactions/{id}` | частичное обновление |
-| DELETE | `/transactions/{id}` | удалить |
-
-Фильтры `GET /transactions`:
-`date_from`, `date_to` (YYYY-MM-DD, включительно), `type`, `category_id`, `min_amount`, `max_amount`, `search` (по описанию), `sort` (`date`, `-date`, `amount`, `-amount`), `limit`, `offset`.
-
-### Аккаунт
-| Метод | Путь | Описание |
-|---|---|---|
-| POST | `/auth/register` | регистрация `{email, password}` → токен |
-| POST | `/auth/login` | вход → токен |
-| GET | `/auth/me` | кто я |
-| POST | `/auth/forgot-password` | письмо со ссылкой для сброса пароля (действует 1 час) |
-| POST | `/auth/reset-password` | новый пароль по ссылке `{token, password}` → токен |
-| POST | `/auth/change-password` | сменить пароль `{current_password, new_password}` |
-
-| DELETE | `/auth/me` | удалить аккаунт и все данные `{password}` |
-
-После смены пароля старые токены перестают работать (выход на других устройствах).
-
-**Защита от перебора** (`app/ratelimit.py`): 5 неверных паролей на один email → вход для него закрыт на 15 минут; не больше 20 попыток входа за 10 минут, 10 регистраций и 5 писем сброса в час с одного IP; 60 оплат в минуту на один ключ Apple Pay. Ответ — `429` с заголовком `Retry-After`.
-
-**Конфиденциальность:** страница `/privacy`; контакт и имя администратора данных берутся из переменных `CONTACT_EMAIL` (иначе `SMTP_USER`) и `OPERATOR_NAME`. Шрифт Onest раздаётся с самого сервера (`app/static/fonts`, лицензия OFL), без Google Fonts.
-
-Все остальные эндпоинты требуют заголовок `Authorization: Bearer <token>`, и каждый пользователь видит только свои данные.
-
-### Бюджеты и регулярные платежи
-| Метод | Путь | Описание |
-|---|---|---|
-| GET | `/budgets?year=&month=` | лимиты и сколько потрачено (`ok` / `warning` / `over`) |
-| PUT / DELETE | `/budgets/{category_id}` | задать / убрать лимит |
-| GET / POST | `/recurring` | список / создать регулярный платёж |
-| PATCH / DELETE | `/recurring/{id}` | изменить, поставить на паузу / удалить |
-| POST | `/recurring/apply` | создать наступившие платежи (вызывается автоматически) |
-
-### Счета, переводы, валюты
-| Метод | Путь | Описание |
-|---|---|---|
-| GET | `/accounts` | счета с остатками + общий итог в кронах по курсу ЧНБ |
-| POST / PATCH / DELETE | `/accounts`, `/accounts/{id}` | создать / изменить (в т.ч. архив) / удалить пустой |
-| GET / POST | `/transfers` | переводы между своими счетами (не доход и не расход) |
-| DELETE | `/transfers/{id}` | удалить перевод |
-| GET | `/rates?on=` | курсы ЧНБ для CZK, EUR, USD, KZT |
-
-Валюта операции = валюта счёта. У каждого пользователя есть **основная валюта** (`PATCH /auth/settings {base_currency}`: CZK, KZT, EUR или USD, по умолчанию CZK). В каждой операции хранится `amount_base` — сумма в основной валюте по курсу ЧНБ на день операции (пересчёт идёт через кроны); итоги, графики и бюджеты считаются по ней. При смене основной валюты все операции пересчитываются. Курсы кэшируются в таблице `exchange_rates`: ЧНБ спрашивается не чаще раза в день (KZT — раз в месяц), а если он недоступен, берётся последний известный курс.
-
-### Цели накоплений
-| Метод | Путь | Описание |
-|---|---|---|
-| GET / POST | `/goals` | цели с прогрессом, `monthly_needed` — сколько откладывать в месяц |
-| PATCH / DELETE | `/goals/{id}` | изменить / в архив / удалить |
-| POST | `/goals/{id}/contributions` | отложить (или забрать — отрицательной суммой) |
-
-### Apple Pay и Android
-| Метод | Путь | Описание |
-|---|---|---|
-| GET / POST / DELETE | `/api-keys` | личные ключи для автоматизаций (хранится только хеш) |
-| POST | `/hooks/payment` | оплата из «Команд» iPhone: `{amount: "149,90 Kč", merchant, card}` или Android: `{text: "..."}`; заголовок `X-Api-Key` |
-
-Счёт выбирается по названию карты, категория — как в прошлый раз у этого магазина, оплата в другой валюте пересчитывается в валюту карты, повтор в течение 3 минут не дублируется.
-
-### Экспорт и импорт
-| Метод | Путь | Описание |
-|---|---|---|
-| GET | `/export/transactions.csv` | CSV (те же фильтры: `date_from`, `date_to`, `type`, `category_id`) |
-| GET | `/export/transactions.xlsx` | Excel: лист операций и лист итогов по категориям (формулы) |
-| POST | `/import/transactions?dry_run=` | загрузка CSV (тело запроса = файл); `dry_run=true` — только проверить |
-
-Импорт понимает `,` / `;`, заголовки на русском и английском, даты `2026-12-01` и `01.12.2026`, суммы вида `1 250,50 Kč`; одинаковые операции не дублируются.
-
-### Статистика
-| Метод | Путь | Описание |
-|---|---|---|
-| GET | `/stats/balance?date_from=&date_to=` | доходы, расходы, баланс (без дат — за всё время) |
-| GET | `/stats/monthly?year=2026&month=11` | итоги месяца, разбивка по категориям с %, средний расход в день |
-| GET | `/stats/trend?months=6` | доходы/расходы по последним N месяцам |
-
-## Примеры
+## Run locally
 
 ```bash
-curl -X POST localhost:8000/categories -H "Content-Type: application/json" \
-  -d '{"name":"Еда","type":"expense"}'
-
-curl -X POST localhost:8000/transactions -H "Content-Type: application/json" \
-  -d '{"amount":349.90,"type":"expense","date":"2026-11-28","category_id":1,"description":"Lidl"}'
-
-curl "localhost:8000/transactions?date_from=2026-11-01&date_to=2026-11-30&type=expense"
-curl "localhost:8000/stats/monthly?year=2026&month=11"
-curl "localhost:8000/stats/balance"
+python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload
 ```
 
-## Решения, о которых стоит знать
+Open http://127.0.0.1:8000 for the app and http://127.0.0.1:8000/docs for the API.
+Without `DATABASE_URL` the app uses a local SQLite file; tables are created on first start.
 
-- **Деньги хранятся в `Numeric(12, 2)` и `Decimal`**, а не во `float`, чтобы не было ошибок вида 0.1 + 0.2 = 0.30000000000000004. В JSON суммы приходят строкой (`"349.90"`).
-- **Сумма всегда положительная**, а направление задаёт `type` (`income` / `expense`).
-- **Категория привязана к типу.** Расход нельзя положить в категорию дохода, API вернёт 422.
-- **Средний расход в день** для текущего месяца считается по прошедшим дням, а не по всем дням месяца.
+## Tests and code style
 
-## Идеи для развития
+```bash
+pytest -q                                                       # in-memory SQLite
+TEST_POSTGRES_URL=postgresql://user:pass@localhost/db pytest -q  # the same tests on PostgreSQL
+ruff check . && ruff format --check .                           # lint and formatting
+```
 
-1. Импорт банковских выписок напрямую (например, API Fio banky).
-2. Нативное iOS-приложение с FinanceKit.
-3. Общие бюджеты на двоих.
+GitHub Actions runs all three on every push.
+
+## Database migrations
+
+The app applies new Alembic migrations on startup. After changing `app/models.py`:
+
+```bash
+alembic revision --autogenerate -m "what changed"
+alembic upgrade head
+```
+
+## Deployment
+
+Docker image on **Render** (Frankfurt), database on **Neon** PostgreSQL (Frankfurt).
+Every push to `main` deploys automatically. Configuration is environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string (required in production) |
+| `SECRET_KEY` | signs login tokens |
+| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` | password reset emails (optional) |
+| `SENTRY_DSN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | error reports (optional) |
+| `CONTACT_EMAIL`, `OPERATOR_NAME` | shown on the privacy page |
+| `SHORTCUT_URL` | ready-made Apple Pay shortcut (optional) |
+
+## Privacy
+
+GDPR-oriented: no ads, no analytics, no third-party scripts or fonts; data export and account deletion
+are built in. The policy is at [/privacy](https://moi-dengi.onrender.com/privacy) in all 8 languages.
+
+## Author
+
+Shakhnazar Bitenov · [GitHub](https://github.com/Shakhon0)

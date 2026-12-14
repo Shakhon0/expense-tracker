@@ -8,6 +8,7 @@
 * Sending happens after the response (BackgroundTasks), so saving an expense stays fast.
   A device that unsubscribed (push service answers 404/410) is forgotten.
 """
+
 import base64
 import calendar
 import json
@@ -21,18 +22,23 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import rates
-from .database import SessionLocal
-from .i18n import tr
-from .models import AppSecret, Budget, BudgetAlert, PushSubscription, Transaction, TransactionType, User
-from .timeutil import today
+from app.core.database import SessionLocal
+from app.core.dates import today
+from app.models import AppSecret, Budget, BudgetAlert, PushSubscription, Transaction, TransactionType, User
+from app.services import rates
+from app.services.texts import tr
 
 log = logging.getLogger("uvicorn.error")
 
 # Only real push services: the server POSTs to the subscription address, so an arbitrary URL
 # from a client must never be accepted (that would let anyone make the server call any site).
-PUSH_HOSTS = ("fcm.googleapis.com", "push.apple.com", "push.services.mozilla.com",
-              "notify.windows.com", "updates.push.services.mozilla.com")
+PUSH_HOSTS = (
+    "fcm.googleapis.com",
+    "push.apple.com",
+    "push.services.mozilla.com",
+    "notify.windows.com",
+    "updates.push.services.mozilla.com",
+)
 LEVELS = (100, 80)  # checked from the highest: going straight past 100 % sends one notification
 
 
@@ -43,6 +49,7 @@ def allowed_endpoint(url: str) -> bool:
 
 
 # ---------------------------------------------------------------- keys
+
 
 def _b64(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).decode().rstrip("=")
@@ -58,10 +65,10 @@ def vapid_keys(db: Session) -> tuple[str, str]:
     from cryptography.hazmat.primitives.asymmetric import ec
 
     key = ec.generate_private_key(ec.SECP256R1())
-    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
-                            serialization.NoEncryption()).decode()
-    pub = _b64(key.public_key().public_bytes(serialization.Encoding.X962,
-                                             serialization.PublicFormat.UncompressedPoint))
+    pem = key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    ).decode()
+    pub = _b64(key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint))
     db.add_all([AppSecret(name="vapid_private", value=pem), AppSecret(name="vapid_public", value=pub)])
     try:
         db.commit()
@@ -78,6 +85,7 @@ def _claims_sub() -> str:
 
 
 # ---------------------------------------------------------------- sending
+
 
 def _send_one(sub: dict, payload: dict, private_pem: str) -> bool:
     """Deliver to one device. False → the device is gone and the subscription should be removed."""
@@ -110,18 +118,21 @@ def deliver(subs: list[dict], payload: dict, private_pem: str, bind=None) -> Non
     `bind`: the database of the request that scheduled it (the app's own database by default)."""
     gone = [s["endpoint"] for s in subs if not _send_one(s, payload, private_pem)]
     if gone:
-        with (Session(bind) if bind is not None else SessionLocal()) as db:
+        with Session(bind) if bind is not None else SessionLocal() as db:
             for sub in db.scalars(select(PushSubscription).where(PushSubscription.endpoint.in_(gone))):
                 db.delete(sub)
             db.commit()
 
 
 def subscriptions(db: Session, user_id: int) -> list[dict]:
-    return [{"endpoint": s.endpoint, "p256dh": s.p256dh, "auth": s.auth}
-            for s in db.scalars(select(PushSubscription).where(PushSubscription.user_id == user_id))]
+    return [
+        {"endpoint": s.endpoint, "p256dh": s.p256dh, "auth": s.auth}
+        for s in db.scalars(select(PushSubscription).where(PushSubscription.user_id == user_id))
+    ]
 
 
 # ---------------------------------------------------------------- budgets
+
 
 def _money(amount: Decimal, currency: str) -> str:
     whole = abs(amount) >= 1000
@@ -143,15 +154,18 @@ def check_budget(db: Session, user: User, category_id: int | None, tx_date: date
     if not subs:
         return None
 
-    from .routers.budgets import limit_in_base  # avoid an import loop
+    from app.services.money import limit_in_base  # avoid an import loop
 
     base = user.base_currency or "CZK"
     start = date(now.year, now.month, 1)
     end = date(now.year, now.month, calendar.monthrange(now.year, now.month)[1])
     spent = db.scalar(
         select(func.coalesce(func.sum(Transaction.amount_base), 0)).where(
-            Transaction.user_id == user.id, Transaction.category_id == category_id,
-            Transaction.type == TransactionType.expense, Transaction.date >= start, Transaction.date <= end,
+            Transaction.user_id == user.id,
+            Transaction.category_id == category_id,
+            Transaction.type == TransactionType.expense,
+            Transaction.date >= start,
+            Transaction.date <= end,
         )
     )
     spent = Decimal(spent)
@@ -164,8 +178,9 @@ def check_budget(db: Session, user: User, category_id: int | None, tx_date: date
     reached = [lvl for lvl in LEVELS if (percent > lvl if lvl == 100 else percent >= lvl)]
     if not reached:
         return None
-    already = set(db.scalars(select(BudgetAlert.level).where(
-        BudgetAlert.budget_id == budget.id, BudgetAlert.period == period)))
+    already = set(
+        db.scalars(select(BudgetAlert.level).where(BudgetAlert.budget_id == budget.id, BudgetAlert.period == period))
+    )
     new = [lvl for lvl in reached if lvl not in already]
     if not new:
         return None

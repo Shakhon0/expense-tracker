@@ -1,3 +1,6 @@
+"""Database tables (SQLAlchemy ORM). Every row that holds a person's data has a user_id,
+and every query filters by it, so users never see each other's data."""
+
 import enum
 from datetime import date, datetime
 from decimal import Decimal
@@ -5,7 +8,7 @@ from decimal import Decimal
 from sqlalchemy import Date, DateTime, Enum, ForeignKey, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .database import Base
+from app.core.database import Base
 
 
 class TransactionType(str, enum.Enum):
@@ -74,12 +77,8 @@ class Transaction(Base):
     type: Mapped[TransactionType] = mapped_column(Enum(TransactionType), index=True)
     date: Mapped[date] = mapped_column(Date, index=True)
     description: Mapped[str | None] = mapped_column(String(255))
-    category_id: Mapped[int | None] = mapped_column(
-        ForeignKey("categories.id", ondelete="SET NULL"), index=True
-    )
-    account_id: Mapped[int | None] = mapped_column(
-        ForeignKey("accounts.id", ondelete="SET NULL"), index=True
-    )
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"), index=True)
+    account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id", ondelete="SET NULL"), index=True)
     # The amount in the user's main currency (ČNB rates on the operation's date).
     # Totals, charts and budgets use this.
     amount_base: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
@@ -98,9 +97,7 @@ class Budget(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int | None] = _owner()
-    category_id: Mapped[int] = mapped_column(
-        ForeignKey("categories.id", ondelete="CASCADE"), unique=True
-    )
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="CASCADE"), unique=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     # the currency the limit was typed in; shown in the user's main currency at today's rate
     currency: Mapped[str] = mapped_column(String(3), default="CZK", server_default="CZK")
@@ -117,9 +114,7 @@ class RecurringRule(Base):
     user_id: Mapped[int | None] = _owner()
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     type: Mapped[TransactionType] = mapped_column(Enum(TransactionType))
-    category_id: Mapped[int | None] = mapped_column(
-        ForeignKey("categories.id", ondelete="SET NULL")
-    )
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"))
     description: Mapped[str | None] = mapped_column(String(255))
     account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id", ondelete="SET NULL"))
     day_of_month: Mapped[int]  # 1..31, clamped to month length (31 -> 28 in February)
@@ -139,9 +134,7 @@ class RecurringRun(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     rule_id: Mapped[int] = mapped_column(ForeignKey("recurring_rules.id", ondelete="CASCADE"))
     period: Mapped[str] = mapped_column(String(7))  # "YYYY-MM"
-    transaction_id: Mapped[int | None] = mapped_column(
-        ForeignKey("transactions.id", ondelete="SET NULL")
-    )
+    transaction_id: Mapped[int | None] = mapped_column(ForeignKey("transactions.id", ondelete="SET NULL"))
 
 
 class PasswordReset(Base):
@@ -189,7 +182,7 @@ class Transfer(Base):
 
 
 class SavingsGoal(Base):
-    """"Save 30 000 Kč for a laptop by May." Progress = sum of contributions."""
+    """ "Save 30 000 Kč for a laptop by May." Progress = sum of contributions."""
 
     __tablename__ = "savings_goals"
 

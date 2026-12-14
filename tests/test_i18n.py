@@ -18,7 +18,7 @@ KEYS = all_keys()
 
 def load(lang: str) -> dict[str, str]:
     text = (I18N / f"{lang}.js").read_text(encoding="utf-8")
-    body = text[text.index("window.I18N_DICT = ") + len("window.I18N_DICT = "):].rstrip().rstrip(";")
+    body = text[text.index("window.I18N_DICT = ") + len("window.I18N_DICT = ") :].rstrip().rstrip(";")
     return json.loads(body)
 
 
@@ -65,9 +65,11 @@ def test_language_list_matches_files():
 def test_currencies_in_step():
     """The page and the server know the same currencies."""
     import typing
-    from app import rates
+
     from app.schemas import Currency
-    page = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
-    cur_block = page[page.index("const CUR = {"):page.index("};", page.index("const CUR = {"))]
+    from app.services import rates
+
+    page = (ROOT / "app" / "static" / "js" / "core.js").read_text(encoding="utf-8")
+    cur_block = page[page.index("const CUR = {") : page.index("};", page.index("const CUR = {"))]
     page_codes = set(re.findall(r"\b([A-Z]{3}):", cur_block))
     assert page_codes == set(rates.CURRENCIES) == set(typing.get_args(Currency)) == set(rates.CURRENCY_SYMBOLS)

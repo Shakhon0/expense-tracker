@@ -1,4 +1,4 @@
-""""Today" in the app's time zone.
+""" "Today" in the app's time zone.
 
 The server runs in UTC, but people use the app in Prague: between midnight and 1–2 a.m.
 UTC is still "yesterday". Everything that defaults to today uses this instead of date.today().

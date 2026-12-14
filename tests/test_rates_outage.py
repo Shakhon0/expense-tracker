@@ -13,21 +13,26 @@ from decimal import Decimal
 
 import pytest
 
-from app import rates
-from app.timeutil import today
-from tests.test_api import client, fresh_db, new_client  # noqa: F401
+from app.core.dates import today
+from app.services import rates
 
 DAY = today()
 TXT_DAILY = f"{DAY:%d %b %Y} #238\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|24.495\nUSA|dollar|1|USD|22.647\n"
 TXT_MONTHLY = "30 Nov 2026 #11\nCountry|Currency|Amount|Code|Rate\nKazakhstan|tenge|100|KZT|4.901\n"
-API_DAILY = json.dumps({"rates": [
-    {"validFor": DAY.isoformat(), "amount": 1, "currencyCode": "EUR", "rate": 24.495},
-    {"validFor": DAY.isoformat(), "amount": 1, "currencyCode": "USD", "rate": 22.647}]})
+API_DAILY = json.dumps(
+    {
+        "rates": [
+            {"validFor": DAY.isoformat(), "amount": 1, "currencyCode": "EUR", "rate": 24.495},
+            {"validFor": DAY.isoformat(), "amount": 1, "currencyCode": "USD", "rate": 22.647},
+        ]
+    }
+)
 API_MONTHLY = json.dumps({"rates": [{"validFor": "2026-11-30", "amount": 100, "currencyCode": "KZT", "rate": 4.901}]})
 
 
 class Net:
     """Fake internet: which sources answer, and every URL that was asked."""
+
     def __init__(self):
         self.up = {"api": True, "txt": True}
         self.calls: list[str] = []
@@ -98,8 +103,9 @@ def test_a_failed_source_is_not_hammered(client, net):
 @contextmanager
 def session():
     """A database session that is always closed (an open one blocks Postgres between tests)."""
-    from app.database import get_db
+    from app.core.database import get_db
     from app.main import app
+
     gen = app.dependency_overrides.get(get_db, get_db)()
     try:
         yield next(gen)
