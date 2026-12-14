@@ -43,7 +43,7 @@ jobs:
             echo "::error::Add BACKUP_DATABASE_URL and BACKUP_PASSPHRASE in Settings → Secrets and variables → Actions"
             exit 1
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Install openssl
         run: apt-get update -qq && apt-get install -y -qq openssl > /dev/null
       - name: Dump, check, encrypt
@@ -66,7 +66,7 @@ jobs:
           rm -f "/tmp/$NAME" /tmp/check.dump
           ls -lh backups
           echo "Backup OK (encrypted). How to restore: ИНСТРУКЦИЯ.md, step 6.7a"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: moi-dengi-backup-${{ github.run_number }}
           path: backups/
