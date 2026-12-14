@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacidad — Mi dinero</title>
+<link rel="icon" href="/static/icons/icon-192.png">
+<link rel="stylesheet" href="/static/fonts/onest.css">
+<link rel="stylesheet" href="/static/privacy.css">
+</head>
+<body>
+<main data-operator-prefix=", gestionado por " data-contact-prefix=" en ">
+  <div class="top"><a class="back" href="/">← Mi dinero</a><nav class="langs"><a href="/privacy?lang=ru" lang="ru">Русский</a> <a href="/privacy?lang=en" lang="en">English</a> <a href="/privacy?lang=zh" lang="zh">中文</a> <a href="/privacy?lang=es" lang="es" aria-current="page">Español</a> <a href="/privacy?lang=hi" lang="hi">हिन्दी</a> <a href="/privacy?lang=fr" lang="fr">Français</a> <a href="/privacy?lang=ar" lang="ar">العربية</a> <a href="/privacy?lang=pt" lang="pt">Português</a></nav></div>
+  <h1>Cómo trata Mi dinero tus datos</h1>
+  <p class="updated">Vigente desde el 14 de diciembre de 2026</p>
+
+  <div class="short">
+    <p><b>En resumen:</b></p>
+    <ul>
+    <li>Solo guardamos lo necesario para que funcione la app: tu email, tu contraseña cifrada y tus registros de dinero.</li>
+    <li>No vendemos datos ni los compartimos con anunciantes. Sin publicidad, sin analítica, sin cookies de seguimiento.</li>
+    <li>Puedes descargar todos tus datos (Excel/CSV) y borrarlos junto con tu cuenta en cualquier momento, desde la app.</li>
+    </ul>
+  </div>
+
+  <h2>Quién es responsable de los datos</h2>
+  <p>Mi dinero es un proyecto personal sin ánimo de lucro<span id="operator"></span>. Es responsable de tus datos como responsable del tratamiento (správce) según el Reglamento General de Protección de Datos de la UE (RGPD).</p>
+  <p id="contactLine">Para cualquier pregunta sobre tus datos, escribe a <a id="contactLink" href="#"></a>. Respondemos en un plazo de 30 días, normalmente antes.</p>
+
+  <h2>Qué datos guardamos</h2>
+  <table>
+    <tr><th>Qué</th><th>Para qué</th></tr>
+    <tr><td>Email</td><td>Para iniciar sesión y enviar el correo de restablecer contraseña.</td></tr>
+    <tr><td>Contraseña</td><td>Solo como hash irreversible (PBKDF2): nadie conoce la contraseña, tampoco nosotros.</td></tr>
+    <tr><td>Tus registros: operaciones, importes, notas, categorías, cuentas, transferencias, presupuestos, pagos recurrentes, metas</td><td>Es la contabilidad en sí; sin ellos la app no funciona.</td></tr>
+    <tr><td>Idioma de la interfaz y moneda principal</td><td>Para que las exportaciones, los mensajes de error y las notificaciones lleguen en tu idioma y tu moneda.</td></tr>
+    <tr><td>Pagos de Apple Pay / Android, si activaste tú la automatización: importe, comercio, nombre de la tarjeta</td><td>Para que la operación se añada sola. El número de tarjeta nunca se envía ni se guarda.</td></tr>
+    <tr><td>Claves personales para automatizaciones</td><td>Solo el hash de la clave y la fecha de su último uso.</td></tr>
+    <tr><td>Suscripción a notificaciones, si las activaste: la dirección del servicio de notificaciones de tu dispositivo y las claves de cifrado</td><td>Para avisarte cuando se gasta el 80 % o el 100 % del límite de un presupuesto. Se borra al desactivar las notificaciones.</td></tr>
+    <tr><td>Dirección IP</td><td>Temporalmente y solo en la memoria del servidor, para limitar los intentos de adivinar contraseñas. No se guarda en la base de datos. El proveedor Render conserva sus registros técnicos (IP, hora) durante un tiempo limitado.</td></tr>
+  </table>
+  <p class="muted">No pedimos ni guardamos números de tarjeta, contraseñas bancarias ni documentos de identidad. Por favor, no los escribas en las notas de las operaciones.</p>
+
+  <h2>Base legal</h2>
+  <p>Necesitamos los datos para prestarte el servicio que decidiste usar (artículo 6(1)(b) del RGPD, ejecución de un contrato). No hacemos nada más con ellos.</p>
+
+  <h2>Quién más tiene acceso</h2>
+  <p>Solo proveedores técnicos sin los que el sitio no puede funcionar. Tratan los datos por encargo nuestro y no los usan para sus propios fines:</p>
+  <ul>
+    <li><b>Render Services, Inc.</b> (EE. UU.): alojamiento del sitio; el servidor está en Fráncfort (Alemania).</li>
+    <li><b>Neon, Inc.</b> (EE. UU.): la base de datos PostgreSQL con tus registros; el servidor está en Fráncfort (Alemania, AWS).</li>
+    <li><b>GitHub, Inc.</b> (EE. UU.): el código del proyecto; también guarda copias de seguridad semanales de la base de datos, cifradas con contraseña (AES-256), durante 90 días como máximo.</li>
+    <li><b>Google</b> (Gmail): solo para enviar correos de «Restablecer contraseña» cuando los pides.</li>
+    <li><b>Apple, Google o Mozilla</b>: el servicio de notificaciones de tu teléfono o navegador, si activaste las notificaciones. Entregan un mensaje cifrado con el nombre de la categoría y los importes.</li>
+  </ul>
+  <p>Los servidores con tus datos están en la UE, pero los proveedores son empresas de EE. UU., por lo que su personal y sus servicios de soporte pueden acceder a ellos desde fuera de la UE. Descargamos los tipos de cambio del sitio del Banco Nacional Checo; no se envía allí ningún dato tuyo. Las fuentes y todos los archivos del sitio se cargan desde nuestro servidor, sin Google Fonts ni servicios parecidos.</p>
+
+  <h2>Cuánto tiempo los guardamos</h2>
+  <p>Mientras tengas una cuenta. Al borrar la cuenta, todos tus datos se eliminan de la base de datos al instante. Pueden quedar en las copias de seguridad hasta que caduquen, como máximo 90 días, y después desaparecen también allí. Las copias solo se usan para recuperarse de un fallo.</p>
+
+  <h2>Qué se guarda en tu navegador</h2>
+  <p>En el almacenamiento del navegador (localStorage): tu clave de acceso, tu email para rellenar el formulario y el idioma y el tema elegidos. La app los necesita para funcionar; no hay cookies de publicidad ni de analítica, así que tampoco hay banner de consentimiento.</p>
+
+  <h2>Tus derechos</h2>
+  <ul>
+    <li><b>Obtener tus datos</b>: menú «Más» → «Descargar o subir datos» (Excel o CSV).</li>
+    <li><b>Corregirlos</b>: cualquier registro se puede editar en la app.</li>
+    <li><b>Borrarlo todo</b>: menú «Más» → «Eliminar cuenta». No se puede deshacer.</li>
+    <li><b>Pedir información, oponerte o limitar el tratamiento</b>: escríbenos<span id="contactShort"></span>.</li>
+    <li><b>Reclamar</b> ante la autoridad de control: Úřad pro ochranu osobních údajů, <a href="https://uoou.gov.cz" rel="noopener">uoou.gov.cz</a>.</li>
+  </ul>
+
+  <h2>Seguridad</h2>
+  <p>La conexión con el sitio está cifrada (HTTPS). Las contraseñas solo se guardan como hash y el acceso está protegido contra intentos de adivinarlas: tras varios intentos fallidos se bloquea un tiempo. Al cambiar la contraseña, se cierran todas las sesiones antiguas en otros dispositivos.</p>
+
+  <h2>Edad</h2>
+  <p>El servicio no está pensado para menores de 15 años.</p>
+
+  <h2>Cambios</h2>
+  <p>Si estas reglas cambian, actualizaremos esta página y la fecha de arriba. Avisaremos de los cambios importantes en la app.</p>
+</main>
+<script src="/static/privacy.js"></script>
+</body>
+</html>

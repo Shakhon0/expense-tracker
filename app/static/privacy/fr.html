@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Confidentialité — Mon argent</title>
+<link rel="icon" href="/static/icons/icon-192.png">
+<link rel="stylesheet" href="/static/fonts/onest.css">
+<link rel="stylesheet" href="/static/privacy.css">
+</head>
+<body>
+<main data-operator-prefix=", géré par " data-contact-prefix=" à ">
+  <div class="top"><a class="back" href="/">← Mon argent</a><nav class="langs"><a href="/privacy?lang=ru" lang="ru">Русский</a> <a href="/privacy?lang=en" lang="en">English</a> <a href="/privacy?lang=zh" lang="zh">中文</a> <a href="/privacy?lang=es" lang="es">Español</a> <a href="/privacy?lang=hi" lang="hi">हिन्दी</a> <a href="/privacy?lang=fr" lang="fr" aria-current="page">Français</a> <a href="/privacy?lang=ar" lang="ar">العربية</a> <a href="/privacy?lang=pt" lang="pt">Português</a></nav></div>
+  <h1>Comment Mon argent traite vos données</h1>
+  <p class="updated">En vigueur depuis le 14 décembre 2026</p>
+
+  <div class="short">
+    <p><b>En bref :</b></p>
+    <ul>
+    <li>Nous ne conservons que le nécessaire au fonctionnement de l’app : votre e-mail, votre mot de passe sous forme chiffrée et vos opérations.</li>
+    <li>Nous ne vendons pas vos données et ne les transmettons pas aux annonceurs. Ni publicité, ni statistiques, ni cookies de suivi.</li>
+    <li>Vous pouvez à tout moment télécharger toutes vos données (Excel/CSV) et les supprimer avec votre compte, directement dans l’app.</li>
+    </ul>
+  </div>
+
+  <h2>Qui est responsable des données</h2>
+  <p>Mon argent est un projet personnel non commercial<span id="operator"></span>. Il est responsable de vos données en tant que responsable du traitement (správce) au sens du Règlement général sur la protection des données de l’UE (RGPD).</p>
+  <p id="contactLine">Pour toute question sur vos données, écrivez à <a id="contactLink" href="#"></a>. Nous répondons sous 30 jours, souvent plus vite.</p>
+
+  <h2>Quelles données nous conservons</h2>
+  <table>
+    <tr><th>Quoi</th><th>Pourquoi</th></tr>
+    <tr><td>E-mail</td><td>Pour la connexion et l’e-mail de réinitialisation du mot de passe.</td></tr>
+    <tr><td>Mot de passe</td><td>Uniquement sous forme de hachage irréversible (PBKDF2) : personne ne connaît votre mot de passe, nous non plus.</td></tr>
+    <tr><td>Vos données : opérations, montants, notes, catégories, comptes, virements, budgets, paiements récurrents, objectifs</td><td>C’est la comptabilité elle-même ; sans elles l’app ne fonctionne pas.</td></tr>
+    <tr><td>Langue de l’interface et devise principale</td><td>Pour que les exports, les messages d’erreur et les notifications soient dans votre langue et votre devise.</td></tr>
+    <tr><td>Paiements Apple Pay / Android, si vous avez activé l’automatisation vous-même : montant, commerçant, nom de la carte</td><td>Pour ajouter l’opération automatiquement. Le numéro de carte n’est jamais transmis ni conservé.</td></tr>
+    <tr><td>Clés personnelles pour les automatisations</td><td>Uniquement le hachage de la clé et la date de dernière utilisation.</td></tr>
+    <tr><td>Abonnement aux notifications, si vous les avez activées : l’adresse du service de notifications de votre appareil et des clés de chiffrement</td><td>Pour vous prévenir quand 80 % ou 100 % du plafond d’un budget est dépensé. Supprimé quand vous désactivez les notifications.</td></tr>
+    <tr><td>Adresse IP</td><td>Temporairement, uniquement dans la mémoire du serveur, pour limiter les tentatives de deviner les mots de passe. Jamais enregistrée en base. L’hébergeur Render conserve ses propres journaux techniques (IP, heure) pendant une durée limitée.</td></tr>
+  </table>
+  <p class="muted">Nous ne demandons ni ne conservons de numéros de carte, de mots de passe bancaires ou de pièces d’identité. Merci de ne pas les écrire dans les notes des opérations.</p>
+
+  <h2>Base juridique</h2>
+  <p>Les données sont nécessaires pour vous fournir le service que vous avez choisi d’utiliser (article 6, paragraphe 1, point b du RGPD : exécution d’un contrat). Nous n’en faisons rien d’autre.</p>
+
+  <h2>Qui d’autre y a accès</h2>
+  <p>Uniquement les prestataires techniques sans lesquels le site ne peut pas fonctionner. Ils traitent les données pour notre compte et ne les utilisent pas à leurs propres fins :</p>
+  <ul>
+    <li><b>Render Services, Inc.</b> (États-Unis) : hébergement du site ; le serveur se trouve à Francfort (Allemagne).</li>
+    <li><b>Neon, Inc.</b> (États-Unis) : la base de données PostgreSQL contenant vos données ; le serveur se trouve à Francfort (Allemagne, AWS).</li>
+    <li><b>GitHub, Inc.</b> (États-Unis) : le code du projet ; il conserve aussi des sauvegardes hebdomadaires de la base, chiffrées par mot de passe (AES-256), pendant 90 jours au plus.</li>
+    <li><b>Google</b> (Gmail) : uniquement pour envoyer les e-mails « Réinitialiser le mot de passe » à votre demande.</li>
+    <li><b>Apple, Google ou Mozilla</b> : le service de notifications de votre téléphone ou navigateur, si vous avez activé les notifications. Ils remettent un message chiffré contenant le nom de la catégorie et les montants.</li>
+  </ul>
+  <p>Les serveurs contenant vos données sont dans l’UE, mais les prestataires sont des sociétés américaines : leur personnel et leurs services d’assistance peuvent donc y accéder depuis l’extérieur de l’UE. Nous téléchargeons les taux de change sur le site de la Banque nationale tchèque ; aucune de vos données n’y est envoyée. Les polices et tous les fichiers du site sont chargés depuis notre propre serveur, sans Google Fonts ni service similaire.</p>
+
+  <h2>Durée de conservation</h2>
+  <p>Tant que vous avez un compte. Quand vous le supprimez, toutes vos données sont immédiatement effacées de la base. Elles peuvent subsister dans les sauvegardes jusqu’à leur expiration, 90 jours au plus, puis disparaissent aussi. Les sauvegardes servent uniquement à la reprise après une panne.</p>
+
+  <h2>Ce qui est stocké dans votre navigateur</h2>
+  <p>Dans le stockage du navigateur (localStorage) : votre clé de connexion, votre e-mail pour pré-remplir le formulaire, la langue et le thème choisis. L’app en a besoin pour fonctionner ; il n’y a ni cookies publicitaires ni cookies de statistiques, donc pas de bannière de consentement.</p>
+
+  <h2>Vos droits</h2>
+  <ul>
+    <li><b>Obtenir vos données</b> : menu « Plus » → « Télécharger ou importer des données » (Excel ou CSV).</li>
+    <li><b>Les rectifier</b> : toute donnée peut être modifiée dans l’app.</li>
+    <li><b>Tout supprimer</b> : menu « Plus » → « Supprimer le compte ». C’est irréversible.</li>
+    <li><b>Demander des précisions, vous opposer ou limiter le traitement</b> : écrivez-nous<span id="contactShort"></span>.</li>
+    <li><b>Porter plainte</b> auprès de l’autorité de contrôle : Úřad pro ochranu osobních údajů, <a href="https://uoou.gov.cz" rel="noopener">uoou.gov.cz</a>.</li>
+  </ul>
+
+  <h2>Sécurité</h2>
+  <p>La connexion au site est chiffrée (HTTPS). Les mots de passe ne sont conservés que sous forme de hachage et la connexion est protégée contre les tentatives répétées : après plusieurs échecs, elle est bloquée un moment. Après un changement de mot de passe, toutes les anciennes connexions sur les autres appareils sont fermées.</p>
+
+  <h2>Âge</h2>
+  <p>Le service n’est pas destiné aux enfants de moins de 15 ans.</p>
+
+  <h2>Modifications</h2>
+  <p>Si ces règles changent, nous mettrons à jour cette page et la date en haut. Nous annoncerons les changements importants dans l’app.</p>
+</main>
+<script src="/static/privacy.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>隐私 — 我的钱</title>
+<link rel="icon" href="/static/icons/icon-192.png">
+<link rel="stylesheet" href="/static/fonts/onest.css">
+<link rel="stylesheet" href="/static/privacy.css">
+</head>
+<body>
+<main data-operator-prefix="，由 " data-contact-prefix="：">
+  <div class="top"><a class="back" href="/">← 我的钱</a><nav class="langs"><a href="/privacy?lang=ru" lang="ru">Русский</a> <a href="/privacy?lang=en" lang="en">English</a> <a href="/privacy?lang=zh" lang="zh" aria-current="page">中文</a> <a href="/privacy?lang=es" lang="es">Español</a> <a href="/privacy?lang=hi" lang="hi">हिन्दी</a> <a href="/privacy?lang=fr" lang="fr">Français</a> <a href="/privacy?lang=ar" lang="ar">العربية</a> <a href="/privacy?lang=pt" lang="pt">Português</a></nav></div>
+  <h1>“我的钱”如何处理你的数据</h1>
+  <p class="updated">自 2026 年 12 月 14 日起生效</p>
+
+  <div class="short">
+    <p><b>简而言之：</b></p>
+    <ul>
+    <li>我们只保存记账所需的信息：电子邮箱、加密后的密码以及你的收支记录。</li>
+    <li>我们不出售数据，也不提供给广告商。没有广告、没有分析统计、没有跟踪 Cookie。</li>
+    <li>你可以随时在应用内下载全部数据（Excel/CSV），也可以连同账户一起删除。</li>
+    </ul>
+  </div>
+
+  <h2>谁对数据负责</h2>
+  <p>“我的钱”是一个个人非商业项目<span id="operator"></span>。根据欧盟《通用数据保护条例》（GDPR），它作为数据控制者（správce）对你的数据负责。</p>
+  <p id="contactLine">关于数据的任何问题，请写信至 <a id="contactLink" href="#"></a>。我们会在 30 天内回复，通常更快。</p>
+
+  <h2>我们保存哪些数据</h2>
+  <table>
+    <tr><th>内容</th><th>用途</th></tr>
+    <tr><td>电子邮箱</td><td>用于登录和发送重置密码邮件。</td></tr>
+    <tr><td>密码</td><td>只保存不可逆的哈希值（PBKDF2）：包括我们在内，没有人知道你的密码。</td></tr>
+    <tr><td>你的记录：交易、金额、备注、分类、账户、转账、预算、定期付款、目标</td><td>这就是记账本身，没有它应用无法工作。</td></tr>
+    <tr><td>界面语言和主货币</td><td>让导出文件、错误提示和通知使用你的语言和货币。</td></tr>
+    <tr><td>Apple Pay / Android 付款（仅当你自己开启自动化时）：金额、商家、卡片名称</td><td>用于自动添加交易。卡号不会被发送或保存。</td></tr>
+    <tr><td>自动化个人密钥</td><td>只保存密钥的哈希值和最后使用日期。</td></tr>
+    <tr><td>通知订阅（仅当你开启通知时）：你设备的通知服务地址和加密密钥</td><td>用于在预算用到 80% 或 100% 时提醒你。关闭通知后即删除。</td></tr>
+    <tr><td>IP 地址</td><td>仅临时保存在服务器内存中，用于限制密码猜测，不写入数据库。托管商 Render 会在有限时间内保存技术访问日志（IP、时间）。</td></tr>
+  </table>
+  <p class="muted">我们不会索取或保存银行卡号、银行密码或身份证件信息。请不要把它们写进交易备注。</p>
+
+  <h2>法律依据</h2>
+  <p>我们需要这些数据来提供你选择使用的服务（GDPR 第 6(1)(b) 条：履行合同）。除此之外我们不做任何其他用途。</p>
+
+  <h2>还有谁能访问</h2>
+  <p>只有网站运行所必需的技术服务商。他们代表我们处理数据，不会用于自己的目的：</p>
+  <ul>
+    <li><b>Render Services, Inc.</b>（美国）：网站托管；服务器位于德国法兰克福。</li>
+    <li><b>Neon, Inc.</b>（美国）：保存你记录的 PostgreSQL 数据库；数据库服务器位于德国法兰克福（AWS）。</li>
+    <li><b>GitHub, Inc.</b>（美国）：项目代码仓库；同时保存每周一次、用密码加密（AES-256）的数据库备份，最多 90 天。</li>
+    <li><b>Google</b>（Gmail）：仅在你申请时发送“重置密码”邮件。</li>
+    <li><b>Apple、Google 或 Mozilla</b>：如果你开启了通知，它们是你手机或浏览器的通知服务，负责投递包含分类名称和金额的加密消息。</li>
+  </ul>
+  <p>存放你数据的服务器位于欧盟，但服务商是美国公司，因此其员工和支持部门可能从欧盟以外访问这些数据。我们从捷克国家银行网站下载汇率，不会向其发送你的任何数据。字体和网站文件都从我们自己的服务器加载，不使用 Google Fonts 等服务。</p>
+
+  <h2>保存多久</h2>
+  <p>只要你的账户存在。删除账户后，你的所有数据会立即从数据库中删除。它们可能仍保留在备份中，直到备份过期（最多 90 天），之后也会消失。备份只用于故障恢复。</p>
+
+  <h2>你的浏览器中保存了什么</h2>
+  <p>浏览器存储（localStorage）中保存：登录密钥、用于自动填写表单的邮箱、所选语言和主题。这些是应用运行所必需的；没有广告或统计 Cookie，因此也没有同意弹窗。</p>
+
+  <h2>你的权利</h2>
+  <ul>
+    <li><b>获取你的数据</b>：“更多”菜单 → “下载或上传数据”（Excel 或 CSV）。</li>
+    <li><b>更正</b>：任何记录都可以在应用中修改。</li>
+    <li><b>全部删除</b>：“更多”菜单 → “删除账户”。此操作不可撤销。</li>
+    <li><b>了解详情、提出异议或限制处理</b>：请写信给我们<span id="contactShort"></span>。</li>
+    <li><b>投诉</b>至监管机构：Úřad pro ochranu osobních údajů，<a href="https://uoou.gov.cz" rel="noopener">uoou.gov.cz</a>。</li>
+  </ul>
+
+  <h2>安全</h2>
+  <p>与网站的连接经过加密（HTTPS）。密码只以哈希形式保存，登录有防猜测保护：多次输错后会暂时锁定。修改密码后，其他设备上的旧登录会全部失效。</p>
+
+  <h2>年龄</h2>
+  <p>本服务不面向 15 岁以下的儿童。</p>
+
+  <h2>变更</h2>
+  <p>如果规则发生变化，我们会更新本页面和顶部日期。重大变更会在应用内通知。</p>
+</main>
+<script src="/static/privacy.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacidade — Meu dinheiro</title>
+<link rel="icon" href="/static/icons/icon-192.png">
+<link rel="stylesheet" href="/static/fonts/onest.css">
+<link rel="stylesheet" href="/static/privacy.css">
+</head>
+<body>
+<main data-operator-prefix=", mantido por " data-contact-prefix=" em ">
+  <div class="top"><a class="back" href="/">← Meu dinheiro</a><nav class="langs"><a href="/privacy?lang=ru" lang="ru">Русский</a> <a href="/privacy?lang=en" lang="en">English</a> <a href="/privacy?lang=zh" lang="zh">中文</a> <a href="/privacy?lang=es" lang="es">Español</a> <a href="/privacy?lang=hi" lang="hi">हिन्दी</a> <a href="/privacy?lang=fr" lang="fr">Français</a> <a href="/privacy?lang=ar" lang="ar">العربية</a> <a href="/privacy?lang=pt" lang="pt" aria-current="page">Português</a></nav></div>
+  <h1>Como o Meu dinheiro trata seus dados</h1>
+  <p class="updated">Em vigor desde 14 de dezembro de 2026</p>
+
+  <div class="short">
+    <p><b>Em resumo:</b></p>
+    <ul>
+    <li>Guardamos apenas o necessário para o app funcionar: seu e-mail, sua senha criptografada e seus registros financeiros.</li>
+    <li>Não vendemos dados nem os compartilhamos com anunciantes. Sem anúncios, sem análises, sem cookies de rastreamento.</li>
+    <li>Você pode baixar todos os seus dados (Excel/CSV) e apagá-los junto com a conta a qualquer momento, no próprio app.</li>
+    </ul>
+  </div>
+
+  <h2>Quem é responsável pelos dados</h2>
+  <p>O Meu dinheiro é um projeto pessoal sem fins comerciais<span id="operator"></span>. Ele é responsável pelos seus dados como controlador (správce) nos termos do Regulamento Geral sobre a Proteção de Dados da UE (RGPD).</p>
+  <p id="contactLine">Para qualquer dúvida sobre seus dados, escreva para <a id="contactLink" href="#"></a>. Respondemos em até 30 dias, geralmente antes.</p>
+
+  <h2>Quais dados guardamos</h2>
+  <table>
+    <tr><th>O quê</th><th>Para quê</th></tr>
+    <tr><td>E-mail</td><td>Para entrar na conta e enviar o e-mail de redefinição de senha.</td></tr>
+    <tr><td>Senha</td><td>Somente como hash irreversível (PBKDF2): ninguém conhece a senha, nem nós.</td></tr>
+    <tr><td>Seus registros: transações, valores, notas, categorias, contas, transferências, orçamentos, pagamentos recorrentes, metas</td><td>É a própria contabilidade; sem eles o app não funciona.</td></tr>
+    <tr><td>Idioma da interface e moeda principal</td><td>Para que exportações, mensagens de erro e notificações venham no seu idioma e na sua moeda.</td></tr>
+    <tr><td>Pagamentos Apple Pay / Android, se você mesmo ativou a automação: valor, loja, nome do cartão</td><td>Para que a transação seja adicionada sozinha. O número do cartão nunca é enviado nem guardado.</td></tr>
+    <tr><td>Chaves pessoais para automações</td><td>Somente o hash da chave e a data do último uso.</td></tr>
+    <tr><td>Assinatura de notificações, se você as ativou: o endereço do serviço de notificações do seu dispositivo e chaves de criptografia</td><td>Para avisar quando 80% ou 100% do limite de um orçamento for gasto. Apagada quando você desativa as notificações.</td></tr>
+    <tr><td>Endereço IP</td><td>Temporariamente e apenas na memória do servidor, para limitar tentativas de adivinhar senhas. Nunca é gravado no banco de dados. A hospedagem Render mantém seus próprios registros técnicos (IP, hora) por tempo limitado.</td></tr>
+  </table>
+  <p class="muted">Não pedimos nem guardamos números de cartão, senhas bancárias ou documentos de identidade. Por favor, não os escreva nas notas das transações.</p>
+
+  <h2>Base legal</h2>
+  <p>Precisamos dos dados para prestar o serviço que você escolheu usar (artigo 6(1)(b) do RGPD, execução de contrato). Não fazemos nada além disso com eles.</p>
+
+  <h2>Quem mais tem acesso</h2>
+  <p>Apenas fornecedores técnicos sem os quais o site não funciona. Eles tratam os dados em nosso nome e não os usam para fins próprios:</p>
+  <ul>
+    <li><b>Render Services, Inc.</b> (EUA): hospedagem do site; o servidor fica em Frankfurt (Alemanha).</li>
+    <li><b>Neon, Inc.</b> (EUA): o banco de dados PostgreSQL com seus registros; o servidor fica em Frankfurt (Alemanha, AWS).</li>
+    <li><b>GitHub, Inc.</b> (EUA): o código do projeto; também guarda cópias de segurança semanais do banco de dados, criptografadas com senha (AES-256), por até 90 dias.</li>
+    <li><b>Google</b> (Gmail): somente para enviar e-mails de “Redefinir senha” quando você pede.</li>
+    <li><b>Apple, Google ou Mozilla</b>: o serviço de notificações do seu celular ou navegador, se você ativou as notificações. Eles entregam uma mensagem criptografada com o nome da categoria e os valores.</li>
+  </ul>
+  <p>Os servidores com seus dados ficam na UE, mas os fornecedores são empresas dos EUA, por isso suas equipes e serviços de suporte podem acessá-los de fora da UE. Baixamos as taxas de câmbio do site do Banco Nacional Tcheco; nenhum dado seu é enviado para lá. As fontes e todos os arquivos do site são carregados do nosso próprio servidor, sem Google Fonts ou serviços semelhantes.</p>
+
+  <h2>Por quanto tempo guardamos</h2>
+  <p>Enquanto você tiver uma conta. Quando você apaga a conta, todos os seus dados são removidos do banco de dados na hora. Eles podem permanecer nas cópias de segurança até que expirem, no máximo 90 dias, e depois somem também de lá. As cópias servem apenas para recuperação após uma falha.</p>
+
+  <h2>O que fica guardado no seu navegador</h2>
+  <p>No armazenamento do navegador (localStorage): sua chave de acesso, seu e-mail para preencher o formulário e o idioma e o tema escolhidos. O app precisa deles para funcionar; não há cookies de publicidade nem de análise, então também não há aviso de consentimento.</p>
+
+  <h2>Seus direitos</h2>
+  <ul>
+    <li><b>Obter seus dados</b>: menu “Mais” → “Baixar ou enviar dados” (Excel ou CSV).</li>
+    <li><b>Corrigi-los</b>: qualquer registro pode ser editado no app.</li>
+    <li><b>Apagar tudo</b>: menu “Mais” → “Excluir conta”. Não pode ser desfeito.</li>
+    <li><b>Pedir detalhes, se opor ou limitar o tratamento</b>: escreva para nós<span id="contactShort"></span>.</li>
+    <li><b>Reclamar</b> junto à autoridade de controle: Úřad pro ochranu osobních údajů, <a href="https://uoou.gov.cz" rel="noopener">uoou.gov.cz</a>.</li>
+  </ul>
+
+  <h2>Segurança</h2>
+  <p>A conexão com o site é criptografada (HTTPS). As senhas são guardadas apenas como hash e o acesso é protegido contra tentativas de adivinhação: após várias tentativas erradas, ele é bloqueado por um tempo. Ao trocar a senha, todos os acessos antigos em outros dispositivos são encerrados.</p>
+
+  <h2>Idade</h2>
+  <p>O serviço não se destina a crianças menores de 15 anos.</p>
+
+  <h2>Alterações</h2>
+  <p>Se estas regras mudarem, atualizaremos esta página e a data no topo. Avisaremos sobre mudanças importantes no app.</p>
+</main>
+<script src="/static/privacy.js"></script>
+</body>
+</html>

@@ -2,7 +2,7 @@ import enum
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, DateTime, Enum, ForeignKey, Numeric, String, UniqueConstraint, func
+from sqlalchemy import Date, DateTime, Enum, ForeignKey, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -24,6 +24,8 @@ class User(Base):
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime)
     # Main currency: totals, budgets and charts are shown in it (CZK, KZT, EUR, USD).
     base_currency: Mapped[str] = mapped_column(String(3), default="CZK", server_default="CZK")
+    # Interface language (ru, en, zh, es, hi, fr, ar, pt): exports, import errors and notifications use it.
+    lang: Mapped[str] = mapped_column(String(5), default="ru", server_default="ru")
 
 
 def _owner():
@@ -232,3 +234,39 @@ class ApiKey(Base):
     key_hash: Mapped[str] = mapped_column(String(64), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class PushSubscription(Base):
+    """A browser/phone that agreed to get notifications (Web Push). Holds no personal data,
+    only the push service's address for this device and its encryption keys."""
+
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    endpoint: Mapped[str] = mapped_column(Text, unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class BudgetAlert(Base):
+    """A budget notification already sent: each level (80 %, 100 %) once per budget per month."""
+
+    __tablename__ = "budget_alerts"
+    __table_args__ = (UniqueConstraint("budget_id", "period", "level", name="uq_budget_alert"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    budget_id: Mapped[int] = mapped_column(ForeignKey("budgets.id", ondelete="CASCADE"), index=True)
+    period: Mapped[str] = mapped_column(String(7))  # "2026-12"
+    level: Mapped[int] = mapped_column()  # 80 or 100
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class AppSecret(Base):
+    """Server-wide generated secrets that must survive redeploys (the Web Push signing key)."""
+
+    __tablename__ = "app_secrets"
+
+    name: Mapped[str] = mapped_column(String(50), primary_key=True)
+    value: Mapped[str] = mapped_column(Text)

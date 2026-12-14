@@ -101,6 +101,22 @@
   .account-menu button:hover, .account-menu .menu-link:hover { background: var(--bg); }
   .account-menu .menu-link { display: block; text-decoration: none; color: inherit; padding: 10px; border-radius: 8px; font-weight: 500; }
   .account-menu .danger-item { color: var(--expense); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .onboard { background: var(--surface); border-radius: 16px; padding: 14px 16px 6px; margin-bottom: 14px; }
+  .onb-head { display: flex; align-items: baseline; gap: 10px; }
+  .onb-head h3 { margin: 0; font-size: 17px; }
+  .onb-count { color: var(--muted); font-size: 14px; flex: 1; }
+  .onb-list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .onb-list li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .onb-list li:first-child { border-top: 0; }
+  .onb-mark { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: var(--bg); color: var(--muted); }
+  .onb-list li.done .onb-mark { background: var(--primary); color: #fff; }
+  .onb-list li.done .onb-text { color: var(--muted); text-decoration: line-through; }
+  .onb-text { flex: 1; font-size: 15px; }
+  .onb-list .btn { flex: none; padding: 6px 12px; min-height: 0; }
+  .notify-card { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 14px; padding: 10px 12px 10px 16px; margin-bottom: 14px; font-size: 15px; }
+  .notify-card span { flex: 1; }
+  .notify-state { font-weight: 600; margin: 4px 0 8px; }
   .auth-privacy { margin: 16px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
   .auth-privacy a { color: inherit; }
   .auth-lang { margin-top: 12px; text-align: center; }
@@ -625,7 +641,7 @@
           <button id="dataBtn">Скачать или загрузить данные</button>
           <button id="autoBtn">Apple Pay и Android: траты сами</button>
           <button id="changePwBtn">Сменить пароль</button>
-          <a href="/privacy" target="_blank" rel="noopener" class="menu-link">Конфиденциальность</a>
+          <a href="/privacy" data-privacy target="_blank" rel="noopener" class="menu-link">Конфиденциальность</a>
           <button id="deleteAccBtn" class="danger-item">Удалить аккаунт</button>
           <button id="logoutBtn">Выйти</button>
         </div>
@@ -663,6 +679,7 @@
 
   <!-- Operations -->
   <section class="panel" id="panel-ops" role="tabpanel">
+    <div class="onboard" id="onboard" hidden></div>
     <div class="alerts" id="alerts"></div>
     <div class="quick" id="quickRow" hidden aria-label="Быстрый ввод: частые операции"></div>
     <div class="filters">
@@ -760,13 +777,14 @@
     <div class="menu-list">
       <button data-more="base"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 9.5c0-1.4 1.3-2.5 3-2.5s3 1 3 2.3c0 2.9-6 1.8-6 4.9 0 1.3 1.3 2.3 3 2.3s3-1.1 3-2.5M12 5v2M12 17v2"/></svg></span><span class="mt">Основная валюта<span class="ms" id="moreBase">Кроны</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button data-more="auto"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18h2"/></svg></span><span class="mt">Apple Pay и Android<span class="ms">Траты добавляются сами</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button data-more="notify"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span><span class="mt">Уведомления о бюджетах<span class="ms" id="moreNotify">Выключены</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button data-more="data"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span class="mt">Скачать или загрузить данные<span class="ms">Excel, CSV</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button data-more="theme"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="mt">Тема<span class="ms" id="moreTheme">Светлая</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button data-more="lang"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></svg></span><span class="mt">Язык<span class="ms" id="moreLang"></span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
     <div class="menu-list">
       <button data-more="pw"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span class="mt">Сменить пароль</span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-      <a href="/privacy" target="_blank" rel="noopener"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/></svg></span><span class="mt">Конфиденциальность</span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+      <a href="/privacy" data-privacy target="_blank" rel="noopener"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/></svg></span><span class="mt">Конфиденциальность</span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
       <button data-more="logout"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg></span><span class="mt">Выйти</span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button data-more="delete" class="danger"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></span><span class="mt">Удалить аккаунт</span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
@@ -1095,6 +1113,19 @@
   </div>
 </dialog>
 
+<dialog id="notifyDialog" aria-labelledby="notifyTitle">
+  <div class="dlg">
+    <h2 id="notifyTitle">Уведомления о бюджетах</h2>
+    <p class="data-hint">Сообщим, когда по категории потрачено 80% лимита и когда лимит превышен. Каждое уведомление приходит один раз в месяц, даже если приложение закрыто.</p>
+    <p class="notify-state" id="notifyState" role="status"></p>
+    <p class="data-hint" id="notifyIos" hidden>На iPhone уведомления работают, только если «Мои деньги» добавлены на экран «Домой» и открыты оттуда (iOS 16.4 или новее). В Safari: «Поделиться» → «На экран Домой».</p>
+    <div class="dlg-actions"><div class="right">
+      <button type="button" class="btn btn-ghost" id="notifyClose">Закрыть</button>
+      <button type="button" class="btn btn-primary" id="notifyToggle">Включить</button>
+    </div></div>
+  </div>
+</dialog>
+
 <!-- Main currency dialog -->
 <dialog id="baseDialog" aria-labelledby="baseTitle">
   <div class="dlg">
@@ -1189,6 +1220,7 @@
 
 <script>
 i18nStatic(); // static page text into the chosen language (see /static/i18n/i18n.js)
+document.querySelectorAll("a[data-privacy]").forEach((a) => { a.href = "/privacy?lang=" + LANG; });
 // Month and weekday names come from the browser (Intl) in the chosen language.
 const _mdate = (m) => new Date(2026, m, 15);
 const cap = (x) => x.charAt(0).toLocaleUpperCase(LOCALE) + x.slice(1);
@@ -1439,12 +1471,16 @@ function renderBudgets() {
       ${state.budgetEdit === c.id ? `<div style="flex-basis:100%">${editRow(c.id, null)}</div>` : ""}
     </div>`).join("");
 
-  $("budgets").innerHTML =
+  const askPush = withB && push.supported && push.on === false && !push.dismissed
+    ? `<div class="notify-card"><span>${T("Получать уведомление, когда лимит почти исчерпан?")}</span><button class="btn btn-ghost" data-notify-open>${T("Включить")}</button><button class="icon-btn" data-notify-dismiss aria-label="${T("Скрыть")}">✕</button></div>` : "";
+  $("budgets").innerHTML = askPush +
     (withB ? `<div class="budget-list">${withB}</div>` : `<div class="empty" style="padding:28px"><h3>${T("Лимитов пока нет")}</h3><p>${T("Выберите категорию ниже и задайте, сколько готовы тратить на неё в месяц.")}</p></div>`)
     + (without ? `<h3 class="sub-title">${T("Без лимита")}</h3><div class="budget-list">${without}</div>` : "");
   $("budgets").querySelector("[autofocus]")?.focus();
 }
 $("budgets").addEventListener("click", async (e) => {
+  if (e.target.closest("[data-notify-open]")) return openNotify();
+  if (e.target.closest("[data-notify-dismiss]")) { push.dismissed = true; store.set("md_push_hide", "1"); renderBudgets(); return; }
   const ed = e.target.closest("[data-budget-edit]"), cancel = e.target.closest("[data-budget-cancel]"), del = e.target.closest("[data-budget-del]");
   if (ed) { state.budgetEdit = Number(ed.dataset.budgetEdit); renderBudgets(); }
   if (cancel) { state.budgetEdit = null; renderBudgets(); }
@@ -1461,6 +1497,78 @@ $("budgets").addEventListener("submit", async (e) => {
   try { await api(`/budgets/${form.dataset.budgetForm}`, { method: "PUT", body: JSON.stringify({ amount: amount.toFixed(2) }) }); }
   catch (err) { toast(err.message, true); return; }
   state.budgetEdit = null; toast(T("Лимит сохранён")); loadBudgets();
+});
+
+/* ---------- Budget notifications (Web Push) ---------- */
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const push = {
+  supported: "serviceWorker" in navigator && "PushManager" in window && "Notification" in window,
+  on: null, // null = not known yet
+  dismissed: store.get("md_push_hide") === "1",
+};
+const b64ToBytes = (s) => { const b = atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
+async function currentSub() {
+  if (!push.supported) return null;
+  const reg = await navigator.serviceWorker.ready;
+  return reg.pushManager.getSubscription();
+}
+async function refreshPushState() {
+  let on = false;
+  try {
+    const sub = await currentSub();
+    if (sub) on = (await api("/push/status", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }) })).on;
+  } catch {}
+  push.on = on;
+  $("moreNotify").textContent = on ? T("Включены") : T("Выключены");
+  return on;
+}
+function renderNotify() {
+  const st = $("notifyState"), btn = $("notifyToggle");
+  $("notifyIos").hidden = !(isIOS && !standalone);
+  btn.hidden = false;
+  if (!push.supported) {
+    st.textContent = isIOS && !standalone ? T("Сначала добавьте приложение на экран «Домой».") : T("Этот браузер не умеет показывать уведомления.");
+    btn.hidden = true; return;
+  }
+  if (Notification.permission === "denied") {
+    st.textContent = T("Уведомления запрещены в настройках. Разрешите их для этого сайта и попробуйте снова.");
+    btn.hidden = true; return;
+  }
+  st.textContent = push.on ? T("Включены на этом устройстве.") : T("Выключены на этом устройстве.");
+  btn.textContent = push.on ? T("Выключить") : T("Включить");
+  btn.className = push.on ? "btn btn-ghost" : "btn btn-primary";
+}
+async function openNotify() {
+  $("notifyState").textContent = "";
+  $("notifyDialog").showModal();
+  if (push.supported && push.on === null) await refreshPushState();
+  renderNotify();
+}
+$("notifyClose").onclick = () => $("notifyDialog").close();
+$("notifyToggle").onclick = async () => {
+  const btn = $("notifyToggle"); btn.disabled = true;
+  try {
+    if (push.on) {
+      const sub = await currentSub();
+      if (sub) { await api("/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }) }); await sub.unsubscribe(); }
+      push.on = false; toast(T("Уведомления выключены"));
+    } else {
+      // the permission question must come straight from the tap (iPhone requires it)
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") { renderNotify(); if (perm !== "denied") toast(T("Без разрешения уведомления не придут"), true); return; }
+      const { public_key } = await api("/push/key");
+      const reg = await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(public_key) });
+      await api("/push/subscribe", { method: "POST", body: JSON.stringify(sub.toJSON()) });
+      push.on = true; toast(T("Уведомления включены"));
+    }
+  } catch (err) { toast(err.message || T("Не получилось. Попробуйте ещё раз."), true); }
+  finally { btn.disabled = false; $("moreNotify").textContent = push.on ? T("Включены") : T("Выключены"); renderNotify(); if (state.budgets) renderBudgets(); renderOnboarding(); }
+};
+// a tapped notification opens the budgets screen
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => {
+  if (e.data?.type === "open" && String(e.data.url).includes("#budgets") && !$("app").hidden) showTab("budgets");
 });
 
 /* ---------- Recurring ---------- */
@@ -2175,8 +2283,44 @@ document.addEventListener("input", (e) => {
 function refresh() {
   state.notesLoaded = false;
   return Promise.all([loadHero(), loadTrend(), loadList(), loadBudgets(), loadRules(), loadQuick(), loadAccounts(), loadGoals(), $("calDialog").open ? loadCalendar() : null])
+    .then(loadOnboarding)
     .catch((e) => toast(e.message, true));
 }
+
+/* ---------- First steps (new users) ---------- */
+const onb = { hidden: store.get("md_onboard_hide") === "1", hasTx: false, hasKey: false };
+async function loadOnboarding() {
+  if (onb.hidden) return renderOnboarding();
+  try {
+    const [txs, keys] = await Promise.all([api("/transactions?limit=1"), api("/api-keys")]);
+    onb.hasTx = txs.total > 0; onb.hasKey = keys.length > 0;
+  } catch {}
+  renderOnboarding();
+}
+function onboardingSteps() {
+  const steps = [
+    { done: onb.hasTx, text: T("Добавьте первую трату или доход"), act: T("Добавить"), go: () => openTx() },
+    { done: state.budgets.length > 0, text: T("Задайте месячный лимит на категорию"), act: T("К бюджетам"), go: () => showTab("budgets") },
+    { done: onb.hasKey, text: T("Пусть оплаты телефоном записываются сами"), act: T("Настроить"), go: () => $("autoBtn").click() },
+  ];
+  if (push.supported || isIOS) steps.push({ done: push.on === true, text: T("Включите уведомления о лимитах"), act: T("Включить"), go: openNotify });
+  return steps;
+}
+function renderOnboarding() {
+  const box = $("onboard"), steps = onboardingSteps(), done = steps.filter((s) => s.done).length;
+  if (onb.hidden || done === steps.length) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  box.innerHTML = `<div class="onb-head"><h3>${T("Первые шаги")}</h3><span class="onb-count">${T("{0} из {1}", done, steps.length)}</span>
+      <button class="link-btn" data-onb-hide>${T("Скрыть")}</button></div>
+    <ol class="onb-list">${steps.map((s, i) => `<li class="${s.done ? "done" : ""}">
+      <span class="onb-mark" aria-hidden="true">${s.done ? "✓" : i + 1}</span>
+      <span class="onb-text">${s.text}${s.done ? `<span class="sr-only"> — ${T("готово")}</span>` : ""}</span>
+      ${s.done ? "" : `<button class="btn btn-ghost" data-onb="${i}">${s.act}</button>`}</li>`).join("")}</ol>`;
+}
+$("onboard").addEventListener("click", (e) => {
+  if (e.target.closest("[data-onb-hide]")) { onb.hidden = true; store.set("md_onboard_hide", "1"); renderOnboarding(); return; }
+  const b = e.target.closest("[data-onb]"); if (b) onboardingSteps()[Number(b.dataset.onb)].go();
+});
 const MORE_SCREENS = ["more", "recurring", "cats"];
 function showTab(name) {
   const navName = MORE_SCREENS.includes(name) ? "more" : name;
@@ -2191,6 +2335,7 @@ $("panel-more").addEventListener("click", (e) => {
   const act = b.dataset.more;
   if (act === "recurring" || act === "cats") return showTab(act);
   if (act === "lang") return $("langDialog").showModal();
+  if (act === "notify") return openNotify();
   const target = { base: "baseCurBtn", auto: "autoBtn", data: "dataBtn", pw: "changePwBtn", logout: "logoutBtn", delete: "deleteAccBtn", theme: "themeBtn" }[act];
   if (target) $(target).click();
   if (act === "theme") updateMoreLabels();
@@ -2430,7 +2575,7 @@ function authShell(inner) {
       <div class="auth-lang"><button type="button" class="lang-btn" id="authLangBtn" aria-label="${T("Язык")}: ${esc(LANGS[LANG].name)}">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></svg>
         <span>${esc(LANGS[LANG].name)}</span></button></div>
-      <p class="auth-privacy"><a href="/privacy" target="_blank" rel="noopener">${T("Как мы храним ваши данные")}</a></p>
+      <p class="auth-privacy"><a href="/privacy?lang=${LANG}" target="_blank" rel="noopener">${T("Как мы храним ваши данные")}</a></p>
     </div>`;
 }
 function renderAuth(message = "") {
@@ -2521,7 +2666,7 @@ async function submitAuth(e) {
     }
     const email = $("authEmail").value.trim(), password = $("authPass").value;
     if (!email || !password) return err(T("Введите email и пароль"));
-    const r = await api(`/auth/${authMode}`, { method: "POST", body: JSON.stringify({ email, password }) });
+    const r = await api(`/auth/${authMode}`, { method: "POST", body: JSON.stringify({ email, password, lang: LANG }) });
     store.set(TOKEN_KEY, r.access_token); store.set(EMAIL_KEY, r.email);
     startApp(authMode === "register" ? T("Аккаунт создан") : "", authMode === "register");
   } catch (ex) { err(ex.message); }
@@ -2694,6 +2839,8 @@ async function startApp(greeting = "", isNew = false) {
   $("accountEmail").textContent = email;
   $("authScreen").hidden = true; $("app").hidden = false;
   if (greeting) toast(greeting);
+  // the server writes exports, import errors and notifications in this language
+  api("/auth/settings", { method: "PATCH", body: JSON.stringify({ lang: LANG }) }).catch(() => {});
   try { await Promise.all([loadCategories(), loadAccounts()]); } catch (e) { if (store.get(TOKEN_KEY)) toast(T("Сервер не отвечает. Проверьте, что он запущен."), true); return; }
   if (isNew && !state.categories.length) {
     // a new account starts with a ready set of categories; they can be renamed or deleted later
@@ -2710,6 +2857,8 @@ async function startApp(greeting = "", isNew = false) {
     if (created) toast(`${T("Добавлено регулярных платежей: {0}", created)}`);
   } catch {}
   refresh();
+  if (location.hash === "#budgets") { showTab("budgets"); history.replaceState(null, "", location.pathname); }
+  if (push.supported) refreshPushState().then(() => { if (state.budgets) renderBudgets(); renderOnboarding(); });
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

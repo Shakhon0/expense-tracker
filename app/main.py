@@ -10,10 +10,10 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import alerts
+from . import alerts, i18n
 from .database import SessionLocal, engine
 from .db_setup import upgrade_database
-from .routers import accounts, auth, budgets, categories, data_io, goals, hooks, recurring, stats, transactions
+from .routers import accounts, auth, budgets, categories, data_io, goals, hooks, push, recurring, stats, transactions
 
 log = logging.getLogger("uvicorn.error")
 alerts.init_sentry()  # no-op unless SENTRY_DSN is set
@@ -98,6 +98,7 @@ app.include_router(data_io.router)
 app.include_router(accounts.router)
 app.include_router(goals.router)
 app.include_router(hooks.router)
+app.include_router(push.router)
 
 
 @app.get("/health", tags=["system"])
@@ -121,9 +122,20 @@ def phone_preview():
 
 
 @app.get("/privacy", include_in_schema=False)
-def privacy():
-    """Политика конфиденциальности (GDPR)."""
-    return FileResponse(STATIC_DIR / "privacy.html")
+def privacy(request: Request, lang: str | None = None):
+    """Политика конфиденциальности (GDPR) на языке интерфейса: ?lang=en, иначе по языку браузера."""
+    if lang not in i18n.LANGS:
+        lang = _browser_lang(request.headers.get("accept-language", ""))
+    return FileResponse(STATIC_DIR / "privacy" / f"{lang}.html")
+
+
+def _browser_lang(header: str) -> str:
+    """The first of the browser's preferred languages that we have; English otherwise."""
+    for part in header.split(","):
+        code = part.split(";")[0].strip().lower()[:2]
+        if code in i18n.LANGS:
+            return code
+    return "en"
 
 
 @app.get("/manifest.webmanifest", include_in_schema=False)

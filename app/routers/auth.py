@@ -14,6 +14,7 @@ from .. import emailer, ratelimit
 from ..ratelimit import client_ip, limiter
 from ..auth import create_token, get_current_user, hash_password, utcnow, verify_password
 from ..schemas import Currency
+from ..i18n import LANGS
 from ..database import get_db
 from ..migrations import claim_orphans
 from .accounts import backfill, recompute_base
@@ -38,11 +39,15 @@ RESET_TTL = timedelta(hours=1)
 RESET_COOLDOWN = timedelta(minutes=1)  # don't send more than one email a minute per account
 
 
+Lang = Literal[LANGS]  # ru, en, zh, es, hi, fr, ar, pt
+
+
 class Credentials(BaseModel):
     # phone keyboards often add a space after an autocompleted email — strip it before checking
     email: Annotated[str, BeforeValidator(lambda v: v.strip() if isinstance(v, str) else v)] = Field(
         min_length=3, max_length=255, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     password: str = Field(min_length=8, max_length=128)
+    lang: Lang | None = None  # interface language chosen on the sign-up screen
 
 
 class LoginIn(BaseModel):
@@ -60,10 +65,12 @@ class MeOut(BaseModel):
     id: int
     email: str
     base_currency: str = "CZK"
+    lang: str = "ru"
 
 
 class SettingsIn(BaseModel):
-    base_currency: Currency
+    base_currency: Currency | None = None
+    lang: Lang | None = None
 
 
 class SettingsOut(MeOut):
@@ -129,7 +136,7 @@ def register(data: Credentials, request: Request, db: Session = Depends(get_db))
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
     is_first = db.scalar(select(func.count(User.id))) == 0
-    user = User(email=email, password_hash=hash_password(data.password))
+    user = User(email=email, password_hash=hash_password(data.password), lang=data.lang or "ru")
     db.add(user)
     db.flush()
     if is_first:
@@ -158,20 +165,24 @@ def login(data: LoginIn, request: Request, db: Session = Depends(get_db)):
 
 @router.get("/me", response_model=MeOut)
 def me(user: User = Depends(get_current_user)):
-    return MeOut(id=user.id, email=user.email, base_currency=user.base_currency or "CZK")
+    return MeOut(id=user.id, email=user.email, base_currency=user.base_currency or "CZK", lang=user.lang or "ru")
 
 
 @router.patch("/settings", response_model=SettingsOut)
 def update_settings(data: SettingsIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Основная валюта: в ней показываются итоги, графики, бюджеты и общий остаток.
+    """Основная валюта и язык интерфейса. Валюта: в ней показываются итоги, графики, бюджеты и общий остаток.
     При смене все операции пересчитываются по курсам ЧНБ на их даты.
     Лимиты бюджетов не пересчитываются — их стоит поправить вручную."""
     missing = 0
-    if data.base_currency != user.base_currency:
+    if data.lang and data.lang != user.lang:
+        user.lang = data.lang
+        db.commit()
+    if data.base_currency and data.base_currency != user.base_currency:
         user.base_currency = data.base_currency
         missing = recompute_base(db, user)
         db.commit()
-    return SettingsOut(id=user.id, email=user.email, base_currency=user.base_currency, not_converted=missing)
+    return SettingsOut(id=user.id, email=user.email, base_currency=user.base_currency, lang=user.lang,
+                       not_converted=missing)
 
 
 @router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)

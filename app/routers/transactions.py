@@ -2,11 +2,12 @@ from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_user
+from ..push import notify_after_expense
 from .accounts import user_with_base
 from ..timeutil import today
 from ..database import get_db
@@ -43,7 +44,8 @@ def _get_or_404(db: Session, tx_id: int, user: User) -> Transaction:
 
 @router.post("", response_model=TransactionOut, status_code=status.HTTP_201_CREATED)
 def create_transaction(
-    data: TransactionCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+    data: TransactionCreate, background: BackgroundTasks,
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ):
     check_category(db, data.category_id, data.type, user)
     account = resolve_account(db, data.account_id, user)
@@ -52,6 +54,7 @@ def create_transaction(
                      amount_base=base_amount(db, data.amount, account.currency, data.date, user.base_currency))
     db.add(tx)
     db.commit()
+    notify_after_expense(background, db, user, tx)  # budget at 80 % / over the limit → notification
     return _get_or_404(db, tx.id, user)
 
 
@@ -184,6 +187,7 @@ def get_transaction(tx_id: int, db: Session = Depends(get_db), user: User = Depe
 def update_transaction(
     tx_id: int,
     data: TransactionUpdate,
+    background: BackgroundTasks,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -207,6 +211,8 @@ def update_transaction(
         tx.amount_base = base_amount(db, tx.amount, tx.account.currency if tx.account else "CZK", tx.date,
                                      user.base_currency)
     db.commit()
+    if {"amount", "type", "date", "category_id", "account_id"} & changes.keys():
+        notify_after_expense(background, db, user, tx)
     db.expire(tx)
     return _get_or_404(db, tx_id, user)
 

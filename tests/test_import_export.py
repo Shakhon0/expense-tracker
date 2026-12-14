@@ -117,7 +117,7 @@ def test_import_with_type_column(client):
 def test_import_rejects_bad_files(client):
     assert client.post("/import/transactions", content=b"").status_code == 422
     r = client.post("/import/transactions", content="name,value\na,1\n".encode())
-    assert r.status_code == 422 and "date and amount" in r.json()["detail"]
+    assert r.status_code == 422 and "date и amount" in r.json()["detail"]
 
 
 def test_import_is_per_user(client, other_client):

@@ -16,13 +16,14 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import rates, ratelimit
 from ..ratelimit import limiter
 from ..auth import get_current_user, utcnow
+from ..push import notify_after_expense
 from ..timeutil import today as local_today
 from ..database import get_db
 from ..models import Account, ApiKey, Transaction, User
@@ -202,7 +203,8 @@ def delete_key(key_id: int, db: Session = Depends(get_db), user: User = Depends(
 # ---------------------------------------------------------------- the hook
 
 @router.post("/hooks/payment", response_model=PaymentHookResult)
-def payment_hook(data: PaymentHook, db: Session = Depends(get_db), user: User = Depends(user_from_key)):
+def payment_hook(data: PaymentHook, background: BackgroundTasks,
+                 db: Session = Depends(get_db), user: User = Depends(user_from_key)):
     """Принять оплату из Apple Pay (Команды → Автоматизация → Транзакция) или Android-автоматизации.
 
     Минимум — поле amount («149,90 Kč») или text (текст уведомления с суммой).
@@ -263,4 +265,5 @@ def payment_hook(data: PaymentHook, db: Session = Depends(get_db), user: User = 
     )
     db.add(tx)
     db.commit()
+    notify_after_expense(background, db, user, tx)  # budget at 80 % / over the limit → notification
     return PaymentHookResult(status="created", transaction=get_transaction(db, tx.id, user))

@@ -26,6 +26,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_user
+from ..i18n import all_words, tr
+from .. import rates
 from ..database import get_db
 from ..models import Account, Category, Transaction, TransactionType, User
 from .accounts import base_amount, default_account
@@ -34,7 +36,6 @@ router = APIRouter(tags=["import / export"])
 
 MAX_IMPORT_BYTES = 2 * 1024 * 1024
 MAX_IMPORT_ROWS = 5000
-TYPE_RU = {TransactionType.income: "Доход", TransactionType.expense: "Расход"}
 
 
 def _transactions(db: Session, user: User, date_from, date_to, type_, category_id, account_id=None) -> list[Transaction]:
@@ -136,30 +137,38 @@ def export_xlsx(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Excel workbook: «Операции» (one row per operation) and «Итоги» (totals per category)."""
+    """Excel workbook: «Операции» (one row per operation) and «Итоги» (totals per category),
+    with sheet names, headers and words in the user's interface language."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
 
     rows = _transactions(db, user, date_from, date_to, type, category_id, account_id)
+    lang = user.lang
+    kind_name = {t: tr(lang, t.value) for t in TransactionType}
+    no_cat = tr(lang, "no_category")
+    ops_title = tr(lang, "sheet_ops")
+    ops = "'" + ops_title.replace("'", "''") + "'"  # sheet name as used inside formulas
     money = '#,##0.00'
     base = user.base_currency or "CZK"
-    symbol = {"CZK": "Kč", "EUR": "€", "USD": "$", "KZT": "₸"}.get(base, base)
+    symbol = rates.CURRENCY_SYMBOLS.get(base, base)
     czk = f'#,##0.00 "{symbol}"'
     head_font = Font(bold=True, color="FFFFFF")
     head_fill = PatternFill("solid", fgColor="2E3A9E")
 
     wb = Workbook()
     ws = wb.active
-    ws.title = "Операции"
-    ws.append(["Дата", "Тип", "Сумма", "Валюта", "Счёт", "Категория", "Описание", f"Сумма в {symbol}"])
+    ws.title = ops_title
+    ws.append([tr(lang, "col_date"), tr(lang, "col_type"), tr(lang, "col_amount"), tr(lang, "col_currency"),
+               tr(lang, "col_account"), tr(lang, "col_category"), tr(lang, "col_description"),
+               tr(lang, "col_amount_in", symbol)])
     for tx in rows:
         sign = 1 if tx.type == TransactionType.income else -1
         base = tx.amount_base if tx.amount_base is not None else tx.amount
-        ws.append([tx.date, TYPE_RU[tx.type], float(sign * tx.amount),
+        ws.append([tx.date, kind_name[tx.type], float(sign * tx.amount),
                    tx.account.currency if tx.account else "CZK",
                    tx.account.name if tx.account else "",
-                   tx.category.name if tx.category else "Без категории", tx.description or "",
+                   tx.category.name if tx.category else no_cat, tx.description or "",
                    float(sign * base)])
     # text columns (account, category, description) stay text, never formulas
     for row in ws.iter_rows(min_row=2, min_col=5, max_col=7):
@@ -176,7 +185,7 @@ def export_xlsx(
     last = ws.max_row
     if rows:
         ws.append([])
-        ws.append([f"Итого, {symbol}"] + [None] * 6 + [f"=SUM(H2:H{last})"])
+        ws.append([tr(lang, "total_in", symbol)] + [None] * 6 + [f"=SUM(H2:H{last})"])
         total_row = ws.max_row
         ws.cell(total_row, 1).font = Font(bold=True)
         ws.cell(total_row, 8).font = Font(bold=True)
@@ -187,21 +196,21 @@ def export_xlsx(
     ws.freeze_panes = "A2"
 
     # Totals per category in CZK, as formulas over the first sheet so they update if the user edits it.
-    ss = wb.create_sheet("Итоги")
-    ss.append(["Категория", "Тип", f"Сумма, {symbol}", "Операций"])
+    ss = wb.create_sheet(tr(lang, "sheet_totals"))
+    ss.append([tr(lang, "col_category"), tr(lang, "col_type"), tr(lang, "col_sum_in", symbol), tr(lang, "col_count")])
     seen: list[tuple[str, str]] = []
     for tx in rows:
-        key = (tx.category.name if tx.category else "Без категории", TYPE_RU[tx.type])
+        key = (tx.category.name if tx.category else no_cat, kind_name[tx.type])
         if key not in seen:
             seen.append(key)
-    seen.sort(key=lambda k: (k[1] != "Расход", k[0].lower()))
+    seen.sort(key=lambda k: (k[1] != kind_name[TransactionType.expense], k[0].lower()))
     for name, kind in seen:
         r = ss.max_row + 1
         ss.append([
             name, kind,
-            f"=ABS(SUMIFS('Операции'!$H$2:$H${last},"
-            f"'Операции'!$F$2:$F${last},A{r},'Операции'!$B$2:$B${last},B{r}))",
-            f"=COUNTIFS('Операции'!$F$2:$F${last},A{r},'Операции'!$B$2:$B${last},B{r})",
+            f"=ABS(SUMIFS({ops}!$H$2:$H${last},"
+            f"{ops}!$F$2:$F${last},A{r},{ops}!$B$2:$B${last},B{r}))",
+            f"=COUNTIFS({ops}!$F$2:$F${last},A{r},{ops}!$B$2:$B${last},B{r})",
         ])
         ss.cell(r, 1).data_type = "s"
         ss.cell(r, 3).number_format = czk
@@ -230,16 +239,31 @@ HEADER_ALIASES = {
     "description": {"description", "описание", "комментарий", "comment", "note", "заметка", "popis"},
     "account": {"account", "счёт", "счет", "účet", "ucet"},
 }
+# our own Excel headers in every interface language (an export saved as CSV imports back)
+for _field, _key in (("date", "col_date"), ("type", "col_type"), ("amount", "col_amount"),
+                     ("category", "col_category"), ("description", "col_description"), ("account", "col_account")):
+    HEADER_ALIASES[_field] |= all_words(_key)
 TYPE_WORDS = {
     "income": TransactionType.income, "доход": TransactionType.income, "приход": TransactionType.income,
     "příjem": TransactionType.income, "+": TransactionType.income,
     "expense": TransactionType.expense, "расход": TransactionType.expense, "трата": TransactionType.expense,
     "výdaj": TransactionType.expense, "-": TransactionType.expense,
+    # the words our own Excel export writes, in every interface language
+    **{w: TransactionType.income for w in all_words("income")},
+    **{w: TransactionType.expense for w in all_words("expense")},
 }
+NO_CATEGORY_WORDS = all_words("no_category")
 
 
 class RowError(ValueError):
-    pass
+    """A problem with one row: a text key from app/i18n.py and its values."""
+
+    def __init__(self, key: str, *args):
+        super().__init__(key)
+        self.key, self.args_ = key, args
+
+    def text(self, lang: str | None) -> str:
+        return tr(lang, self.key, *self.args_)
 
 
 def _parse_date(value: str) -> date:
@@ -249,7 +273,7 @@ def _parse_date(value: str) -> date:
             return datetime.strptime(value, fmt).date()
         except ValueError:
             pass
-    raise RowError(f"непонятная дата «{value}» (нужно 2026-12-01 или 01.12.2026)")
+    raise RowError("err_date", value)
 
 
 def _parse_amount(value: str) -> Decimal:
@@ -265,21 +289,21 @@ def _parse_amount(value: str) -> Decimal:
     try:
         amount = Decimal(value)
     except InvalidOperation:
-        raise RowError(f"непонятная сумма «{raw.strip()}»") from None
+        raise RowError("err_amount", raw.strip()) from None
     if amount == 0:
-        raise RowError("сумма равна нулю")
+        raise RowError("err_zero")
     if abs(amount) >= Decimal("10000000000"):
-        raise RowError("слишком большая сумма")
+        raise RowError("err_big")
     return amount.quantize(Decimal("0.01"))
 
 
-def _decode(body: bytes) -> str:
+def _decode(body: bytes, lang: str | None) -> str:
     for enc in ("utf-8-sig", "cp1251", "cp1250"):
         try:
             return body.decode(enc)
         except UnicodeDecodeError:
             pass
-    raise HTTPException(422, "Could not read the file: unknown text encoding")
+    raise HTTPException(422, tr(lang, "file_encoding"))
 
 
 @router.post("/import/transactions")
@@ -293,12 +317,13 @@ async def import_csv(
 
     Returns how many operations were added, how many duplicates were skipped, and the rows with errors.
     Rows without errors are imported even if other rows have errors."""
+    lang = user.lang
     body = await request.body()
     if not body.strip():
-        raise HTTPException(422, "The file is empty")
+        raise HTTPException(422, tr(lang, "file_empty"))
     if len(body) > MAX_IMPORT_BYTES:
-        raise HTTPException(413, "The file is too large (max 2 MB)")
-    text = _decode(body)
+        raise HTTPException(413, tr(lang, "file_big"))
+    text = _decode(body, lang)
 
     sample = text[:4096]
     try:
@@ -308,7 +333,7 @@ async def import_csv(
     reader = csv.reader(io.StringIO(text), dialect)
     rows = [r for r in reader if any(c.strip() for c in r)]
     if not rows:
-        raise HTTPException(422, "The file is empty")
+        raise HTTPException(422, tr(lang, "file_empty"))
 
     header = [h.strip().lower() for h in rows[0]]
     cols: dict[str, int] = {}
@@ -318,12 +343,10 @@ async def import_csv(
                 cols[field] = i
     missing = [f for f in ("date", "amount") if f not in cols]
     if missing:
-        raise HTTPException(
-            422, "The file needs columns date and amount (Дата и Сумма) in the first row"
-        )
+        raise HTTPException(422, tr(lang, "file_columns"))
     data_rows = rows[1:]
     if len(data_rows) > MAX_IMPORT_ROWS:
-        raise HTTPException(413, f"Too many rows (max {MAX_IMPORT_ROWS})")
+        raise HTTPException(413, tr(lang, "file_rows", MAX_IMPORT_ROWS))
 
     categories = {
         (c.name.lower(), c.type): c
@@ -352,7 +375,7 @@ async def import_csv(
             if type_text:
                 tx_type = TYPE_WORDS.get(type_text)
                 if tx_type is None:
-                    raise RowError(f"непонятный тип «{cell(row, 'type')}» (нужно «Доход» или «Расход»)")
+                    raise RowError("err_type", cell(row, "type"))
             else:
                 tx_type = TransactionType.expense if amount < 0 else TransactionType.income
             amount = abs(amount)
@@ -360,7 +383,7 @@ async def import_csv(
 
             category = None
             cat_name = cell(row, "category")[:50]
-            if cat_name and cat_name.lower() != "без категории":
+            if cat_name and cat_name.lower() not in NO_CATEGORY_WORDS:
                 category = categories.get((cat_name.lower(), tx_type))
                 if category is None:
                     category = Category(name=cat_name, type=tx_type, user_id=user.id)
@@ -374,13 +397,13 @@ async def import_csv(
             if acc_name:
                 account = accounts_by_name.get(acc_name.casefold())
                 if account is None:
-                    raise RowError(f"нет счёта «{acc_name}» — создайте его или уберите колонку")
+                    raise RowError("err_no_account", acc_name)
                 if account.archived:
-                    raise RowError(f"счёт «{acc_name}» в архиве — верните его из архива")
+                    raise RowError("err_archived", acc_name)
         except RowError as exc:
             error_count += 1
             if len(errors) < 50:
-                errors.append({"row": line_no, "error": str(exc)})
+                errors.append({"row": line_no, "error": exc.text(lang)})
             continue
 
         key = (tx_date, tx_type, amount, category.id if category else None, account.id, description or "")
