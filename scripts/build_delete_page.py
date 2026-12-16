@@ -265,7 +265,7 @@ def page(lang: str, t: dict) -> str:
   <p class="muted">{fill(t["tip"], names)}</p>
 
   <h2>{escape(t["h_cant"])}</h2>
-  <p>{fill(t["cant1"], names)}</p>
+  <p id="forgotLine" hidden>{fill(t["cant1"], names)}</p>
   <p id="contactLine">{fill(t["cant2"], names)}</p>
 
   <h2>{escape(t["h_gone"])}</h2>

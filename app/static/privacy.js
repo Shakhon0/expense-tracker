@@ -6,6 +6,7 @@
   var line = document.getElementById("contactLine");
   function el(id) { return document.getElementById(id); }
   fetch("/auth/config").then(function (r) { return r.json(); }).then(function (c) {
+    if (c.password_reset_email && el("forgotLine")) el("forgotLine").hidden = false; // only when reset emails work
     if (c.operator_name && el("operator")) el("operator").textContent = (main.dataset.operatorPrefix || "") + c.operator_name;
     if (c.contact_email) {
       var a = el("contactLink");
