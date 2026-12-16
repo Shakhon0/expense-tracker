@@ -7,8 +7,10 @@ from app.models import (
     Account,
     ApiKey,
     Budget,
+    BudgetAlert,
     Category,
     GoalContribution,
+    PushSubscription,
     RecurringRule,
     RecurringRun,
     SavingsGoal,
@@ -33,6 +35,15 @@ def _fill(c):
     g = c.post("/goals", json={"name": "Цель", "target_amount": "100", "saved": "10"}).json()
     c.post(f"/goals/{g['id']}/contributions", json={"amount": "5"})
     c.post("/api-keys", json={"name": "iPhone"})
+    # a phone that turned notifications on, and an alert already sent for the budget
+    uid = c.get("/auth/me").json()["id"]
+    with TestingSession() as db:
+        budget_id = db.scalar(select(Budget.id).where(Budget.user_id == uid))
+        db.add(
+            PushSubscription(user_id=uid, endpoint=f"https://web.push.apple.com/{uid}", p256dh="p" * 87, auth="a" * 22)
+        )
+        db.add(BudgetAlert(budget_id=budget_id, period="2026-12", level=80))
+        db.commit()
 
 
 def _count(model, user_id=None):
@@ -54,8 +65,19 @@ def test_delete_account_removes_everything(client):
     assert client.request("DELETE", "/auth/me", json={"password": "wrong-pass"}).status_code == 400
     assert client.request("DELETE", "/auth/me", json={"password": PASSWORD}).status_code == 204
 
-    for model in (Transaction, Transfer, RecurringRule, Budget, SavingsGoal, Account, Category, ApiKey):
+    for model in (
+        Transaction,
+        Transfer,
+        RecurringRule,
+        Budget,
+        SavingsGoal,
+        Account,
+        Category,
+        ApiKey,
+        PushSubscription,
+    ):
         assert _count(model, me) == 0, model.__name__
+    assert _count(BudgetAlert) == 1  # only the other user's alert is left
     with TestingSession() as db:
         assert db.get(User, me) is None
     # the session token no longer works, the email is free again

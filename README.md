@@ -158,11 +158,13 @@ Every push to `main` deploys automatically. Configuration is environment variabl
 | `SENTRY_DSN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | error reports (optional) |
 | `CONTACT_EMAIL`, `OPERATOR_NAME` | shown on the privacy page |
 | `SHORTCUT_URL` | ready-made Apple Pay shortcut (optional) |
+| `ANDROID_PACKAGE`, `ANDROID_CERT_SHA256` | Android app on Google Play: Digital Asset Links, see [docs/google-play](docs/google-play/README.md) |
 
 ## Privacy
 
 GDPR-oriented: no ads, no analytics, no third-party scripts or fonts; data export and account deletion
-are built in. The policy is at [/privacy](https://moi-dengi.onrender.com/privacy) in all 8 languages.
+are built in. The policy is at [/privacy](https://moi-dengi.onrender.com/privacy) and account deletion steps
+at [/delete-account](https://moi-dengi.onrender.com/delete-account), both in all 8 languages.
 
 ## Author
 

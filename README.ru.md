@@ -161,11 +161,13 @@ Docker-образ на **Render** (Франкфурт), база — **Neon** Po
 | `SENTRY_DSN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | отчёты об ошибках (необязательно) |
 | `CONTACT_EMAIL`, `OPERATOR_NAME` | показываются на странице конфиденциальности |
 | `SHORTCUT_URL` | готовая «Команда» для Apple Pay (необязательно) |
+| `ANDROID_PACKAGE`, `ANDROID_CERT_SHA256` | Android-приложение в Google Play: Digital Asset Links, см. [docs/google-play](docs/google-play/README.md) |
 
 ## Конфиденциальность
 
 С расчётом на GDPR: без рекламы, аналитики, сторонних скриптов и шрифтов; выгрузка данных и удаление аккаунта
-встроены в приложение. Политика — на [/privacy](https://moi-dengi.onrender.com/privacy) на всех 8 языках.
+встроены в приложение. Политика — на [/privacy](https://moi-dengi.onrender.com/privacy), инструкция по удалению аккаунта —
+на [/delete-account](https://moi-dengi.onrender.com/delete-account), обе на всех 8 языках.
 
 ## Автор
 

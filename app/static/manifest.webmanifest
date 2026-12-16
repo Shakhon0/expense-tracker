@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "name": "Мои деньги",
   "short_name": "Мои деньги",
   "description": "Учёт доходов и расходов, бюджеты и регулярные платежи",
@@ -10,8 +11,48 @@
   "background_color": "#EEF0F4",
   "theme_color": "#1B2130",
   "icons": [
-    { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/static/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "finance",
+    "productivity"
+  ],
+  "screenshots": [
+    {
+      "src": "/static/screenshots/home.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Month overview"
+    },
+    {
+      "src": "/static/screenshots/budgets.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Budgets"
+    },
+    {
+      "src": "/static/screenshots/accounts.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Accounts in several currencies"
+    }
   ]
 }

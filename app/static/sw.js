@@ -1,7 +1,7 @@
 // Service worker: makes the site installable and opens instantly.
 // The page shell is cached; data (API calls) always comes from the server,
 // so you never see stale numbers.
-const CACHE = "moi-dengi-v8"; // v8: css/ and js/ files, language kept after sign-up
+const CACHE = "moi-dengi-v9"; // v9: manifest with id and screenshots (Google Play)
 const SHELL = ["/", "/manifest.webmanifest", "/static/icons/icon-192.png", "/static/icons/apple-touch-icon.png", "/static/fonts/onest.css",
   "/static/fonts/onest-cyrillic-wght-normal.woff2", "/static/fonts/onest-latin-wght-normal.woff2",
   "/static/css/app.css", "/static/js/boot.js",

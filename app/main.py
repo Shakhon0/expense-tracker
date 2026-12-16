@@ -2,6 +2,8 @@
 adds security headers and compression, serves the web app and runs startup tasks."""
 
 import logging
+import os
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -141,6 +143,55 @@ def _browser_lang(header: str) -> str:
         if code in texts.LANGS:
             return code
     return "en"
+
+
+@app.get("/delete-account", include_in_schema=False)
+def delete_account_page(request: Request, lang: str | None = None):
+    """How to delete the account and its data, reachable without the app (required by Google Play)."""
+    if lang not in texts.LANGS:
+        lang = _browser_lang(request.headers.get("accept-language", ""))
+    return FileResponse(STATIC_DIR / "delete-account" / f"{lang}.html")
+
+
+# ---------- Android app (Google Play, Trusted Web Activity) ----------
+_FINGERPRINT = re.compile(r"^([0-9A-F]{2}:){31}[0-9A-F]{2}$")
+
+
+def android_fingerprints() -> list[str]:
+    """SHA-256 fingerprints of the Android signing certificates, from ANDROID_CERT_SHA256 (comma-separated).
+    Play Console → Test and release → App integrity shows them; a bad value is skipped, not served."""
+    found = []
+    for raw in os.getenv("ANDROID_CERT_SHA256", "").split(","):
+        value = raw.strip().upper()
+        if not value:
+            continue
+        if _FINGERPRINT.match(value):
+            found.append(value)
+        else:
+            log.warning("ANDROID_CERT_SHA256: skipped a value that is not a SHA-256 fingerprint")
+    return found
+
+
+@app.get("/.well-known/assetlinks.json", include_in_schema=False)
+def assetlinks():
+    """Digital Asset Links: proves the Android app and this site have one owner, so the app
+    opens the site full screen without a browser bar. Empty list until the app is configured."""
+    package = os.getenv("ANDROID_PACKAGE", "").strip()
+    fingerprints = android_fingerprints()
+    if not (package and fingerprints):
+        return JSONResponse([])
+    return JSONResponse(
+        [
+            {
+                "relation": ["delegate_permission/common.handle_all_urls"],
+                "target": {
+                    "namespace": "android_app",
+                    "package_name": package,
+                    "sha256_cert_fingerprints": fingerprints,
+                },
+            }
+        ]
+    )
 
 
 @app.get("/manifest.webmanifest", include_in_schema=False)

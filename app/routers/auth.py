@@ -21,9 +21,11 @@ from app.models import (
     Account,
     ApiKey,
     Budget,
+    BudgetAlert,
     Category,
     GoalContribution,
     PasswordReset,
+    PushSubscription,
     RecurringRule,
     RecurringRun,
     SavingsGoal,
@@ -268,16 +270,30 @@ def delete_account(
     data: DeleteIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
     """Delete the account and all its data for good: operations, accounts, transfers, categories,
-    budgets, recurring payments, goals, keys. Requires the current password. Cannot be undone."""
+    budgets and their sent alerts, recurring payments, goals, keys, notification subscriptions.
+    Requires the current password. Cannot be undone."""
     _check_password(user, data.password, request)
     uid = user.id
     goal_ids = select(SavingsGoal.id).where(SavingsGoal.user_id == uid)
     rule_ids = select(RecurringRule.id).where(RecurringRule.user_id == uid)
+    budget_ids = select(Budget.id).where(Budget.user_id == uid)
     # Explicit order instead of relying on ON DELETE CASCADE: SQLite only enforces
     # foreign keys when asked to, and this must work the same everywhere.
     db.execute(delete(GoalContribution).where(GoalContribution.goal_id.in_(goal_ids)))
     db.execute(delete(RecurringRun).where(RecurringRun.rule_id.in_(rule_ids)))
-    for model in (Transaction, Transfer, RecurringRule, Budget, SavingsGoal, Account, Category, ApiKey, PasswordReset):
+    db.execute(delete(BudgetAlert).where(BudgetAlert.budget_id.in_(budget_ids)))
+    for model in (
+        Transaction,
+        Transfer,
+        RecurringRule,
+        Budget,
+        SavingsGoal,
+        Account,
+        Category,
+        ApiKey,
+        PasswordReset,
+        PushSubscription,
+    ):
         db.execute(delete(model).where(model.user_id == uid))
     db.execute(delete(User).where(User.id == uid))
     db.commit()
