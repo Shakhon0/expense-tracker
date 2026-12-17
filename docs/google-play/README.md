@@ -13,50 +13,7 @@ an Android app that opens https://moi-dengi.onrender.com full screen.
 
 ## Store listing
 
-**App name** (max 30 characters): EN `My Money`, RU `Мои деньги`
-
-**Short description** (max 80):
-
-- EN: `Track spending, budgets and accounts in 16 currencies. Private, no ads.`
-- RU: `Учёт трат, бюджеты и счета в 16 валютах. Без рекламы и слежки.`
-
-**Full description, EN:**
-
-```
-My Money is a simple personal finance tracker: see where your money goes, set limits and keep accounts in different currencies.
-
-• Add an expense in a few taps, with your own categories.
-• Monthly budgets per category, with a notification at 80 % and 100 % of the limit.
-• Accounts and cards in 16 currencies. Totals are converted at the Czech National Bank rate for the day of each payment.
-• Transfers between accounts, savings goals and recurring payments such as rent or subscriptions.
-• Calendar of spending and monthly analytics.
-• Apple Pay and Android payments can be recorded automatically through a personal key.
-• Export everything to Excel or CSV, import from CSV.
-• 8 languages: English, Русский, 中文, Español, हिन्दी, Français, العربية, Português.
-
-Private by design: no ads, no analytics, no tracking cookies. Your data is stored in the EU (Frankfurt) and you can download it or delete your account at any time.
-
-My Money is a tracker for your own records. It does not connect to your bank, does not move money and does not offer loans or investments.
-```
-
-**Full description, RU:**
-
-```
-«Мои деньги» — простой учёт личных финансов: видно, куда уходят деньги, есть лимиты и счета в разных валютах.
-
-• Трата добавляется в несколько касаний, категории — ваши собственные.
-• Бюджеты на месяц по категориям, с уведомлением при 80 % и 100 % лимита.
-• Счета и карты в 16 валютах. Итоги пересчитываются по курсу Чешского национального банка на день каждой операции.
-• Переводы между счетами, цели накоплений и регулярные платежи — аренда, подписки.
-• Календарь трат и аналитика за месяц.
-• Оплаты через Apple Pay и Android могут записываться сами — по личному ключу.
-• Выгрузка всего в Excel или CSV, загрузка из CSV.
-• 8 языков: English, Русский, 中文, Español, हिन्दी, Français, العربية, Português.
-
-Без рекламы, аналитики и следящих cookie. Данные хранятся в ЕС (Франкфурт); их можно скачать или удалить вместе с аккаунтом в любой момент.
-
-«Мои деньги» — это учёт ваших записей. Приложение не подключается к банку, не переводит деньги и не предлагает кредиты или инвестиции.
-```
+Title, short and full description in all 8 languages, written for Play search: [listings.md](listings.md).
 
 **Category:** Finance. **Contains ads:** No. **In-app purchases:** No.
 
