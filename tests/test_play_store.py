@@ -50,3 +50,21 @@ def test_delete_account_page_follows_the_browser_language():
     c = TestClient(app)
     assert '<html lang="fr"' in c.get("/delete-account", headers={"Accept-Language": "fr-FR,fr;q=0.9"}).text
     assert '<html lang="en"' in c.get("/delete-account", headers={"Accept-Language": "ja"}).text
+
+
+def test_static_images_and_fonts_have_real_content_types():
+    c = TestClient(app)
+    r = c.get("/static/screenshots/home.webp")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
+    font = c.get("/static/fonts/onest-latin-wght-normal.woff2")
+    assert font.headers["content-type"] == "font/woff2"
+
+
+def test_manifest_screenshots_exist():
+    import json
+
+    c = TestClient(app)
+    manifest = json.loads(c.get("/manifest.webmanifest").text)
+    assert manifest["id"] == "/"
+    for shot in manifest["screenshots"]:
+        assert c.get(shot["src"]).status_code == 200, shot["src"]

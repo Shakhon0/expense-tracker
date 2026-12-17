@@ -2,6 +2,7 @@
 adds security headers and compression, serves the web app and runs startup tasks."""
 
 import logging
+import mimetypes
 import os
 import re
 from contextlib import asynccontextmanager
@@ -28,6 +29,11 @@ from app.routers import (
     transactions,
 )
 from app.services import money, monitoring, texts
+
+# Slim Docker images lack a full MIME table: without this, .webp and .woff2 are served as
+# application/octet-stream, browsers download them and app stores reject the screenshots.
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("font/woff2", ".woff2")
 
 log = logging.getLogger("uvicorn.error")
 monitoring.init_sentry()  # no-op unless SENTRY_DSN is set
