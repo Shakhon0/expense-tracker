@@ -11,3 +11,10 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Android signing key from PWABuilder: never commit it (the repo is public)
+*.keystore
+*.jks
+signing-key-info.txt
+*.aab
+*.apk
