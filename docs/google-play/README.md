@@ -13,7 +13,7 @@ an Android app that opens https://moi-dengi.onrender.com full screen.
 
 ## Store listing
 
-**App name** (max 30 characters): `Moi Dengi: Expense Tracker`
+**App name** (max 30 characters): EN `My Money`, RU `Мои деньги`
 
 **Short description** (max 80):
 
@@ -23,7 +23,7 @@ an Android app that opens https://moi-dengi.onrender.com full screen.
 **Full description, EN:**
 
 ```
-Moi Dengi is a simple personal finance tracker: see where your money goes, set limits and keep accounts in different currencies.
+My Money is a simple personal finance tracker: see where your money goes, set limits and keep accounts in different currencies.
 
 • Add an expense in a few taps, with your own categories.
 • Monthly budgets per category, with a notification at 80 % and 100 % of the limit.
@@ -36,7 +36,7 @@ Moi Dengi is a simple personal finance tracker: see where your money goes, set l
 
 Private by design: no ads, no analytics, no tracking cookies. Your data is stored in the EU (Frankfurt) and you can download it or delete your account at any time.
 
-Moi Dengi is a tracker for your own records. It does not connect to your bank, does not move money and does not offer loans or investments.
+My Money is a tracker for your own records. It does not connect to your bank, does not move money and does not offer loans or investments.
 ```
 
 **Full description, RU:**
