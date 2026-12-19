@@ -1,7 +1,7 @@
 // Service worker: makes the site installable and opens instantly.
 // The page shell is cached; data (API calls) always comes from the server,
 // so you never see stale numbers.
-const CACHE = "moi-dengi-v10"; // v10: new design (IBM Plex Sans, green ledger palette)
+const CACHE = "moi-dengi-v11"; // v11: shell fetched past the HTTP cache, so a release shows up at once
 const SHELL = ["/", "/manifest.webmanifest", "/static/icons/icon-192.png", "/static/icons/apple-touch-icon.png", "/static/fonts/plex.css",
   "/static/fonts/ibm-plex-sans-cyrillic-wght-normal.woff2", "/static/fonts/ibm-plex-sans-latin-wght-normal.woff2",
   "/static/css/app.css", "/static/js/boot.js",
@@ -9,7 +9,8 @@ const SHELL = ["/", "/manifest.webmanifest", "/static/icons/icon-192.png", "/sta
       "onboarding", "controls", "calendar", "auth", "data", "app"].map((n) => `/static/js/${n}.js`)];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: "reload" skips the browser's HTTP cache, so a new version never stores old files
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -26,7 +27,7 @@ self.addEventListener("fetch", (e) => {
   if (!isShell) return; // API: straight to the network
   // Network first, cache as a fallback (e.g. weak signal in a shop)
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: "no-cache" })
       .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; })
       .catch(() => caches.match(e.request))
   );

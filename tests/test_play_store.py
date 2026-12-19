@@ -68,3 +68,10 @@ def test_manifest_screenshots_exist():
     assert manifest["id"] == "/"
     for shot in manifest["screenshots"]:
         assert c.get(shot["src"]).status_code == 200, shot["src"]
+
+
+def test_site_files_are_revalidated_and_api_is_left_alone():
+    c = TestClient(app)
+    for path in ("/", "/static/css/app.css", "/static/js/core.js", "/static/fonts/plex.css", "/sw.js", "/privacy"):
+        assert c.get(path).headers.get("cache-control") == "no-cache", path
+    assert "cache-control" not in c.get("/health").headers

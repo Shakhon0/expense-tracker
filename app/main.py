@@ -98,7 +98,20 @@ async def security_headers(request, call_next):
         response.headers.setdefault("Content-Security-Policy", CSP)
     if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    if _is_site_file(request.url.path, response.headers.get("content-type", "")):
+        # Revalidate on every use (a cheap 304 when unchanged). Without this, browsers guess a lifetime
+        # and keep showing the old styles and scripts for a while after a release.
+        response.headers.setdefault("Cache-Control", "no-cache")
     return response
+
+
+def _is_site_file(path: str, content_type: str) -> bool:
+    """Pages, styles, scripts, fonts and images of the web app; not API data."""
+    return (
+        path.startswith("/static/")
+        or path in ("/sw.js", "/manifest.webmanifest")
+        or content_type.startswith("text/html")
+    )
 
 
 app.include_router(auth.router)
