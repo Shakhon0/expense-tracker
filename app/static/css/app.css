@@ -70,6 +70,9 @@
 
   .wrap { max-width: 1040px; margin: 0 auto; padding: 0 max(20px, env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
   body { padding-top: env(safe-area-inset-top); }
+  /* iOS home-screen app with a translucent status bar measures the page without the status bar,
+     so anything fixed to the bottom floats that much too high. Stretching the root by that height fixes it. */
+  @media (display-mode: standalone) { html { min-height: calc(100% + env(safe-area-inset-top)); } }
   .top-right { display: flex; align-items: center; gap: 10px; }
   .account { position: relative; }
   .account > button { border: 0; background: var(--surface); width: 44px; height: 44px; border-radius: 50%; cursor: pointer; font-weight: 700; color: var(--primary); }
@@ -561,16 +564,18 @@
     .wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
     /* the cover runs to the screen edges and up under the status bar, together with the top bar */
     body { padding-top: 0; }
-    #app[data-screen="ops"] .top { background: var(--hero-bg); color: var(--hero-ink); margin: 0 -20px; padding: calc(12px + env(safe-area-inset-top)) 20px 4px; }
+    /* the top bar sits clear of the status bar and the notch on every screen */
+    .top { padding-top: calc(20px + env(safe-area-inset-top)); }
+    #app[data-screen="ops"] .top { background: var(--hero-bg); color: var(--hero-ink); margin: 0 -20px; padding: calc(20px + env(safe-area-inset-top)) 20px 4px; }
     #app[data-screen="ops"] .top .month, #app[data-screen="ops"] .top .icon-round, #app[data-screen="ops"] .top .account > button { background: var(--hero-track); color: var(--hero-ink); }
     #app[data-screen="ops"] .top .month button { color: var(--hero-ink); }
     .hero { margin: 0 -20px; border-radius: 0; padding: 16px 20px 28px; }
     /* tab bar: a floating pill above the home indicator */
-    .nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 30; margin: 0; width: min(420px, calc(100vw - 24px)); border-radius: 999px; padding: 6px; border: 1px solid var(--line); box-shadow: 0 8px 28px var(--shadow); gap: 2px; background: var(--surface); }
+    .nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(8px, calc(env(safe-area-inset-bottom) - 14px)); z-index: 30; margin: 0; width: min(420px, calc(100vw - 24px)); border-radius: 999px; padding: 6px; border: 1px solid var(--line); box-shadow: 0 8px 28px var(--shadow); gap: 2px; background: var(--surface); }
     .nav .tab { flex-direction: column; gap: 2px; font-size: 11px; font-weight: 600; padding: 6px 2px; border-radius: 999px; }
     .nav .tab[aria-selected="true"] { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
     .tabs { margin: 0; }
-    .toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
+    .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
     .row { grid-template-columns: 40px 1fr auto; }
     .row-actions { margin-top: -4px; }
   }
