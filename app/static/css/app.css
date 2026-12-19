@@ -1,56 +1,58 @@
 /* Styles of the web app (index.html). Colors and sizes are CSS variables at the top; dark theme overrides them. */
   :root {
-    --bg: #F2F3F6;
-    --surface: #FFFFFF;
-    --ink: #161A26;
-    --muted: #6B7285;
-    --line: #E7E9EE;
-    --fill: #F2F3F6;          /* filled inputs and icon wells */
-    --primary: #2F3DB8;
+    /* "A ledger": white ruled page, green-black ink, the deep green of its cloth cover on the balance. */
+    --bg: #FFFFFF;
+    --surface: #F4F6F5;       /* cards */
+    --ink: #0E1512;
+    --muted: #56605B;
+    --line: #E1E4E2;
+    --fill: #EEF1EF;          /* filled inputs, quick buttons and icon wells */
+    --primary: #0B5D3B;
     --primary-ink: #FFFFFF;
-    --income: #13805A;
-    --income-soft: #E2F3EC;
-    --expense: #C33549;
-    --expense-soft: #FBE7EA;
-    --radius-lg: 20px;
-    --radius: 16px;
-    --radius-sm: 12px;
+    --income: #0B5D3B;
+    --income-soft: #E6F2EC;
+    --expense: #C4161C;
+    --expense-soft: #FBEAEA;
+    --radius-lg: 18px;
+    --radius: 14px;
+    --radius-sm: 10px;
     /* "inverse" surfaces: pressed buttons, chips, toast */
-    --inverse-bg: #1B2130;
+    --inverse-bg: #0E1512;
     --inverse-fg: #FFFFFF;
-    /* the big balance card */
-    --hero-bg: #1B2130;
-    --hero-muted: #A9B0C3;
-    --hero-track: #2E3547;
-    --hero-legend: #C9CEDB;
-    --warn-bg: #FFF4E0; --warn-fg: #7A4B00; --over-fg: #8E1F30;
-    --shadow: rgba(20, 26, 45, .18);
+    /* the balance cover */
+    --hero-bg: #0B4F33;
+    --hero-ink: #FFFFFF;
+    --hero-muted: #B9D8C9;
+    --hero-track: rgba(255, 255, 255, .22);
+    --hero-legend: #DCEDE4;
+    --warn-bg: #FBF1DC; --warn-fg: #8A5A00; --over-fg: #C4161C;
+    --shadow: rgba(14, 21, 18, .16);
     color-scheme: light;
-    font-family: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
     color: var(--ink);
     background: var(--bg);
   }
   :root[data-theme="dark"] {
-    --bg: #0E121B;
-    --surface: #181E2B;
-    --ink: #E9EDF5;
-    --muted: #98A1B6;
-    --line: #262D3D;
-    --fill: #222A3A;
-    --primary: #6F7DFF;
+    --bg: #0B0F0D;
+    --surface: #151A17;
+    --ink: #F2F5F3;
+    --muted: #9BA6A0;
+    --line: #2A322E;
+    --fill: #1D2420;
+    --primary: #1E8A5A;
     --primary-ink: #FFFFFF;
-    --income: #3DD195;
-    --income-soft: #133227;
-    --expense: #FF6F86;
-    --expense-soft: #3A1A22;
-    --inverse-bg: #E9EDF5;
-    --inverse-fg: #0E121B;
-    /* lighter blue card so it stands out from the dark background */
-    --hero-bg: #3A4FD8;
-    --hero-muted: #D9DEFF;
-    --hero-track: rgba(255, 255, 255, .22);
-    --hero-legend: #EEF0FF;
-    --warn-bg: #3A2E12; --warn-fg: #F6CF7A; --over-fg: #FFB3BF;
+    --income: #5BC896;
+    --income-soft: #12281E;
+    --expense: #FF5A4F;
+    --expense-soft: #2E1614;
+    --inverse-bg: #F2F5F3;
+    --inverse-fg: #0B0F0D;
+    --hero-bg: #0D3727;
+    --hero-ink: #FFFFFF;
+    --hero-muted: #A9CDBB;
+    --hero-track: rgba(255, 255, 255, .18);
+    --hero-legend: #CFE6DA;
+    --warn-bg: #2C2210; --warn-fg: #E3A53A; --over-fg: #FF5A4F;
     --shadow: rgba(0, 0, 0, .5);
     color-scheme: dark;
   }
@@ -139,17 +141,15 @@
   #monthLabel { min-width: 112px; text-align: center; }
 
   /* Hero */
-  .hero { background: var(--hero-bg); color: #fff; border-radius: var(--radius-lg); padding: 32px; display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: end; }
+  .hero { background: var(--hero-bg); color: var(--hero-ink); border-radius: var(--radius-lg); padding: 32px; display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: end; }
   .hero-label { color: var(--hero-muted); font-size: 15px; margin: 0 0 4px; }
   .hero-balance { font-size: clamp(44px, 8vw, 76px); font-weight: 800; letter-spacing: -0.035em; line-height: 1; margin: 0; }
   .hero-balance small { font-size: 0.4em; font-weight: 600; letter-spacing: 0; color: var(--hero-muted); margin-left: 6px; }
   .hero-sub { display: flex; gap: 28px; margin-top: 22px; flex-wrap: wrap; }
   .hero-sub div { font-size: 15px; color: var(--hero-muted); }
-  .hero-sub b { display: block; font-size: 22px; color: #fff; font-weight: 700; }
-  .hero-sub .in b::before { content: "+ "; color: #5FD3A3; }
-  .hero-sub .out b::before { content: "− "; color: #FF8A99; }
-  .btn-add { border: 0; background: #fff; color: #1B2130; font-weight: 700; padding: 16px 26px; border-radius: 999px; cursor: pointer; font-size: 17px; white-space: nowrap; }
-  .btn-add:hover { background: #E7EAFF; }
+  .hero-sub b { display: block; font-size: 22px; color: var(--hero-ink); font-weight: 600; }
+  .btn-add { border: 0; background: #fff; color: var(--hero-bg); font-weight: 700; padding: 16px 26px; border-radius: 999px; cursor: pointer; font-size: 17px; white-space: nowrap; }
+  .btn-add:hover { background: var(--hero-legend); }
 
   .spend { grid-column: 1 / -1; }
   .spend-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--hero-track); gap: 2px; }
@@ -445,34 +445,39 @@
     .filters #periodSeg button { font-size: 14px; padding: 6px 4px; }
   }
 
-  /* ================= Redesign: flat, minimal (Kaspi-like), our colours ================= */
+  /* ================= Design: "the ledger" (from the Lovable mock-up, Dec 2026) =================
+     A white ruled page of entries under a deep green cover that carries the month's balance.
+     Strict: small exact corners, semibold type, fixed-width figures, no shadows on cards. */
   .wrap { max-width: 760px; }
   .top { padding: 16px 0 14px; }
   .month, .icon-round, .account > button { background: var(--surface); }
 
-  /* Hero: flat navy card, no button inside */
+  /* The cover: the month's balance on deep green */
   .hero { display: block; padding: 24px 24px 22px; border-radius: var(--radius-lg); }
-  .hero-label { font-size: 15px; }
-  .hero-balance { font-size: clamp(40px, 11vw, 60px); letter-spacing: -0.03em; }
+  .hero-label { font-size: 13px; line-height: 18px; }
+  .hero-balance { font-size: clamp(40px, 11vw, 56px); font-weight: 600; letter-spacing: -1px; line-height: 1.15; }
+  .hero-balance small { font-size: 22px; }
   .hero-sub { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .hero-sub b { font-size: 19px; }
+  .hero-sub div { font-size: 13px; }
+  .hero-sub b { font-size: 17px; line-height: 22px; font-variant-numeric: tabular-nums; }
   .spend { margin-top: 20px; }
-  .spend-bar { height: 8px; }
+  .spend-bar { height: 6px; }
   .spend-legend { font-size: 13px; }
 
-  /* Quick actions under the card */
-  .qa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 18px 0 6px; }
-  .qa button { border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0; color: var(--ink); font-size: 13px; font-weight: 500; }
-  .qa .ico { width: 54px; height: 54px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; color: var(--primary); transition: transform .15s ease, background .15s ease; }
-  .qa button:first-child .ico { background: var(--primary); color: #fff; }
-  .qa button:hover .ico { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
-  .qa button:first-child:hover .ico { background: var(--primary); filter: brightness(1.08); }
+  /* Quick actions: three equal buttons in a row under the cover */
+  .qa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 6px; }
+  .qa #qaCal { display: none; }  /* the calendar opens from the month control in the top bar */
+  .qa button { border: 0; background: var(--fill); border-radius: var(--radius-sm); min-height: 52px; cursor: pointer; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; color: var(--ink); font-size: 15px; font-weight: 600; }
+  .qa .ico { width: auto; height: auto; border-radius: 0; background: transparent; display: grid; place-items: center; color: var(--ink); }
+  .qa .ico svg { width: 18px; height: 18px; }
+  .qa button:hover { background: var(--line); }
+  .qa button:first-child .ico { background: transparent; color: var(--ink); }
 
   /* Navigation: bottom bar on phones, a quiet row on wider screens */
   .nav { display: flex; gap: 4px; margin: 20px 0 16px; background: var(--surface); border-radius: var(--radius); padding: 5px; }
   .nav .tab { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 12px; padding: 10px 8px; margin: 0; color: var(--muted); font-weight: 600; font-size: 15px; background: transparent; cursor: pointer; }
   .nav .tab svg { flex: none; }
-  .nav .tab[aria-selected="true"] { color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, var(--surface)); }
+  .nav .tab[aria-selected="true"] { color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
   .nav .tab:hover { color: var(--ink); }
   .nav .tab[aria-selected="true"]:hover { color: var(--primary); }
 
@@ -489,10 +494,13 @@
   .row-title { font-weight: 600; font-size: 16px; }
   .row-note { font-size: 13.5px; }
   .amt { font-size: 16px; }
-  #list .row { cursor: pointer; grid-template-columns: 40px 1fr auto; }
+  #list .rows { background: transparent; }
+  #list .row { cursor: pointer; grid-template-columns: 40px 1fr auto; padding: 12px 0; }
+  #list .row + .row::before { left: 54px; }
+  #list .dot { border-radius: var(--radius-sm); }
   #list .row:hover { background: color-mix(in srgb, var(--fill) 60%, var(--surface)); }
   #list .row-actions { display: none; }
-  .day h3 { font-size: 13.5px; margin: 0 0 8px 6px; }
+  .day h3 { font-size: 15px; font-weight: 600; margin: 24px 0 4px; }
   .acc-kind svg { color: var(--primary); }
   .dot.acc-kind { background: var(--fill) !important; }
 
@@ -520,7 +528,7 @@
   .goal .track, .budget .track { height: 8px; }
   .track { background: var(--fill); }
   .type-switch { background: var(--fill); }
-  dialog { border-radius: 22px; box-shadow: 0 24px 60px var(--shadow); }
+  dialog { border-radius: var(--radius-lg); box-shadow: 0 24px 60px var(--shadow); }
   .amount-input input { border-bottom-width: 1px; }
 
   /* Home card and quick actions only on the Home screen; other sections are screens of their own */
@@ -551,17 +559,23 @@
 
   @media (max-width: 760px) {
     .wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-    .hero { padding: 22px 20px 20px; }
-    .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; border-radius: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); gap: 0; }
-    .nav .tab { flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; padding: 6px 2px; background: transparent !important; }
+    /* the cover runs to the screen edges and up under the status bar, together with the top bar */
+    body { padding-top: 0; }
+    #app[data-screen="ops"] .top { background: var(--hero-bg); color: var(--hero-ink); margin: 0 -20px; padding: calc(12px + env(safe-area-inset-top)) 20px 4px; }
+    #app[data-screen="ops"] .top .month, #app[data-screen="ops"] .top .icon-round, #app[data-screen="ops"] .top .account > button { background: var(--hero-track); color: var(--hero-ink); }
+    #app[data-screen="ops"] .top .month button { color: var(--hero-ink); }
+    .hero { margin: 0 -20px; border-radius: 0; padding: 16px 20px 28px; }
+    /* tab bar: a floating pill above the home indicator */
+    .nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 30; margin: 0; width: min(420px, calc(100vw - 24px)); border-radius: 999px; padding: 6px; border: 1px solid var(--line); box-shadow: 0 8px 28px var(--shadow); gap: 2px; background: var(--surface); }
+    .nav .tab { flex-direction: column; gap: 2px; font-size: 11px; font-weight: 600; padding: 6px 2px; border-radius: 999px; }
+    .nav .tab[aria-selected="true"] { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
     .tabs { margin: 0; }
     .toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
     .row { grid-template-columns: 40px 1fr auto; }
     .row-actions { margin-top: -4px; }
   }
   @media (max-width: 420px) {
-    .qa .ico { width: 50px; height: 50px; }
-    .qa button { font-size: 12px; }
+    .qa button { font-size: 14px; gap: 6px; }
   }
 
   /* ================= Motion ================= */

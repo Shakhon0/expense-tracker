@@ -35,7 +35,7 @@ function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   $("themeBtn").innerHTML = t === "dark" ? ICON_SUN : ICON_MOON;
   $("themeBtn").setAttribute("aria-label", t === "dark" ? T("Включить светлую тему") : T("Включить тёмную тему"));
-  document.querySelector('meta[name="theme-color"]').setAttribute("content", t === "dark" ? "#0E121B" : "#1B2130");
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", t === "dark" ? "#0D3727" : "#0B4F33");
 }
 $("themeBtn").onclick = () => {
   const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";

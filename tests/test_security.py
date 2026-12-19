@@ -180,8 +180,8 @@ def test_privacy_page_and_no_third_party_fonts():
     anon = TestClient(app)
     r = anon.get("/privacy")
     assert r.status_code == 200 and "GDPR" in r.text and "uoou.gov.cz" in r.text
-    assert anon.get("/static/fonts/onest.css").status_code == 200
-    assert anon.get("/static/fonts/onest-cyrillic-wght-normal.woff2").status_code == 200
+    assert anon.get("/static/fonts/plex.css").status_code == 200
+    assert anon.get("/static/fonts/ibm-plex-sans-cyrillic-wght-normal.woff2").status_code == 200
     for page in ("/", "/privacy", "/phone"):
         html = anon.get(page).text
         assert "googleapis" not in html and "gstatic" not in html, page

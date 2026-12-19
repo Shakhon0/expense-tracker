@@ -56,7 +56,7 @@ def test_static_images_and_fonts_have_real_content_types():
     c = TestClient(app)
     r = c.get("/static/screenshots/home.webp")
     assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
-    font = c.get("/static/fonts/onest-latin-wght-normal.woff2")
+    font = c.get("/static/fonts/ibm-plex-sans-latin-wght-normal.woff2")
     assert font.headers["content-type"] == "font/woff2"
 
 

@@ -1,7 +1,7 @@
-:root { --bg: #F3F4F7; --surface: #fff; --ink: #1B2130; --muted: #5F6779; --line: #E3E6EC; --primary: #2F3DB8; color-scheme: light dark; }
-@media (prefers-color-scheme: dark) { :root { --bg: #0F1320; --surface: #171C2C; --ink: #E8EAF0; --muted: #9AA2B5; --line: #262C3F; --primary: #8B97FF; } }
+:root { --bg: #FFFFFF; --surface: #F4F6F5; --ink: #0E1512; --muted: #56605B; --line: #E1E4E2; --primary: #0B5D3B; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0B0F0D; --surface: #151A17; --ink: #F2F5F3; --muted: #9BA6A0; --line: #2A322E; --primary: #5BC896; } }
 html { background: var(--bg); }
-body { margin: 0; font-family: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); line-height: 1.6; font-size: 17px; }
+body { margin: 0; font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); line-height: 1.6; font-size: 17px; }
 main { max-width: 68ch; margin: 0 auto; padding: 28px 20px 64px; }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
 .back { color: var(--primary); text-decoration: none; font-weight: 600; }

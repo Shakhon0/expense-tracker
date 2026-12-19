@@ -1,9 +1,9 @@
 // Service worker: makes the site installable and opens instantly.
 // The page shell is cached; data (API calls) always comes from the server,
 // so you never see stale numbers.
-const CACHE = "moi-dengi-v9"; // v9: manifest with id and screenshots (Google Play)
-const SHELL = ["/", "/manifest.webmanifest", "/static/icons/icon-192.png", "/static/icons/apple-touch-icon.png", "/static/fonts/onest.css",
-  "/static/fonts/onest-cyrillic-wght-normal.woff2", "/static/fonts/onest-latin-wght-normal.woff2",
+const CACHE = "moi-dengi-v10"; // v10: new design (IBM Plex Sans, green ledger palette)
+const SHELL = ["/", "/manifest.webmanifest", "/static/icons/icon-192.png", "/static/icons/apple-touch-icon.png", "/static/fonts/plex.css",
+  "/static/fonts/ibm-plex-sans-cyrillic-wght-normal.woff2", "/static/fonts/ibm-plex-sans-latin-wght-normal.woff2",
   "/static/css/app.css", "/static/js/boot.js",
   ...["core", "home", "budgets", "recurring", "transactions", "accounts", "goals", "automation", "forms",
       "onboarding", "controls", "calendar", "auth", "data", "app"].map((n) => `/static/js/${n}.js`)];
