@@ -105,6 +105,9 @@ class TransferCreate(BaseModel):
     )
     date: Day | None = None
     description: str | None = Field(default=None, max_length=255)
+    currency: Currency | None = Field(
+        default=None, description="Currency `amount` was typed in; converted to the account's. Default: the account's"
+    )
 
 
 class TransferOut(BaseModel):
@@ -127,6 +130,9 @@ class TransactionCreate(BaseModel):
     description: str | None = Field(default=None, max_length=255)
     category_id: int | None = None
     account_id: int | None = Field(default=None, description="If omitted, the main account")
+    currency: Currency | None = Field(
+        default=None, description="Currency `amount` was typed in; converted to the account's. Default: the account's"
+    )
 
 
 class TransactionUpdate(BaseModel):
@@ -137,6 +143,9 @@ class TransactionUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=255)
     category_id: int | None = None
     account_id: int | None = None
+    currency: Currency | None = Field(
+        default=None, description="Currency `amount` was typed in; converted to the account's. Default: the account's"
+    )
 
 
 class TransactionOut(BaseModel):
@@ -221,6 +230,9 @@ class RecurringCreate(BaseModel):
     day_of_month: int = Field(ge=1, le=31)
     start_date: Day | None = None  # default: today
     account_id: int | None = None
+    currency: Currency | None = Field(
+        default=None, description="Currency `amount` was typed in; converted to the account's. Default: the account's"
+    )
 
 
 class RecurringUpdate(BaseModel):
@@ -231,6 +243,9 @@ class RecurringUpdate(BaseModel):
     day_of_month: int | None = Field(default=None, ge=1, le=31)
     active: bool | None = None
     account_id: int | None = None
+    currency: Currency | None = Field(
+        default=None, description="Currency `amount` was typed in; converted to the account's. Default: the account's"
+    )
 
 
 class RecurringOut(BaseModel):

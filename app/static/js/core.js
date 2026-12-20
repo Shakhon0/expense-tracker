@@ -39,6 +39,19 @@ const curName = (() => {
 const curLabel = (code) => `${CUR[code]} — ${curName(code)}`;
 // Without a currency an amount is in the user's main currency (state.base).
 const money = (v, cur) => { cur = cur || state.base; return fmt.format(Number(v)) + " " + (CUR[cur] || cur); };
+// Forms and lists work in the main currency; an account keeps its own. ČNB rates are crowns for one unit.
+function convertCur(amount, from, to) {
+  if (from === to) return Number(amount);
+  const r = (c) => (c === "CZK" ? 1 : Number(state.rates?.[c]));
+  return r(from) && r(to) ? Number(amount) * r(from) / r(to) : null;
+}
+// What to show for an operation or payment: the amount in the main currency, plus the account's own when it differs.
+function shownAmount(amount, base, cur) {
+  cur = cur || "CZK";
+  const main = base != null ? Number(base) : cur === state.base ? Number(amount) : convertCur(amount, cur, state.base);
+  if (main == null) return { main: money(amount, cur), extra: "" };
+  return { main: money(main), extra: cur !== state.base ? money(amount, cur) : "" };
+}
 const parseAmount = (v) => { const raw = String(v || "").replace(/[\s\u00a0]/g, "").replace(",", "."); return raw ? Number(raw) : NaN; };
 const pct = (v) => new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 }).format(v) + "%";
 const pad = (n) => String(n).padStart(2, "0");

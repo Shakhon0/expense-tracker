@@ -20,7 +20,7 @@ async function loadRules() {
       <div class="dot" style="background:${catColor(r.category?.id)}" aria-hidden="true">${esc(name[0].toUpperCase())}</div>
       <div class="row-main"><div class="row-title">${esc(r.description || name)}${r.active ? "" : `<span class="pill">${T("на паузе")}</span>`}</div>
         <div class="row-note">${T("Каждый месяц {0}{1}{2}", dayWord(r.day_of_month), r.next_date ? ` ${T("· следующий")} <b>${niceDate(r.next_date)}</b>` : "", r.description ? ` · ${esc(name)}` : "")}</div></div>
-      <div class="amt num ${r.type}">${r.type === "income" ? "+" : "−"}${money(r.amount, r.account?.currency)}</div>
+      <div class="amt num ${r.type}">${r.type === "income" ? "+" : "−"}${shownAmount(r.amount, r.amount_base, r.account?.currency).main}</div>
       <div class="row-actions">
         <button class="icon-btn" data-rule-toggle="${r.id}" aria-label="${r.active ? T("Поставить на паузу") : T("Возобновить")}" title="${r.active ? T("Пауза") : T("Возобновить")}">${r.active ? ICON_PAUSE : ICON_PLAY}</button>
         <button class="icon-btn" data-rule-edit="${r.id}" aria-label="${T("Изменить")}">✎</button>

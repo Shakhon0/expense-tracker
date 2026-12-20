@@ -13,7 +13,7 @@ from app.core.dates import today
 from app.core.security import get_current_user
 from app.models import Category, RecurringRun, Transaction, TransactionType, User
 from app.schemas import QuickSuggestion, TransactionCreate, TransactionOut, TransactionPage, TransactionUpdate
-from app.services.money import base_amount, resolve_account, user_with_base
+from app.services.money import base_amount, resolve_account, typed_amount, user_with_base
 from app.services.push import notify_after_expense
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
@@ -52,13 +52,11 @@ def create_transaction(
 ):
     check_category(db, data.category_id, data.type, user)
     account = resolve_account(db, data.account_id, user)
-    values = data.model_dump(exclude={"account_id"})
-    tx = Transaction(
-        **values,
-        user_id=user.id,
-        account_id=account.id,
-        amount_base=base_amount(db, data.amount, account.currency, data.date, user.base_currency),
+    values = data.model_dump(exclude={"account_id", "currency"})
+    values["amount"], amount_base = typed_amount(
+        db, data.amount, data.currency, account.currency, data.date, user.base_currency
     )
+    tx = Transaction(**values, user_id=user.id, account_id=account.id, amount_base=amount_base)
     db.add(tx)
     db.commit()
     notify_after_expense(background, db, user, tx)  # budget at 80 % / over the limit → notification
@@ -199,6 +197,7 @@ def update_transaction(
 ):
     tx = _get_or_404(db, tx_id, user)
     changes = data.model_dump(exclude_unset=True)
+    typed = changes.pop("currency", None)  # the currency the new amount was typed in
     for field in ("amount", "type", "date"):
         if field in changes and changes[field] is None:
             raise HTTPException(422, f"{field} cannot be null")
@@ -214,9 +213,13 @@ def update_transaction(
     if {"amount", "date", "account_id"} & changes.keys():
         db.flush()
         db.refresh(tx, ["account"])
-        tx.amount_base = base_amount(
-            db, tx.amount, tx.account.currency if tx.account else "CZK", tx.date, user.base_currency
-        )
+        account_currency = tx.account.currency if tx.account else "CZK"
+        if "amount" in changes and typed:
+            tx.amount, tx.amount_base = typed_amount(
+                db, changes["amount"], typed, account_currency, tx.date, user.base_currency
+            )
+        else:
+            tx.amount_base = base_amount(db, tx.amount, account_currency, tx.date, user.base_currency)
     db.commit()
     if {"amount", "type", "date", "category_id", "account_id"} & changes.keys():
         notify_after_expense(background, db, user, tx)

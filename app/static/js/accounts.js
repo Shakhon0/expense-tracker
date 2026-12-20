@@ -117,13 +117,20 @@ $("accRemove").onclick = async () => {
   $("accDialog").close(); toast(T("Готово")); refresh();
 };
 
+function trTypedCurrency(src, dst) { return src && dst && src.currency === dst.currency ? state.base : src?.currency || state.base; }
 function trAccounts() { return [state.allAccounts.find((a) => a.id === Number($("trFrom").value)), state.allAccounts.find((a) => a.id === Number($("trTo").value))]; }
 function updateTransferForm() {
   const [src, dst] = trAccounts();
   const differ = src && dst && src.currency !== dst.currency;
-  $("trAmountLabel").textContent = src ? `${T("Сумма, {0}", CUR[src.currency])}` : T("Сумма");
+  // between two accounts in one currency the amount is typed in the main currency, like everywhere;
+  // between currencies the form keeps each account's own (that is what the bank shows)
+  const typed = trTypedCurrency(src, dst);
+  $("trAmountLabel").textContent = src ? `${T("Сумма, {0}", CUR[typed])}` : T("Сумма");
   $("trToRow").hidden = !differ;
-  $("trRateNote").hidden = !differ;
+  const a0 = parseAmount($("trAmount").value);
+  const est = !differ && src && typed !== src.currency && a0 > 0 ? convertCur(a0, typed, src.currency) : null;
+  $("trRateNote").hidden = !differ && est == null;
+  if (!differ && est != null) $("trRateNote").textContent = T("≈ {0} по курсу ЧНБ", money(est.toFixed(2), src.currency));
   if (differ) {
     $("trAmountToLabel").textContent = `${T("Пришло, {0}", CUR[dst.currency])}`;
     const a = parseAmount($("trAmount").value), rs = Number(state.rates[src.currency]), rd = Number(state.rates[dst.currency]);
@@ -153,7 +160,7 @@ $("trForm").onsubmit = async (e) => {
   if (!src || !dst || src.id === dst.id) return ($("trError").textContent = T("Выберите два разных счёта"));
   const amount = parseAmount($("trAmount").value);
   if (!(amount > 0)) return ($("trError").textContent = T("Введите сумму больше нуля"));
-  const body = { from_account_id: src.id, to_account_id: dst.id, amount: amount.toFixed(2), date: $("trDate").value || null, description: $("trNote").value.trim() || null };
+  const body = { from_account_id: src.id, to_account_id: dst.id, amount: amount.toFixed(2), currency: trTypedCurrency(src, dst), date: $("trDate").value || null, description: $("trNote").value.trim() || null };
   if (!$("trToRow").hidden && $("trAmountTo").value.trim()) {
     const to = parseAmount($("trAmountTo").value);
     if (!(to > 0)) return ($("trError").textContent = T("«Пришло» — сумма больше нуля"));

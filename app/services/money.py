@@ -70,6 +70,20 @@ def base_amount(db: Session, amount: Decimal, currency: str, on: date, base: str
         raise HTTPException(503, f"Exchange rate for {currency} is not available yet, try again later") from None
 
 
+def typed_amount(
+    db: Session, amount: Decimal, typed: str | None, account_currency: str, on: date, base: str
+) -> tuple[Decimal, Decimal]:
+    """An amount typed in any currency (the app's forms use the main one) →
+    (the amount in the account's currency, the amount in the main currency), by ČNB rates of `on`.
+    The account keeps its real currency, so switching the main currency back loses nothing."""
+    typed = typed or account_currency
+    in_account = base_amount(db, amount, typed, on, account_currency)
+    in_base = base_amount(db, amount, typed, on, base)
+    if in_account <= 0:
+        raise HTTPException(422, "The amount is too small for this account's currency")
+    return in_account, in_base
+
+
 def recompute_base(db: Session, user: User) -> int:
     """After the main currency changes: recount every operation's amount_base.
     Returns how many could not be converted yet (no rate) — backfill finishes them later."""

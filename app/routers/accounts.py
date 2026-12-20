@@ -222,16 +222,21 @@ def create_transfer(data: TransferCreate, db: Session = Depends(get_db), user: U
     if src.id == dst.id:
         raise HTTPException(422, "Choose two different accounts")
     day = data.date or today()
+    amount = data.amount
+    if data.currency and data.currency != src.currency:  # typed in another currency (the main one)
+        amount = base_amount(db, amount, data.currency, day, src.currency)
+        if amount <= 0:
+            raise HTTPException(422, "The amount is too small for this account's currency")
     amount_to = data.amount_to
     if src.currency == dst.currency:
-        amount_to = data.amount
+        amount_to = amount
     elif amount_to is None:
-        amount_to = base_amount(db, data.amount, src.currency, day, dst.currency)
+        amount_to = base_amount(db, amount, src.currency, day, dst.currency)
     t = Transfer(
         user_id=user.id,
         from_account_id=src.id,
         to_account_id=dst.id,
-        amount_from=data.amount.quantize(Decimal("0.01")),
+        amount_from=amount.quantize(Decimal("0.01")),
         amount_to=amount_to.quantize(Decimal("0.01")),
         date=day,
         description=data.description,

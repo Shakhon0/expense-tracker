@@ -5,11 +5,11 @@ state.quick = []; state.notesLoaded = false;
 function quickChip(q, i) {
   const name = q.description || q.category?.name || (q.type === "income" ? T("Доход") : T("Расход"));
   const letter = (q.category?.name || name)[0].toUpperCase();
-  const cur = q.account?.currency || "CZK";
-  const title = `${name}${q.description && q.category ? " · " + q.category.name : ""}: ${money(q.amount, cur)}`;
+  const shown = shownAmount(q.amount, q.amount_base, q.account?.currency).main;
+  const title = `${name}${q.description && q.category ? " · " + q.category.name : ""}: ${shown}`;
   return `<button type="button" class="qchip" data-quick="${i}" title="${esc(title)}" aria-label="${T("Добавить: {0}", esc(title))}">
     <i style="background:${catColor(q.category?.id)}" aria-hidden="true">${esc(letter)}</i>${esc(name)}
-    <b class="num ${q.type}">${q.type === "income" ? "+" : ""}${money(q.amount, cur)}</b></button>`;
+    <b class="num ${q.type}">${q.type === "income" ? "+" : ""}${shown}</b></button>`;
 }
 async function loadQuick() {
   try { state.quick = await api("/transactions/suggestions?limit=8"); } catch { state.quick = []; }
@@ -29,7 +29,7 @@ function applyQuick(q) {
   state.txCat = q.category ? q.category.id : null;
   renderTxCats();
   if (q.account && state.accounts.some((a) => a.id === q.account.id)) { state.txAcc = q.account.id; renderTxAccounts(); }
-  $("txAmount").value = String(Number(q.amount)).replace(".", ",");
+  setTxAmount(q.amount, q.amount_base, q.account?.currency);
   $("txNote").value = q.description || "";
   $("txError").textContent = "";
   setTimeout(() => { $("txAmount").focus(); $("txAmount").select(); }, 30); // easy to type a different sum
@@ -123,12 +123,12 @@ function renderList() {
     html += `<div class="day"><h3><span>${dayTitle(day)}</span><span class="num">${sum >= 0 ? "+" : "−"}${money(Math.abs(sum))}</span></h3><div class="rows">`;
     for (const t of txs) {
       const name = t.category ? t.category.name : (t.type === "income" ? T("Доход") : T("Расход"));
-      const cur = t.account?.currency || "CZK";
+      const cur = t.account?.currency || "CZK", shown = shownAmount(t.amount, t.amount_base, cur);
       const notes = [t.description, state.allAccounts.length > 1 && t.account ? t.account.name : null, t.source === "apple_pay" ? "Apple Pay" : t.source === "android" ? "Android" : null].filter(Boolean);
-      html += `<div class="row${t.id === state.flashId ? " flash" : ""}" data-edit="${t.id}" role="button" tabindex="0" aria-label="${T("{0}, {1} {2}. Изменить", esc(name), t.type === "income" ? T("доход") : T("расход"), money(t.amount, cur))}">
+      html += `<div class="row${t.id === state.flashId ? " flash" : ""}" data-edit="${t.id}" role="button" tabindex="0" aria-label="${T("{0}, {1} {2}. Изменить", esc(name), t.type === "income" ? T("доход") : T("расход"), shown.main)}">
         <div class="dot" style="background:${catColor(t.category?.id)}" aria-hidden="true">${esc(name[0].toUpperCase())}</div>
         <div class="row-main"><div class="row-title">${esc(name)}</div>${notes.length ? `<div class="row-note">${notes.map(esc).join(" · ")}</div>` : ""}</div>
-        <div class="amt num ${t.type}">${t.type === "income" ? "+" : "−"}${money(t.amount, cur)}${cur !== state.base && t.amount_base != null ? `<small>≈ ${money(t.amount_base)}</small>` : ""}</div>
+        <div class="amt num ${t.type}">${t.type === "income" ? "+" : "−"}${shown.main}${shown.extra ? `<small>${shown.extra}</small>` : ""}</div>
         <div class="row-actions">
           <button class="icon-btn" data-edit="${t.id}" aria-label="${T("Изменить")}">✎</button>
           <button class="icon-btn" data-del="${t.id}" aria-label="${T("Удалить")}">✕</button>
@@ -172,7 +172,30 @@ function renderTxAccounts() {
   if (cur && !list.some((a) => a.id === cur.id)) list.push(cur); // editing an operation on an archived account
   $("rowAccount").hidden = list.length < 2;
   $("txAccounts").innerHTML = list.map((a) => `<button type="button" class="chip" data-acc="${a.id}" aria-pressed="${cur && cur.id === a.id}" style="display:inline-flex;align-items:center;gap:6px">${KIND_ICON_SM[a.kind] || ""}${esc(a.name)}${a.currency !== state.base ? ` (${CUR[a.currency]})` : ""}</button>`).join("");
-  $("txCur").textContent = CUR[cur?.currency || "CZK"];
+  $("txCur").textContent = CUR[state.base];  // amounts are typed in the main currency
+  updateTxConversion();
+}
+// Under the amount: what it will be on an account in another currency.
+function updateTxConversion() {
+  const acc = currentTxAccount(), note = $("txConv");
+  const a = parseAmount($("txAmount").value);
+  const est = acc && acc.currency !== state.base && a > 0 ? convertCur(a, state.base, acc.currency) : null;
+  note.hidden = est == null;
+  if (est != null) note.textContent = T("≈ {0} на счёт «{1}» по курсу ЧНБ", money(est.toFixed(2), acc.currency), acc.name);
+}
+$("txAmount").addEventListener("input", updateTxConversion);
+// Puts a stored amount into the form in the main currency and remembers it, so an unchanged
+// amount is not sent back (re-converting it could move the account's sum by a heller).
+function setTxAmount(amount, base, cur) {
+  let v = "";
+  if (amount != null) {
+    cur = cur || "CZK";
+    let main = base != null ? Number(base) : cur === state.base ? Number(amount) : convertCur(amount, cur, state.base);
+    if (main == null) main = Number(amount);
+    v = String(Math.round(main * 100) / 100).replace(".", ",");
+  }
+  $("txAmount").value = v;
+  state.txAmountShown = v;
 }
 $("txAccounts").addEventListener("click", (e) => {
   const b = e.target.closest("[data-acc]"); if (!b) return;
@@ -198,7 +221,7 @@ function openRule(rule = null) {
   setMode("rule", rule);
   state.editing = rule;
   $("txTitle").textContent = rule ? T("Изменить регулярный платёж") : T("Регулярный платёж");
-  $("txAmount").value = rule ? String(Number(rule.amount)).replace(".", ",") : "";
+  setTxAmount(rule?.amount, rule?.amount_base, rule?.account?.currency);
   $("txDay").value = rule ? rule.day_of_month : new Date().getDate();
   $("txNote").value = rule?.description ?? "";
   $("txNote").placeholder = T("Например, аренда комнаты");
@@ -216,7 +239,7 @@ function openTx(tx = null) {
   $("txNote").placeholder = T("Например, продукты в Lidl");
   state.editing = tx;
   $("txTitle").textContent = tx ? T("Изменить операцию") : T("Новая операция");
-  $("txAmount").value = tx ? String(Number(tx.amount)).replace(".", ",") : "";
+  setTxAmount(tx?.amount, tx?.amount_base, tx?.account?.currency);
   $("txDate").value = tx ? tx.date : iso(new Date());
   $("txNote").value = tx?.description ?? "";
   $("txError").textContent = "";
@@ -236,7 +259,8 @@ async function saveTx(e) {
   if (!raw || !isFinite(amount) || amount <= 0) { $("txError").textContent = T("Введите сумму больше нуля, например 250 или 99,90"); $("txAmount").focus(); return; }
   if (state.mode === "rule") return saveRule(amount);
   if (!$("txDate").value) { $("txError").textContent = T("Укажите дату"); return; }
-  const body = { amount: amount.toFixed(2), type: state.txType, date: $("txDate").value, description: $("txNote").value.trim() || null, category_id: state.txCat, account_id: currentTxAccount()?.id ?? null };
+  const body = { amount: amount.toFixed(2), currency: state.base, type: state.txType, date: $("txDate").value, description: $("txNote").value.trim() || null, category_id: state.txCat, account_id: currentTxAccount()?.id ?? null };
+  if (state.editing && $("txAmount").value === state.txAmountShown) { delete body.amount; delete body.currency; }
   try {
     const saved = state.editing
       ? await api(`/transactions/${state.editing.id}`, { method: "PATCH", body: JSON.stringify(body) })
@@ -250,7 +274,7 @@ async function saveTx(e) {
     const d = new Date(body.date + "T00:00:00"), next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
     try {
       await api("/recurring", { method: "POST", body: JSON.stringify({
-        amount: body.amount, type: body.type, category_id: body.category_id, description: body.description,
+        amount: body.amount, currency: body.currency, type: body.type, category_id: body.category_id, description: body.description,
         account_id: body.account_id, day_of_month: d.getDate(), start_date: iso(next) }) });
       repeatNote = T(" и будет повторяться каждый месяц");
     } catch (err) { toast(T("Операция сохранена, но повтор не создан: ") + err.message, true); }
@@ -273,7 +297,8 @@ async function saveTx(e) {
   refresh();
 }
 async function saveRule(amount) {
-  const body = { amount: amount.toFixed(2), category_id: state.txCat, description: $("txNote").value.trim() || null, day_of_month: Number($("txDay").value), account_id: currentTxAccount()?.id ?? null };
+  const body = { amount: amount.toFixed(2), currency: state.base, category_id: state.txCat, description: $("txNote").value.trim() || null, day_of_month: Number($("txDay").value), account_id: currentTxAccount()?.id ?? null };
+  if (state.editing && $("txAmount").value === state.txAmountShown) { delete body.amount; delete body.currency; }
   try {
     if (state.editing) await api(`/recurring/${state.editing.id}`, { method: "PATCH", body: JSON.stringify(body) });
     else await api("/recurring", { method: "POST", body: JSON.stringify({ ...body, type: state.txType }) });
@@ -284,7 +309,7 @@ async function saveRule(amount) {
 }
 async function deleteTx(id) {
   const t = state.items.find((x) => x.id === id) || state.editing;
-  const ok = await confirmBox(T("Удалить операцию?"), t ? `${T("{0}, {1}. Вернуть её не получится.", t.category?.name ?? (t.type === "income" ? T("Доход") : T("Расход")), money(t.amount, t.account?.currency))}` : "");
+  const ok = await confirmBox(T("Удалить операцию?"), t ? `${T("{0}, {1}. Вернуть её не получится.", t.category?.name ?? (t.type === "income" ? T("Доход") : T("Расход")), shownAmount(t.amount, t.amount_base, t.account?.currency).main)}` : "");
   if (!ok) return;
   try { await api(`/transactions/${id}`, { method: "DELETE" }); } catch (e) { toast(e.message, true); return; }
   $("txDialog").close();

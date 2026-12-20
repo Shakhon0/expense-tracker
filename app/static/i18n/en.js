@@ -522,5 +522,7 @@ window.I18N_DICT = {
 "Включите уведомления о лимитах": "Turn on limit notifications",
 "Первые шаги": "First steps",
 "{0} из {1}": "{0} of {1}",
-"готово": "done"
+"готово": "done",
+"≈ {0} на счёт «{1}» по курсу ЧНБ": "≈ {0} to «{1}» at the ČNB rate",
+"≈ {0} по курсу ЧНБ": "≈ {0} at the ČNB rate"
 };

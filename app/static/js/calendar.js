@@ -68,7 +68,7 @@ async function showDay(key) {
       const name = t.category ? t.category.name : (t.type === "income" ? T("Доход") : T("Расход"));
       return `<div class="row"><div class="dot" style="background:${catColor(t.category?.id)}" aria-hidden="true">${esc(name[0].toUpperCase())}</div>
         <div class="row-main"><div class="row-title">${esc(name)}</div>${t.description ? `<div class="row-note">${esc(t.description)}</div>` : ""}</div>
-        <div class="amt num ${t.type}">${t.type === "income" ? "+" : "−"}${money(t.amount, t.account?.currency)}${t.account && t.account.currency !== state.base && t.amount_base != null ? `<small>≈ ${money(t.amount_base)}</small>` : ""}</div>
+        <div class="amt num ${t.type}">${t.type === "income" ? "+" : "−"}${shownAmount(t.amount, t.amount_base, t.account?.currency).main}${t.account && t.account.currency !== state.base ? `<small>${money(t.amount, t.account.currency)}</small>` : ""}</div>
         <div class="row-actions"><button class="icon-btn" data-cal-edit="${t.id}" aria-label="${T("Изменить")}">✎</button></div></div>`;
     }).join("")}</div>` : `<p style="color:var(--muted)">${T("В этот день операций не было.")}</p>`}
     <button class="btn btn-ghost" id="dayAdd" style="margin-top:12px">${T("+ Добавить операцию на этот день")}</button></div>`;

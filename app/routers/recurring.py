@@ -10,11 +10,11 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.database import get_db
 from app.core.dates import today as local_today
 from app.core.security import get_current_user
-from app.models import RecurringRule, RecurringRun, Transaction, User
+from app.models import Account, RecurringRule, RecurringRun, Transaction, User
 from app.routers.transactions import check_category
 from app.schemas import RecurringApplyResult, RecurringCreate, RecurringOut, RecurringUpdate
 from app.services import rates
-from app.services.money import default_account, resolve_account
+from app.services.money import default_account, resolve_account, typed_amount
 
 router = APIRouter(prefix="/recurring", tags=["recurring"])
 
@@ -140,9 +140,14 @@ def create_rule(data: RecurringCreate, db: Session = Depends(get_db), user: User
     """Create a recurring payment. Operations are created from start_date: if the payment day is
     today, the operation appears at once, otherwise on the next payment day."""
     check_category(db, data.category_id, data.type, user)
-    values = data.model_dump()
+    values = data.model_dump(exclude={"currency"})
     values["start_date"] = values["start_date"] or local_today()
-    values["account_id"] = resolve_account(db, data.account_id, user).id
+    account = resolve_account(db, data.account_id, user)
+    values["account_id"] = account.id
+    # a payment is charged in the account's currency: an amount typed in another one is converted at today's rate
+    values["amount"] = typed_amount(db, data.amount, data.currency, account.currency, local_today(), account.currency)[
+        0
+    ]
     rule = RecurringRule(**values, user_id=user.id)
     db.add(rule)
     db.commit()
@@ -160,6 +165,7 @@ def update_rule(
     """Changes apply to future months; operations already created stay as they are."""
     rule = _get_or_404(db, rule_id, user)
     changes = data.model_dump(exclude_unset=True)
+    typed = changes.pop("currency", None)
     for field in ("amount", "day_of_month", "active"):
         if field in changes and changes[field] is None:
             raise HTTPException(422, f"{field} cannot be null")
@@ -167,6 +173,12 @@ def update_rule(
         check_category(db, changes["category_id"], rule.type, user)
     if "account_id" in changes:
         changes["account_id"] = resolve_account(db, changes["account_id"], user, keep=rule.account_id).id
+    if typed and changes.get("amount") is not None:
+        account_id = changes.get("account_id", rule.account_id)
+        account = db.get(Account, account_id) if account_id else default_account(db, user.id)
+        changes["amount"] = typed_amount(
+            db, changes["amount"], typed, account.currency, local_today(), account.currency
+        )[0]
     for key, value in changes.items():
         setattr(rule, key, value)
     db.commit()
