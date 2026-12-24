@@ -7,5 +7,6 @@ pyjwt>=2.8
 alembic>=1.13
 openpyxl>=3.1      # Excel export
 sentry-sdk[fastapi]>=3.0   # error reports, only active when SENTRY_DSN is set
+anthropic>=2.0     # the assistant (Claude), only active when ANTHROPIC_API_KEY is set
 pywebpush>=2.0    # budget notifications (Web Push)
 # The PostgreSQL driver (psycopg) is installed only on the server, see Dockerfile.

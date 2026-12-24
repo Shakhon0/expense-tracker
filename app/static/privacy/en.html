@@ -12,7 +12,7 @@
 <main data-operator-prefix=", run by " data-contact-prefix=" at ">
   <div class="top"><a class="back" href="/">← My Money</a><nav class="langs"><a href="/privacy?lang=ru" lang="ru">Русский</a> <a href="/privacy?lang=en" lang="en" aria-current="page">English</a> <a href="/privacy?lang=zh" lang="zh">中文</a> <a href="/privacy?lang=es" lang="es">Español</a> <a href="/privacy?lang=hi" lang="hi">हिन्दी</a> <a href="/privacy?lang=fr" lang="fr">Français</a> <a href="/privacy?lang=ar" lang="ar">العربية</a> <a href="/privacy?lang=pt" lang="pt">Português</a></nav></div>
   <h1>How My Money handles your data</h1>
-  <p class="updated">Effective from 14 December 2026</p>
+  <p class="updated">Effective from 24 December 2026</p>
 
   <div class="short">
     <p><b>In short:</b></p>
@@ -38,6 +38,7 @@
     <tr><td>Personal keys for automations</td><td>Only a hash of the key and the date it was last used.</td></tr>
     <tr><td>Notification subscription, if you turned notifications on: the address of your device’s notification service and encryption keys</td><td>To tell you when 80% or 100% of a budget limit is spent. Deleted when you turn notifications off.</td></tr>
     <tr><td>IP address</td><td>Temporarily, only in the server’s memory, to limit password guessing. Never written to the database. The host Render keeps its own technical request logs (IP, time) for a limited time.</td></tr>
+    <tr><td>Questions to the assistant, if you use it</td><td>The question and the data needed to answer it (amounts, categories, comments, accounts) are passed to Anthropic so the Claude model can answer. We don’t keep the conversation — only the number of questions per day, for the daily limit.</td></tr>
   </table>
   <p class="muted">We don’t ask for or store card numbers, bank passwords or ID documents. Please don’t write them in transaction notes.</p>
 
@@ -52,6 +53,7 @@
     <li><b>GitHub, Inc.</b> (USA): the project’s code; it also keeps weekly database backups, encrypted with a password (AES-256), for up to 90 days.</li>
     <li><b>Google</b> (Gmail): only to send “Reset password” emails when you ask for one.</li>
     <li><b>Apple, Google or Mozilla</b>: the notification service of your phone or browser, if you turned notifications on. They deliver an encrypted message with the category name and amounts.</li>
+    <li><b>Anthropic, PBC</b> (USA): the Claude model behind the “Ask about your money” assistant; it receives the question and the data needed to answer it, only when you ask. It does not use them to train its models.</li>
   </ul>
   <p>The servers with your data are in the EU, but the providers are US companies, so their staff and support services may access it from outside the EU. We download exchange rates from the Czech National Bank’s website; none of your data is sent there. Fonts and all site files load from our own server, without Google Fonts or similar services.</p>
 

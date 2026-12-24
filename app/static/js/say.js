@@ -11,6 +11,8 @@ const canListen = Boolean(Listen) && !navigator.standalone;
 async function sayPhrase(text) {
   text = text.trim();
   if (!text) { $("sayText").focus(); return; }
+  // a question («сколько я потратил на кафе?») goes to the assistant instead of becoming an operation
+  if (ask.enabled && /[?？؟]\s*$/.test(text)) { $("sayText").value = ""; openAsk(text); return; }
   let draft;
   try {
     draft = await api("/transactions/parse", { method: "POST", body: JSON.stringify({ text }) });

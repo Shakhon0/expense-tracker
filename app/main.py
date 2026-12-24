@@ -17,6 +17,7 @@ from app.core.database import SessionLocal, engine
 from app.core.db_upgrade import upgrade_database
 from app.routers import (
     accounts,
+    assistant,
     auth,
     automation,
     budgets,
@@ -125,6 +126,7 @@ app.include_router(accounts.router)
 app.include_router(goals.router)
 app.include_router(automation.router)
 app.include_router(notifications.router)
+app.include_router(assistant.router)
 
 
 @app.get("/health", tags=["system"])

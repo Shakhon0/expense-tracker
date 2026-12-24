@@ -87,6 +87,11 @@ async function api(path, opts = {}) {
   return data;
 }
 function translate(msg) {
+  if (msg.includes("Assistant is off")) return T("Помощник на этом сервере пока не подключён");
+  if (msg.includes("Assistant daily limit")) return T("На сегодня вопросы закончились — лимит обновится завтра");
+  if (msg.includes("Assistant is busy")) return T("Помощник сейчас перегружен — попробуйте через минуту");
+  if (msg.includes("Assistant is unavailable")) return T("Помощник временно недоступен — попробуйте позже");
+  if (msg.includes("Assistant could not answer")) return T("Не получилось ответить — попробуйте задать вопрос по-другому");
   if (msg.includes("Email already registered")) return T("Этот email уже зарегистрирован — попробуйте войти");
   if (msg.includes("needs columns date and amount")) return T("В первой строке файла нужны колонки «Дата» и «Сумма»");
   if (msg.includes("The file is empty")) return T("Файл пустой");

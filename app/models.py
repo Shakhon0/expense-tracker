@@ -263,3 +263,16 @@ class AppSecret(Base):
 
     name: Mapped[str] = mapped_column(String(50), primary_key=True)
     value: Mapped[str] = mapped_column(Text)
+
+
+class AssistantUsage(Base):
+    """How many questions a user asked the assistant on a day, for the daily limit.
+    Only the count is kept: the questions and answers themselves are never stored."""
+
+    __tablename__ = "assistant_usage"
+    __table_args__ = (UniqueConstraint("user_id", "day", name="uq_assistant_usage"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    day: Mapped[date] = mapped_column(Date)
+    count: Mapped[int] = mapped_column(default=0)

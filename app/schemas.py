@@ -391,3 +391,28 @@ class PaymentHook(BaseModel):
 class PaymentHookResult(BaseModel):
     status: str  # "created" | "duplicate"
     transaction: TransactionOut
+
+
+# ---------------------------------------------------------------- assistant
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
+class AskIn(BaseModel):
+    messages: list[ChatMessage] = Field(
+        min_length=1, max_length=40, description="The conversation so far, oldest first; the last one is the question"
+    )
+
+
+class AskOut(BaseModel):
+    answer: str
+    left_today: int
+
+
+class AssistantStatus(BaseModel):
+    enabled: bool
+    daily_limit: int
+    left_today: int

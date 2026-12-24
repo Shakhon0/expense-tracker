@@ -78,6 +78,7 @@ async function startApp(greeting = "", isNew = false) {
   if (greeting) toast(greeting);
   // the server writes exports, import errors and notifications in this language
   api("/auth/settings", { method: "PATCH", body: JSON.stringify({ lang: LANG }) }).catch(() => {});
+  loadAssistant(); // in parallel: shows the assistant's buttons as soon as the server answers
   try { await Promise.all([loadCategories(), loadAccounts()]); } catch (e) { if (store.get(TOKEN_KEY)) toast(T("Сервер не отвечает. Проверьте, что он запущен."), true); return; }
   if (isNew && !state.categories.length) {
     // a new account starts with a ready set of categories; they can be renamed or deleted later

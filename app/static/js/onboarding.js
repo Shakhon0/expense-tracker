@@ -34,7 +34,7 @@ $("onboard").addEventListener("click", (e) => {
   if (e.target.closest("[data-onb-hide]")) { onb.hidden = true; store.set("md_onboard_hide", "1"); renderOnboarding(); return; }
   const b = e.target.closest("[data-onb]"); if (b) onboardingSteps()[Number(b.dataset.onb)].go();
 });
-const MORE_SCREENS = ["more", "recurring", "cats"];
+const MORE_SCREENS = ["more", "recurring", "cats", "ask"];
 function showTab(name) {
   const navName = MORE_SCREENS.includes(name) ? "more" : name;
   document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === navName));
@@ -47,6 +47,7 @@ $("panel-more").addEventListener("click", (e) => {
   const b = e.target.closest("[data-more]"); if (!b) return;
   const act = b.dataset.more;
   if (act === "recurring" || act === "cats") return showTab(act);
+  if (act === "ask") return openAsk();
   if (act === "lang") return $("langDialog").showModal();
   if (act === "notify") return openNotify();
   const target = { base: "baseCurBtn", auto: "autoBtn", data: "dataBtn", pw: "changePwBtn", logout: "logoutBtn", delete: "deleteAccBtn", theme: "themeBtn" }[act];

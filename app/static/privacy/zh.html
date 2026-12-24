@@ -12,7 +12,7 @@
 <main data-operator-prefix="，由 " data-contact-prefix="：">
   <div class="top"><a class="back" href="/">← 我的钱</a><nav class="langs"><a href="/privacy?lang=ru" lang="ru">Русский</a> <a href="/privacy?lang=en" lang="en">English</a> <a href="/privacy?lang=zh" lang="zh" aria-current="page">中文</a> <a href="/privacy?lang=es" lang="es">Español</a> <a href="/privacy?lang=hi" lang="hi">हिन्दी</a> <a href="/privacy?lang=fr" lang="fr">Français</a> <a href="/privacy?lang=ar" lang="ar">العربية</a> <a href="/privacy?lang=pt" lang="pt">Português</a></nav></div>
   <h1>“我的钱”如何处理你的数据</h1>
-  <p class="updated">自 2026 年 12 月 14 日起生效</p>
+  <p class="updated">自 2026 年 12 月 24 日起生效</p>
 
   <div class="short">
     <p><b>简而言之：</b></p>
@@ -38,6 +38,7 @@
     <tr><td>自动化个人密钥</td><td>只保存密钥的哈希值和最后使用日期。</td></tr>
     <tr><td>通知订阅（仅当你开启通知时）：你设备的通知服务地址和加密密钥</td><td>用于在预算用到 80% 或 100% 时提醒你。关闭通知后即删除。</td></tr>
     <tr><td>IP 地址</td><td>仅临时保存在服务器内存中，用于限制密码猜测，不写入数据库。托管商 Render 会在有限时间内保存技术访问日志（IP、时间）。</td></tr>
+    <tr><td>向助手提出的问题（如果你使用助手）</td><td>问题及回答所需的数据（金额、分类、备注、账户）会传给 Anthropic，由 Claude 模型作答。我们不保存对话，只记录每天的提问次数，用于每日限额。</td></tr>
   </table>
   <p class="muted">我们不会索取或保存银行卡号、银行密码或身份证件信息。请不要把它们写进交易备注。</p>
 
@@ -52,6 +53,7 @@
     <li><b>GitHub, Inc.</b>（美国）：项目代码仓库；同时保存每周一次、用密码加密（AES-256）的数据库备份，最多 90 天。</li>
     <li><b>Google</b>（Gmail）：仅在你申请时发送“重置密码”邮件。</li>
     <li><b>Apple、Google 或 Mozilla</b>：如果你开启了通知，它们是你手机或浏览器的通知服务，负责投递包含分类名称和金额的加密消息。</li>
+    <li><b>Anthropic, PBC</b>（美国）：“问问你的钱”助手所用的 Claude 模型；只在你提问时接收问题和回答所需的数据，不用于训练模型。</li>
   </ul>
   <p>存放你数据的服务器位于欧盟，但服务商是美国公司，因此其员工和支持部门可能从欧盟以外访问这些数据。我们从捷克国家银行网站下载汇率，不会向其发送你的任何数据。字体和网站文件都从我们自己的服务器加载，不使用 Google Fonts 等服务。</p>
 

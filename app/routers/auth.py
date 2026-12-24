@@ -20,6 +20,7 @@ from app.core.security import create_token, get_current_user, hash_password, utc
 from app.models import (
     Account,
     ApiKey,
+    AssistantUsage,
     Budget,
     BudgetAlert,
     Category,
@@ -270,7 +271,7 @@ def delete_account(
     data: DeleteIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
     """Delete the account and all its data for good: operations, accounts, transfers, categories,
-    budgets and their sent alerts, recurring payments, goals, keys, notification subscriptions.
+    budgets and their sent alerts, recurring payments, goals, keys, notification subscriptions, assistant counters.
     Requires the current password. Cannot be undone."""
     _check_password(user, data.password, request)
     uid = user.id
@@ -293,6 +294,7 @@ def delete_account(
         ApiKey,
         PasswordReset,
         PushSubscription,
+        AssistantUsage,
     ):
         db.execute(delete(model).where(model.user_id == uid))
     db.execute(delete(User).where(User.id == uid))

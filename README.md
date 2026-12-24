@@ -18,6 +18,11 @@ recurring payments, analytics, and Apple Pay payments that record themselves. Th
 ## What it does
 
 - **Operations**: income and expenses with categories, notes, search, filters, one-tap repeats of frequent payments.
+- **Assistant «Ask about your money»** (Claude Haiku 5.5 with tool use): "how much did I spend on cafés this month?",
+  "compare with last month", "will I stay within my budgets?". The model gets read-only tools (period summary,
+  monthly trend, operation search, accounts, budgets, goals, recurring payments) that run on the server and only see
+  the asking user's rows; nothing is written and the chat isn't stored. Daily limit per user, clear errors when the
+  API is down or out of credit, tests with a scripted fake model.
 - **Quick entry by voice or text**: type or say "coffee at Starbucks 150 crowns" and the form opens filled in —
   amount, currency, date ("yesterday", "20.12") and a category learned from your past operations. Rule-based, no AI.
 - **Accounts in any of 16 currencies** (CZK, EUR, USD, GBP, KZT, UAH, PLN…) and transfers between them.
@@ -157,6 +162,7 @@ Every push to `main` deploys automatically. Configuration is environment variabl
 | `DATABASE_URL` | PostgreSQL connection string (required in production) |
 | `SECRET_KEY` | signs login tokens |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` | password reset emails (optional) |
+| `ANTHROPIC_API_KEY` | the assistant (optional; `ASSISTANT_DAILY_LIMIT`, default 30 questions a day) |
 | `SENTRY_DSN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | error reports (optional) |
 | `CONTACT_EMAIL`, `OPERATOR_NAME` | shown on the privacy page |
 | `SHORTCUT_URL` | ready-made Apple Pay shortcut (optional) |

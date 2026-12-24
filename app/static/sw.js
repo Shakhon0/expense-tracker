@@ -1,12 +1,12 @@
 // Service worker: makes the site installable and opens instantly.
 // The page shell is cached; data (API calls) always comes from the server,
 // so you never see stale numbers.
-const CACHE = "moi-dengi-v12"; // v12: quick entry by voice or text (say.js)
+const CACHE = "moi-dengi-v13"; // v13: the assistant (ask.js)
 const SHELL = ["/", "/manifest.webmanifest", "/static/icons/icon-192.png", "/static/icons/apple-touch-icon.png", "/static/fonts/plex.css",
   "/static/fonts/ibm-plex-sans-cyrillic-wght-normal.woff2", "/static/fonts/ibm-plex-sans-latin-wght-normal.woff2",
   "/static/css/app.css", "/static/js/boot.js",
   ...["core", "home", "budgets", "recurring", "transactions", "accounts", "goals", "automation", "forms",
-      "say", "onboarding", "controls", "calendar", "auth", "data", "app"].map((n) => `/static/js/${n}.js`)];
+      "say", "ask", "onboarding", "controls", "calendar", "auth", "data", "app"].map((n) => `/static/js/${n}.js`)];
 
 self.addEventListener("install", (e) => {
   // cache: "reload" skips the browser's HTTP cache, so a new version never stores old files

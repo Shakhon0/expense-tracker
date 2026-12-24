@@ -479,6 +479,38 @@
   .say-btn.listening { color: var(--expense); animation: pulse 1.2s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .45; } }
 
+  /* Assistant: a short chat about your own money */
+  .ask-head { justify-content: space-between; margin-bottom: 0; }
+  .ask-intro { background: var(--surface); border-radius: var(--radius-lg); padding: 22px 20px; }
+  .ask-badge { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--primary); color: var(--primary-ink); margin-bottom: 14px; }
+  .ask-lead { font-size: 18px; font-weight: 650; line-height: 1.35; margin: 0 0 12px; }
+  .ask-points { margin: 0 0 18px; padding-inline-start: 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .ask-points li + li { margin-top: 6px; }
+  .ask-intro .btn { width: 100%; }
+  .mi-ask { color: var(--primary); }
+  .ask-log { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+  .ask-msg { max-width: 86%; padding: 10px 14px; border-radius: 18px; line-height: 1.45; font-size: 15px; overflow-wrap: anywhere; }
+  .ask-msg.me { align-self: flex-end; background: var(--primary); color: var(--primary-ink); border-end-end-radius: 6px; white-space: pre-wrap; }
+  .ask-msg.bot { align-self: flex-start; background: var(--surface); border-end-start-radius: 6px; }
+  .ask-msg.bot p { margin: 0; }
+  .ask-msg.bot p + p, .ask-msg.bot p + ul, .ask-msg.bot ul + p { margin-top: 8px; }
+  .ask-msg.bot ul { margin: 0; padding-inline-start: 18px; }
+  .ask-msg.bot strong { font-weight: 700; }
+  .ask-typing { display: flex; gap: 5px; padding: 14px 16px; }
+  .ask-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: askdot 1.2s infinite ease-in-out; }
+  .ask-typing i:nth-child(2) { animation-delay: .15s; }
+  .ask-typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes askdot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+  .ask-error { color: var(--expense); font-size: 14px; margin: 0; }
+  .ask-sugg { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .ask-sugg .chip { text-align: start; }
+  .ask-form { display: flex; gap: 8px; align-items: flex-end; margin: 0 0 6px; background: var(--fill); border-radius: var(--radius-sm); padding: 4px 4px 4px 14px; }
+  .ask-form:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 45%, transparent); }
+  .ask-form textarea { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; padding: 11px 0; outline: none; resize: none; max-height: 140px; }
+  .ask-form textarea::placeholder { color: var(--muted); }
+  .say-btn:disabled { opacity: .5; cursor: default; }
+  .ask-left { font-size: 13px; text-align: center; margin: 6px 0 0; }
+
   /* Quick actions: three equal buttons in a row under the cover */
   .qa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 6px; }
   .qa #qaCal { display: none; }  /* the calendar opens from the month control in the top bar */
