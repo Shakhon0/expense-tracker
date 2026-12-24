@@ -172,14 +172,15 @@ function renderTxAccounts() {
   if (cur && !list.some((a) => a.id === cur.id)) list.push(cur); // editing an operation on an archived account
   $("rowAccount").hidden = list.length < 2;
   $("txAccounts").innerHTML = list.map((a) => `<button type="button" class="chip" data-acc="${a.id}" aria-pressed="${cur && cur.id === a.id}" style="display:inline-flex;align-items:center;gap:6px">${KIND_ICON_SM[a.kind] || ""}${esc(a.name)}${a.currency !== state.base ? ` (${CUR[a.currency]})` : ""}</button>`).join("");
-  $("txCur").textContent = CUR[state.base];  // amounts are typed in the main currency
+  $("txCur").textContent = CUR[state.txTyped || state.base];  // amounts are typed in the main currency (or the one said aloud)
   updateTxConversion();
 }
 // Under the amount: what it will be on an account in another currency.
 function updateTxConversion() {
   const acc = currentTxAccount(), note = $("txConv");
   const a = parseAmount($("txAmount").value);
-  const est = acc && acc.currency !== state.base && a > 0 ? convertCur(a, state.base, acc.currency) : null;
+  const typed = state.txTyped || state.base;
+  const est = acc && acc.currency !== typed && a > 0 ? convertCur(a, typed, acc.currency) : null;
   note.hidden = est == null;
   if (est != null) note.textContent = T("≈ {0} на счёт «{1}» по курсу ЧНБ", money(est.toFixed(2), acc.currency), acc.name);
 }
@@ -211,6 +212,7 @@ function setTxType(type) {
 }
 function setMode(mode, editing) {
   state.mode = mode;
+  state.txTyped = state.base;
   $("rowDate").hidden = mode === "rule";
   $("rowDay").hidden = mode !== "rule";
   $("rowRepeat").hidden = mode === "rule" || !!editing;
@@ -259,7 +261,7 @@ async function saveTx(e) {
   if (!raw || !isFinite(amount) || amount <= 0) { $("txError").textContent = T("Введите сумму больше нуля, например 250 или 99,90"); $("txAmount").focus(); return; }
   if (state.mode === "rule") return saveRule(amount);
   if (!$("txDate").value) { $("txError").textContent = T("Укажите дату"); return; }
-  const body = { amount: amount.toFixed(2), currency: state.base, type: state.txType, date: $("txDate").value, description: $("txNote").value.trim() || null, category_id: state.txCat, account_id: currentTxAccount()?.id ?? null };
+  const body = { amount: amount.toFixed(2), currency: state.txTyped || state.base, type: state.txType, date: $("txDate").value, description: $("txNote").value.trim() || null, category_id: state.txCat, account_id: currentTxAccount()?.id ?? null };
   if (state.editing && $("txAmount").value === state.txAmountShown) { delete body.amount; delete body.currency; }
   try {
     const saved = state.editing

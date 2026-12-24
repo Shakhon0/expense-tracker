@@ -148,6 +148,23 @@ class TransactionUpdate(BaseModel):
     )
 
 
+class PhraseIn(BaseModel):
+    text: str = Field(min_length=1, max_length=300, description="A phrase like «кофе в Старбаксе 150 крон вчера»")
+
+
+class PhraseDraft(BaseModel):
+    """A draft operation read from a phrase. Nothing is saved: the app shows it for confirmation."""
+
+    understood: bool = Field(description="True when an amount was found")
+    type: TransactionType
+    amount: Decimal | None = None
+    currency: Currency = Field(description="Said in the phrase, otherwise the main currency")
+    date: Date
+    description: str | None = None
+    category_id: int | None = None
+    category_name: str | None = None
+
+
 class TransactionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int

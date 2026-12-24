@@ -524,5 +524,14 @@ window.I18N_DICT = {
 "{0} из {1}": "{0} sur {1}",
 "готово": "fait",
 "≈ {0} на счёт «{1}» по курсу ЧНБ": "≈ {0} sur « {1} » au taux de la ČNB",
-"≈ {0} по курсу ЧНБ": "≈ {0} au taux de la ČNB"
+"≈ {0} по курсу ЧНБ": "≈ {0} au taux de la ČNB",
+"Быстрая запись": "Saisie rapide",
+"Быстрая запись: скажите или напишите, например «кофе в Старбаксе 150 крон»": "Saisie rapide : dites ou tapez, par exemple « café chez Starbucks 150 couronnes »",
+"Например: кофе 79": "Par exemple : café 79",
+"Сказать голосом": "Dicter",
+"Записать": "Ajouter",
+"Не нашёл сумму. Скажите, например: «кофе 79» или «зарплата 30 000»": "Montant introuvable. Essayez « café 79 » ou « salaire 30 000 »",
+"Проверьте и сохраните": "Vérifiez et enregistrez",
+"Слушаю…": "J’écoute…",
+"Разрешите доступ к микрофону в настройках браузера": "Autorisez le micro dans les réglages du navigateur"
 };

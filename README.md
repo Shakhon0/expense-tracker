@@ -18,6 +18,8 @@ recurring payments, analytics, and Apple Pay payments that record themselves. Th
 ## What it does
 
 - **Operations**: income and expenses with categories, notes, search, filters, one-tap repeats of frequent payments.
+- **Quick entry by voice or text**: type or say "coffee at Starbucks 150 crowns" and the form opens filled in —
+  amount, currency, date ("yesterday", "20.12") and a category learned from your past operations. Rule-based, no AI.
 - **Accounts in any of 16 currencies** (CZK, EUR, USD, GBP, KZT, UAH, PLN…) and transfers between them.
   Totals are converted into the user's main currency by the **Czech National Bank** rate of each operation's day.
 - **Budgets**: a monthly limit per category; a **push notification** at 80 % and when the limit is exceeded.

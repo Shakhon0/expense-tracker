@@ -12,7 +12,16 @@ from app.core.database import get_db
 from app.core.dates import today
 from app.core.security import get_current_user
 from app.models import Category, RecurringRun, Transaction, TransactionType, User
-from app.schemas import QuickSuggestion, TransactionCreate, TransactionOut, TransactionPage, TransactionUpdate
+from app.schemas import (
+    PhraseDraft,
+    PhraseIn,
+    QuickSuggestion,
+    TransactionCreate,
+    TransactionOut,
+    TransactionPage,
+    TransactionUpdate,
+)
+from app.services import phrase
 from app.services.money import base_amount, resolve_account, typed_amount, user_with_base
 from app.services.push import notify_after_expense
 
@@ -180,6 +189,36 @@ def frequent_descriptions(
         .limit(limit)
     ).all()
     return [r[0] for r in rows]
+
+
+@router.post("/parse", response_model=PhraseDraft)
+def parse_phrase(data: PhraseIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Reads a spoken or typed phrase («сегодня купил кофе в Старбаксе 150 крон») into a draft operation.
+    Nothing is saved: the app shows the draft and the person confirms it with POST /transactions."""
+    draft = phrase.parse(data.text, today())
+    categories = db.scalars(select(Category).where(Category.user_id == user.id)).all()
+    history = db.execute(
+        select(Transaction.description, Transaction.category_id)
+        .where(
+            Transaction.user_id == user.id,
+            Transaction.type == draft.type,
+            Transaction.description.is_not(None),
+            Transaction.category_id.is_not(None),
+        )
+        .order_by(Transaction.date.desc(), Transaction.id.desc())
+        .limit(500)
+    ).all()
+    category = phrase.choose_category(categories, [(d, c) for d, c in history], draft)
+    return PhraseDraft(
+        understood=draft.amount is not None,
+        type=draft.type,
+        amount=draft.amount,
+        currency=draft.currency or user.base_currency,
+        date=draft.date or today(),
+        description=draft.description,
+        category_id=category.id if category else None,
+        category_name=category.name if category else None,
+    )
 
 
 @router.get("/{tx_id}", response_model=TransactionOut)

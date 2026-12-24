@@ -524,5 +524,14 @@ window.I18N_DICT = {
 "{0} из {1}": "{0} de {1}",
 "готово": "hecho",
 "≈ {0} на счёт «{1}» по курсу ЧНБ": "≈ {0} en «{1}» al tipo del ČNB",
-"≈ {0} по курсу ЧНБ": "≈ {0} al tipo del ČNB"
+"≈ {0} по курсу ЧНБ": "≈ {0} al tipo del ČNB",
+"Быстрая запись": "Registro rápido",
+"Быстрая запись: скажите или напишите, например «кофе в Старбаксе 150 крон»": "Registro rápido: di o escribe, por ejemplo «café en Starbucks 150 coronas»",
+"Например: кофе 79": "Por ejemplo: café 79",
+"Сказать голосом": "Decirlo en voz",
+"Записать": "Añadir",
+"Не нашёл сумму. Скажите, например: «кофе 79» или «зарплата 30 000»": "No encontré el importe. Prueba «café 79» o «salario 30 000»",
+"Проверьте и сохраните": "Revisa y guarda",
+"Слушаю…": "Escuchando…",
+"Разрешите доступ к микрофону в настройках браузера": "Permite el acceso al micrófono en los ajustes del navegador"
 };

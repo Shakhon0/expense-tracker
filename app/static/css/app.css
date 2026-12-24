@@ -467,6 +467,18 @@
   .spend-bar { height: 6px; }
   .spend-legend { font-size: 13px; }
 
+  /* Quick entry: one line for voice (the keyboard's dictation or the mic button) or text */
+  .say { display: flex; gap: 8px; align-items: center; margin: 8px 0 4px; background: var(--fill); border-radius: var(--radius-sm); padding: 4px 4px 4px 14px; }
+  .say input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; padding: 10px 0; outline: none; }
+  .say input::placeholder { color: var(--muted); }
+  .say:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 45%, transparent); }
+  .say-btn { flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+  .say-btn:hover { color: var(--ink); }
+  .say-go { background: var(--primary); color: var(--primary-ink); }
+  .say-go:hover { color: var(--primary-ink); filter: brightness(1.08); }
+  .say-btn.listening { color: var(--expense); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
+
   /* Quick actions: three equal buttons in a row under the cover */
   .qa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 6px; }
   .qa #qaCal { display: none; }  /* the calendar opens from the month control in the top bar */
@@ -535,7 +547,7 @@
   .amount-input input { border-bottom-width: 1px; }
 
   /* Home card and quick actions only on the Home screen; other sections are screens of their own */
-  #app:not([data-screen="ops"]) .hero, #app:not([data-screen="ops"]) .qa { display: none; }
+  #app:not([data-screen="ops"]) .hero, #app:not([data-screen="ops"]) .qa, #app:not([data-screen="ops"]) .say { display: none; }
   #app:not([data-screen="ops"]) .nav { margin-top: 4px; }
   .acc-total { flex-direction: column; align-items: flex-start; gap: 2px; }
   .acc-total span { font-size: 15px; }
