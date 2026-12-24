@@ -297,12 +297,15 @@ def test_cloudflare_header_identifies_visitor():
 
 
 def test_csp_on_pages_not_on_api(client):
-    from app.main import CSP
+    from app.main import CSP, SWAGGER
 
     page = TestClient(app).get("/")
     assert page.headers["content-security-policy"] == CSP
     assert "'unsafe-inline'" not in CSP.split("script-src")[1].split(";")[0]
-    assert "content-security-policy" not in TestClient(app).get("/docs").headers
+    docs = TestClient(app).get("/docs")  # scripts only from here and one pinned, hash-checked CDN package
+    scripts = docs.headers["content-security-policy"].split("script-src")[1].split(";")[0]
+    assert scripts.split() == ["'self'", f"{SWAGGER}/"]
+    assert docs.text.count(SWAGGER) == docs.text.count('integrity="sha384-') == 2
     assert "content-security-policy" not in TestClient(app).get("/health").headers
 
 

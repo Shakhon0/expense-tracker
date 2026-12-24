@@ -98,7 +98,7 @@ def parse_api(text: str) -> tuple[date, dict[str, Decimal]]:
 
 def _download(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "moi-dengi/1.0"})
-    with urllib.request.urlopen(req, timeout=8) as resp:
+    with urllib.request.urlopen(req, timeout=8) as resp:  # nosec B310 - only ČNB's fixed https addresses
         return resp.read().decode("utf-8")
 
 

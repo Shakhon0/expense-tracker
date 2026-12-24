@@ -2,6 +2,7 @@
 password reset and change, account deletion."""
 
 import hashlib
+import logging
 import os
 import secrets
 from datetime import timedelta
@@ -16,7 +17,15 @@ from app.core import ratelimit
 from app.core.database import get_db
 from app.core.legacy_schema import claim_orphans
 from app.core.ratelimit import client_ip, limiter
-from app.core.security import create_token, get_current_user, hash_password, utcnow, verify_password
+from app.core.security import (
+    create_token,
+    get_current_user,
+    hash_password,
+    needs_rehash,
+    utcnow,
+    verify_password,
+    waste_time,
+)
 from app.models import (
     Account,
     ApiKey,
@@ -40,6 +49,7 @@ from app.services.money import backfill, recompute_base
 from app.services.texts import LANGS, tr
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+log = logging.getLogger("uvicorn.error")
 
 RESET_TTL = timedelta(hours=1)
 RESET_COOLDOWN = timedelta(minutes=1)  # don't send more than one email a minute per account
@@ -170,10 +180,15 @@ def login(data: LoginIn, request: Request, db: Session = Depends(get_db)):
     limiter.hit("login-ip", client_ip(request), *ratelimit.LOGIN_IP)
     limiter.check("login-fail", email, *ratelimit.LOGIN_FAILS)
     user = db.scalar(select(User).where(User.email == email))
+    if not user:
+        waste_time(data.password)
     if not user or not verify_password(data.password, user.password_hash):
         limiter.hit("login-fail", email, *ratelimit.LOGIN_FAILS)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
     limiter.clear("login-fail", email)
+    if needs_rehash(user.password_hash):  # an account from before Argon2id
+        user.password_hash = hash_password(data.password)
+        db.commit()
     return TokenOut(access_token=create_token(user.id), email=user.email)
 
 
@@ -200,6 +215,18 @@ def update_settings(data: SettingsIn, user: User = Depends(get_current_user), db
     )
 
 
+def _site_url(request: Request) -> str:
+    """This site's address for links in emails. Never taken from the request on a real server: the Host
+    header is typed by the visitor, and a faked one would send the reset token to someone else's site."""
+    known = os.getenv("APP_URL") or os.getenv("RENDER_EXTERNAL_URL")  # Render sets the second one itself
+    if known:
+        return known.rstrip("/")
+    if request.url.hostname in ("localhost", "127.0.0.1", "testserver"):
+        return str(request.base_url).rstrip("/")
+    log.error("Set APP_URL: password reset emails need the site's address")
+    raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Password reset by email is not configured")
+
+
 @router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
 def forgot_password(data: ForgotIn, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
     """Send an email with a link to set a new password.
@@ -210,6 +237,7 @@ def forgot_password(data: ForgotIn, request: Request, background: BackgroundTask
     if not mailer.is_configured():
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Password reset by email is not configured")
     limiter.hit("forgot-ip", client_ip(request), *ratelimit.FORGOT_IP)
+    base = _site_url(request)
     done = {"detail": "If this email is registered, a reset link has been sent"}
 
     user = db.scalar(select(User).where(User.email == data.email.strip().lower()))
@@ -223,7 +251,6 @@ def forgot_password(data: ForgotIn, request: Request, background: BackgroundTask
     db.add(PasswordReset(user_id=user.id, token_hash=_hash_token(token), expires_at=utcnow() + RESET_TTL))
     db.commit()
 
-    base = (os.getenv("APP_URL") or str(request.base_url)).rstrip("/")
     link = f"{base}/#reset={token}"
     lang = user.lang
     text = (

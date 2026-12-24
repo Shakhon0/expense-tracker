@@ -1,11 +1,19 @@
 # GitHub Actions: runs the tests on every push and pull request.
 # Results: GitHub → repository → Actions.
-# Three jobs: code style (ruff), tests on SQLite (like the local app) and on PostgreSQL (like the server).
+# Jobs: code style (ruff), security scan (bandit: our code, pip-audit: known holes in dependencies),
+# tests on SQLite (like the local app) and on PostgreSQL (like the server). Also every Monday, because new
+# holes in dependencies are found without any change here.
 name: tests
 
 on:
   push:
   pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+
+# The job token can only read the code: a hijacked action can't push to the repository.
+permissions:
+  contents: read
 
 jobs:
   lint:
@@ -18,6 +26,17 @@ jobs:
       - run: pip install "ruff>=0.8"
       - run: ruff check .
       - run: ruff format --check .
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install bandit pip-audit
+      - run: bandit -q -r app scripts -ll
+      - run: pip-audit -r requirements.txt
 
   sqlite:
     runs-on: ubuntu-latest
@@ -53,5 +72,5 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements-dev.txt "psycopg[binary]>=3.2"
+      - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q

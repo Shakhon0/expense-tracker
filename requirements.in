@@ -1,0 +1,14 @@
+# What the app needs, in words. The exact versions the server installs are in requirements.txt, built from this file:
+#   uv pip compile requirements.in -o requirements.txt --python-version 3.12 --universal --upgrade
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+pydantic>=2.7
+pyjwt>=2.8
+argon2-cffi>=23      # password hashes
+alembic>=1.13
+openpyxl>=3.1      # Excel export
+sentry-sdk[fastapi]>=3.0   # error reports, only active when SENTRY_DSN is set
+anthropic>=2.0     # the assistant (Claude), only active when ANTHROPIC_API_KEY is set
+pywebpush>=2.0    # budget notifications (Web Push)
+psycopg[binary]>=3.2   # PostgreSQL driver (the server's database)

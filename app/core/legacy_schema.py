@@ -80,4 +80,4 @@ def upgrade(engine: Engine) -> list[str]:
 def claim_orphans(conn, user_id: int) -> None:
     """Give data created before accounts existed to the first registered user."""
     for table in OWNED_TABLES:
-        conn.execute(text(f"UPDATE {table} SET user_id = :uid WHERE user_id IS NULL"), {"uid": user_id})
+        conn.execute(text(f"UPDATE {table} SET user_id = :uid WHERE user_id IS NULL"), {"uid": user_id})  # nosec B608 - our own table names

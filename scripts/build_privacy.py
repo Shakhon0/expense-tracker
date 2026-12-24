@@ -42,7 +42,7 @@ T["ru"] = dict(
     th_why="Зачем",
     rows=[
         ("Email", "Вход в аккаунт и письмо для сброса пароля."),
-        ("Пароль", "Только в виде необратимого хеша (PBKDF2): сам пароль не знает никто, включая нас."),
+        ("Пароль", "Только в виде необратимого хеша (Argon2id): сам пароль не знает никто, включая нас."),
         (
             "Ваши записи: операции, суммы, комментарии, категории, счета, переводы, бюджеты, регулярные платежи, цели",
             "Это и есть учёт — без них приложение не работает.",
@@ -124,7 +124,7 @@ T["en"] = dict(
     th_why="Why",
     rows=[
         ("Email", "To sign in and to send the password reset email."),
-        ("Password", "Only as an irreversible hash (PBKDF2): nobody knows the password itself, including us."),
+        ("Password", "Only as an irreversible hash (Argon2id): nobody knows the password itself, including us."),
         (
             "Your records: transactions, amounts, notes, categories, accounts, transfers, budgets, recurring payments, goals",
             "This is the bookkeeping itself; the app can’t work without it.",
@@ -206,7 +206,7 @@ T["zh"] = dict(
     th_why="用途",
     rows=[
         ("电子邮箱", "用于登录和发送重置密码邮件。"),
-        ("密码", "只保存不可逆的哈希值（PBKDF2）：包括我们在内，没有人知道你的密码。"),
+        ("密码", "只保存不可逆的哈希值（Argon2id）：包括我们在内，没有人知道你的密码。"),
         ("你的记录：交易、金额、备注、分类、账户、转账、预算、定期付款、目标", "这就是记账本身，没有它应用无法工作。"),
         ("界面语言和主货币", "让导出文件、错误提示和通知使用你的语言和货币。"),
         (
@@ -282,7 +282,7 @@ T["es"] = dict(
     th_why="Para qué",
     rows=[
         ("Email", "Para iniciar sesión y enviar el correo de restablecer contraseña."),
-        ("Contraseña", "Solo como hash irreversible (PBKDF2): nadie conoce la contraseña, tampoco nosotros."),
+        ("Contraseña", "Solo como hash irreversible (Argon2id): nadie conoce la contraseña, tampoco nosotros."),
         (
             "Tus registros: operaciones, importes, notas, categorías, cuentas, transferencias, presupuestos, pagos recurrentes, metas",
             "Es la contabilidad en sí; sin ellos la app no funciona.",
@@ -364,7 +364,7 @@ T["hi"] = dict(
     th_why="क्यों",
     rows=[
         ("ईमेल", "खाते में लॉगिन और पासवर्ड रीसेट ईमेल भेजने के लिए।"),
-        ("पासवर्ड", "केवल अपरिवर्तनीय हैश (PBKDF2) के रूप में: पासवर्ड कोई नहीं जानता, हम भी नहीं।"),
+        ("पासवर्ड", "केवल अपरिवर्तनीय हैश (Argon2id) के रूप में: पासवर्ड कोई नहीं जानता, हम भी नहीं।"),
         (
             "आपके रिकॉर्ड: लेन-देन, राशियाँ, टिप्पणियाँ, श्रेणियाँ, खाते, ट्रांसफ़र, बजट, नियमित भुगतान, लक्ष्य",
             "यही हिसाब-किताब है; इसके बिना ऐप काम नहीं करता।",
@@ -445,7 +445,7 @@ T["fr"] = dict(
         ("E-mail", "Pour la connexion et l’e-mail de réinitialisation du mot de passe."),
         (
             "Mot de passe",
-            "Uniquement sous forme de hachage irréversible (PBKDF2) : personne ne connaît votre mot de passe, nous non plus.",
+            "Uniquement sous forme de hachage irréversible (Argon2id) : personne ne connaît votre mot de passe, nous non plus.",
         ),
         (
             "Vos données : opérations, montants, notes, catégories, comptes, virements, budgets, paiements récurrents, objectifs",
@@ -531,7 +531,7 @@ T["ar"] = dict(
     th_why="لماذا",
     rows=[
         ("البريد الإلكتروني", "لتسجيل الدخول وإرسال رسالة إعادة تعيين كلمة المرور."),
-        ("كلمة المرور", "فقط كتجزئة لا يمكن عكسها (PBKDF2): لا أحد يعرف كلمة المرور، ولا نحن."),
+        ("كلمة المرور", "فقط كتجزئة لا يمكن عكسها (Argon2id): لا أحد يعرف كلمة المرور، ولا نحن."),
         (
             "سجلاتك: العمليات، والمبالغ، والملاحظات، والفئات، والحسابات، والتحويلات، والميزانيات، والمدفوعات المتكررة، والأهداف",
             "هذه هي المحاسبة نفسها؛ ولا يعمل التطبيق بدونها.",
@@ -610,7 +610,7 @@ T["pt"] = dict(
     th_why="Para quê",
     rows=[
         ("E-mail", "Para entrar na conta e enviar o e-mail de redefinição de senha."),
-        ("Senha", "Somente como hash irreversível (PBKDF2): ninguém conhece a senha, nem nós."),
+        ("Senha", "Somente como hash irreversível (Argon2id): ninguém conhece a senha, nem nós."),
         (
             "Seus registros: transações, valores, notas, categorias, contas, transferências, orçamentos, pagamentos recorrentes, metas",
             "É a própria contabilidade; sem eles o app não funciona.",

@@ -364,6 +364,7 @@ def ask(client, db: Session, user: User, messages: list[dict]) -> str:
     system = system_prompt(db, user)
     convo: list[dict] = [{"role": m["role"], "content": m["content"]} for m in messages]
     for _ in range(MAX_ROUNDS):
+        db.commit()  # hand the connection back while Claude thinks: there are only a few
         reply = client.messages.create(model=MODEL, max_tokens=MAX_TOKENS, system=system, tools=TOOLS, messages=convo)
         if reply.stop_reason != "tool_use":
             text = "".join(b.text for b in reply.content if b.type == "text").strip()

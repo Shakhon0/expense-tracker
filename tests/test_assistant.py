@@ -148,7 +148,8 @@ def test_a_model_that_never_stops_calling_tools_gives_up(client, fake):
     fake(*[tool_reply("accounts", {}, f"t{i}") for i in range(assistant.MAX_ROUNDS)])
     r = ask(client, "?")
     assert r.status_code == 503 and r.json()["detail"] == "Assistant could not answer"
-    assert client.get("/assistant").json()["left_today"] == assistant_router.DAILY_LIMIT  # not counted
+    # the calls were paid for, so the question counts: otherwise it could be repeated without end
+    assert client.get("/assistant").json()["left_today"] == assistant_router.DAILY_LIMIT - 1
 
 
 # ---------------------------------------------------------------- limits and errors

@@ -19,7 +19,7 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from sqlalchemy import func, select
@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from app.core import ratelimit
 from app.core.database import get_db
 from app.core.dates import today as local_today
-from app.core.ratelimit import limiter
+from app.core.ratelimit import client_ip, limiter
 from app.core.security import get_current_user, utcnow
 from app.models import Account, ApiKey, Transaction, TransactionType, User
 from app.routers.transactions import _get_or_404 as get_transaction
@@ -170,6 +170,7 @@ def guess_category(db: Session, user: User, merchant: str | None, tx_type) -> in
 
 
 def user_from_key(
+    request: Request,
     authorization: str | None = Header(None),
     x_api_key: str | None = Header(None),
     db: Session = Depends(get_db),
@@ -181,12 +182,15 @@ def user_from_key(
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED, "Personal key is missing", headers={"WWW-Authenticate": "Bearer"}
         )
-    limiter.hit("hook-key", hash_key(key)[:16], *ratelimit.HOOK_KEY)
+    ip = client_ip(request)
+    limiter.check("bad-key-ip", ip, *ratelimit.BAD_KEY_IP)
     api_key = db.scalar(select(ApiKey).where(ApiKey.key_hash == hash_key(key)))
     if not api_key:
+        limiter.hit("bad-key-ip", ip, *ratelimit.BAD_KEY_IP)
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED, "Personal key is wrong or was deleted", headers={"WWW-Authenticate": "Bearer"}
         )
+    limiter.hit("hook-key", str(api_key.id), *ratelimit.HOOK_KEY)
     api_key.last_used_at = utcnow()
     user = db.get(User, api_key.user_id)
     if user is None:
@@ -302,6 +306,7 @@ def _spoken_amount(amount: Decimal, currency: str) -> str:
 @router.post("/hooks/say", response_model=SayHookResult)
 def say_hook(
     data: SayHook,
+    request: Request,
     background: BackgroundTasks,
     authorization: str | None = Header(None),
     x_api_key: str | None = Header(None),
@@ -312,7 +317,7 @@ def say_hook(
     The shortcut shows `message` whatever happens, so errors carry a readable one too. The key can
     only add operations: the answer never contains anything but the operation just added."""
     try:
-        user = user_from_key(authorization, x_api_key, db)
+        user = user_from_key(request, authorization, x_api_key, db)
     except HTTPException as e:
         key = "say_bad_key" if e.status_code == 401 else "say_error"
         return JSONResponse({"status": "error", "message": tr(data.lang, key)}, e.status_code, e.headers)

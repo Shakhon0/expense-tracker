@@ -47,7 +47,7 @@ recurring payments, analytics, and Apple Pay payments that record themselves. Th
 |---|---|
 | API | Python 3.12, FastAPI, Pydantic v2 |
 | Database | SQLAlchemy 2.0, Alembic migrations, PostgreSQL (Neon) in production, SQLite locally |
-| Auth & security | JWT, PBKDF2 password hashes, rate limiting, strict Content-Security-Policy |
+| Auth & security | JWT, Argon2id password hashes, rate limiting, strict Content-Security-Policy |
 | Frontend | Vanilla JavaScript PWA (no framework, no build step), Web Push, Intl API for languages |
 | Ops | Docker, Render, GitHub Actions (lint + tests on SQLite and PostgreSQL + weekly encrypted backup), Sentry, Telegram alerts |
 | Tests | pytest: 180+ tests, run on SQLite and PostgreSQL |
@@ -116,7 +116,7 @@ scripts/               maintenance tools (privacy page builder, translation key 
 - **Exchange rates are resilient**: ČNB's JSON API first, its text files as a fallback, a cache in the database,
   and a 5-minute pause for a source that failed, so an outage never slows the app down.
 - **Users are isolated**: every query filters by `user_id`; tests check that one user can't reach another's data.
-- **Security**: PBKDF2-SHA256 password hashes; tokens issued before a password change stop working;
+- **Security**: Argon2id password hashes; tokens issued before a password change stop working;
   login attempts are rate-limited per email and per IP; CSP allows only scripts from our own server;
   push subscriptions are accepted only for real push services (no server-side request forgery);
   personal API keys are stored as hashes.
@@ -165,7 +165,7 @@ Every push to `main` deploys automatically. Configuration is environment variabl
 | `DATABASE_URL` | PostgreSQL connection string (required in production) |
 | `SECRET_KEY` | signs login tokens |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` | password reset emails (optional) |
-| `ANTHROPIC_API_KEY` | the assistant (optional; `ASSISTANT_DAILY_LIMIT`, default 30 questions a day) |
+| `ANTHROPIC_API_KEY` | the assistant (optional; `ASSISTANT_DAILY_LIMIT`, default 30 questions a day per user, `ASSISTANT_TOTAL_DAILY_LIMIT`, default 500 for the whole server) |
 | `SENTRY_DSN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | error reports (optional) |
 | `CONTACT_EMAIL`, `OPERATOR_NAME` | shown on the privacy page |
 | `SHORTCUT_URL` | ready-made Apple Pay shortcut (optional) |

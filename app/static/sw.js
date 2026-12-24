@@ -1,7 +1,7 @@
 // Service worker: makes the site installable and opens instantly.
 // The page shell is cached; data (API calls) always comes from the server,
 // so you never see stale numbers.
-const CACHE = "moi-dengi-v15"; // v15: a calmer home screen
+const CACHE = "moi-dengi-v16"; // v16: security audit (privacy page)
 const SHELL = ["/", "/manifest.webmanifest", "/static/icons/icon-192.png", "/static/icons/apple-touch-icon.png", "/static/fonts/plex.css",
   "/static/fonts/ibm-plex-sans-cyrillic-wght-normal.woff2", "/static/fonts/ibm-plex-sans-latin-wght-normal.woff2",
   "/static/css/app.css", "/static/js/boot.js",

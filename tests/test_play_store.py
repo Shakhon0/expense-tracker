@@ -74,4 +74,4 @@ def test_site_files_are_revalidated_and_api_is_left_alone():
     c = TestClient(app)
     for path in ("/", "/static/css/app.css", "/static/js/core.js", "/static/fonts/plex.css", "/sw.js", "/privacy"):
         assert c.get(path).headers.get("cache-control") == "no-cache", path
-    assert "cache-control" not in c.get("/health").headers
+    assert c.get("/health").headers["cache-control"] == "no-store"  # data never lands in a cache

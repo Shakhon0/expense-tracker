@@ -5,7 +5,8 @@ import os
 
 import anthropic
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -20,6 +21,8 @@ router = APIRouter(prefix="/assistant", tags=["assistant"])
 log = logging.getLogger("uvicorn.error")
 
 DAILY_LIMIT = int(os.getenv("ASSISTANT_DAILY_LIMIT", "30"))
+# all users together: a ceiling for the bill, whatever anyone does (about $1 a day)
+TOTAL_DAILY_LIMIT = int(os.getenv("ASSISTANT_TOTAL_DAILY_LIMIT", "500"))
 HISTORY = 10  # earlier messages sent to the model with a new question
 
 _client = None
@@ -43,6 +46,46 @@ def _left(usage: AssistantUsage | None) -> int:
     return max(0, DAILY_LIMIT - (usage.count if usage else 0))
 
 
+def _reserve(db: Session, user: User) -> AssistantUsage:
+    """Count the question before it is asked. One UPDATE with the limit inside, so questions sent at the
+    same moment can't slip past it, and one that costs money but gets no answer still counts."""
+    day = local_today()
+    asked = db.scalar(select(func.coalesce(func.sum(AssistantUsage.count), 0)).where(AssistantUsage.day == day))
+    if asked >= TOTAL_DAILY_LIMIT:
+        log.warning("assistant: the server's daily limit (%s) is reached", TOTAL_DAILY_LIMIT)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Assistant is unavailable")
+    if _used_today(db, user) is None:
+        db.add(AssistantUsage(user_id=user.id, day=day, count=0))
+        try:
+            db.commit()
+        except IntegrityError:  # another question created today's row a moment ago
+            db.rollback()
+    taken = db.execute(
+        update(AssistantUsage)
+        .where(AssistantUsage.user_id == user.id, AssistantUsage.day == day, AssistantUsage.count < DAILY_LIMIT)
+        .values(count=AssistantUsage.count + 1)
+        .execution_options(synchronize_session=False)
+    ).rowcount
+    db.commit()
+    if not taken:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Assistant daily limit reached")
+    usage = _used_today(db, user)
+    db.refresh(usage)
+    return usage
+
+
+def _give_back(db: Session, usage: AssistantUsage) -> None:
+    """Claude refused or was unreachable: nothing was spent, so the question isn't counted."""
+    db.rollback()
+    db.execute(
+        update(AssistantUsage)
+        .where(AssistantUsage.id == usage.id, AssistantUsage.count > 0)
+        .values(count=AssistantUsage.count - 1)
+        .execution_options(synchronize_session=False)
+    )
+    db.commit()
+
+
 @router.get("", response_model=AssistantStatus)
 def assistant_status(db: Session = Depends(get_db), user: User = Depends(get_current_user), client=Depends(get_client)):
     """Is the assistant on, and how many questions are left today."""
@@ -54,9 +97,6 @@ def ask(data: AskIn, db: Session = Depends(get_db), user: User = Depends(get_cur
     """Answer the last question. The page sends the recent conversation; nothing is stored here."""
     if client is None:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Assistant is off on this server")
-    usage = _used_today(db, user)
-    if _left(usage) <= 0:
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Assistant daily limit reached")
     limiter.hit("assistant", str(user.id), limit=8, window=60)
 
     messages = [m.model_dump() for m in data.messages][-HISTORY:]
@@ -64,22 +104,20 @@ def ask(data: AskIn, db: Session = Depends(get_db), user: User = Depends(get_cur
         messages.pop(0)
     if not messages or messages[-1]["role"] != "user":
         raise HTTPException(422, "The last message must be the question")
+    usage = _reserve(db, user)
 
     try:
         answer = assistant.ask(client, db, user, messages)
     except assistant.AssistantGaveUp:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Assistant could not answer")
     except (anthropic.RateLimitError, anthropic.APIConnectionError, anthropic.InternalServerError) as e:
+        _give_back(db, usage)
         log.warning("assistant: Claude is busy or unreachable: %s", e)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Assistant is busy")
     except anthropic.APIStatusError as e:
+        _give_back(db, usage)
         # a wrong key, no credit left, a model name that doesn't exist: the owner has to act
         log.error("assistant: Claude API error %s: %s", e.status_code, e.message)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Assistant is unavailable")
 
-    if usage is None:
-        usage = AssistantUsage(user_id=user.id, day=local_today(), count=0)
-        db.add(usage)
-    usage.count += 1
-    db.commit()
     return AskOut(answer=answer, left_today=_left(usage))

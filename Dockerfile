@@ -9,7 +9,7 @@ WORKDIR /app
 
 # Install dependencies first: this layer is cached until requirements.txt changes.
 COPY requirements.txt .
-RUN pip install -r requirements.txt "psycopg[binary]>=3.2"   # + PostgreSQL driver for the server
+RUN pip install -r requirements.txt   # exact versions: the same build every time
 
 COPY app ./app
 COPY migrations ./migrations

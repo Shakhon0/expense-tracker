@@ -12,18 +12,22 @@ from collections import defaultdict, deque
 
 from fastapi import HTTPException, Request
 
+LONGEST = 3600  # seconds: no rule below looks further back
+SWEEP_EVERY = 300
+
 
 class Limiter:
     def __init__(self) -> None:
         self._hits: dict[tuple[str, str], deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
+        self._next_sweep = 0.0
 
     def reset(self) -> None:
         with self._lock:
             self._hits.clear()
 
     def _window(self, rule: str, key: str, window: float, now: float) -> deque[float]:
-        hits = self._hits[(rule, key)]
+        hits = self._hits.get((rule, key)) or deque()  # looking doesn't create an entry
         while hits and hits[0] <= now - window:
             hits.popleft()
         return hits
@@ -44,8 +48,17 @@ class Limiter:
     def hit(self, rule: str, key: str, limit: int, window: float) -> None:
         """Check and count one attempt."""
         self.check(rule, key, limit, window)
+        now = time.monotonic()
         with self._lock:
-            self._hits[(rule, key)].append(time.monotonic())
+            self._hits[(rule, key)].append(now)
+            if now >= self._next_sweep:
+                self._sweep(now)
+
+    def _sweep(self, now: float) -> None:
+        """Forget keys that no rule can still need, so made-up addresses and emails don't pile up in memory."""
+        self._next_sweep = now + SWEEP_EVERY
+        for k in [k for k, hits in self._hits.items() if not hits or hits[-1] <= now - LONGEST]:
+            del self._hits[k]
 
     def clear(self, rule: str, key: str) -> None:
         with self._lock:
@@ -63,6 +76,7 @@ FORGOT_IP = (5, HOUR)
 RESET_IP = (20, HOUR)
 PASSWORD_CHECK = (5, 15 * MINUTE)  # change password / delete account: wrong current password
 HOOK_KEY = (60, MINUTE)  # Apple Pay / Android payments per key
+BAD_KEY_IP = (20, 10 * MINUTE)  # wrong personal keys from one address
 
 
 def client_ip(request: Request) -> str:
