@@ -1,4 +1,4 @@
-// First steps card for new users on the home screen.
+// First steps card on the home screen: only until the first operation is added, then it goes away.
 // Loaded by index.html in order; all files share one global scope (no build step).
 /* ---------- First steps (new users) ---------- */
 const onb = { hidden: store.get("md_onboard_hide") === "1", hasTx: false, hasKey: false };
@@ -21,7 +21,7 @@ function onboardingSteps() {
 }
 function renderOnboarding() {
   const box = $("onboard"), steps = onboardingSteps(), done = steps.filter((s) => s.done).length;
-  if (onb.hidden || done === steps.length) { box.hidden = true; box.innerHTML = ""; return; }
+  if (onb.hidden || onb.hasTx || done === steps.length) { box.hidden = true; box.innerHTML = ""; return; }
   box.hidden = false;
   box.innerHTML = `<div class="onb-head"><h3>${T("Первые шаги")}</h3><span class="onb-count">${T("{0} из {1}", done, steps.length)}</span>
       <button class="link-btn" data-onb-hide>${T("Скрыть")}</button></div>

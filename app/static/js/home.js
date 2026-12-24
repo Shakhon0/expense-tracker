@@ -39,6 +39,12 @@ function confetti() {
   setTimeout(() => box.remove(), 2600);
 }
 
+// A folded block remembers on this device whether the person left it open.
+function keepOpen(details, key) {
+  details.open = store.get(key) === "1";
+  details.ontoggle = () => (details.open ? store.set(key, "1") : store.del(key));
+}
+
 async function loadHero() {
   $("monthLabel").innerHTML = `<span class="m-full">${MONTHS[state.month - 1]}</span><span class="m-short">${MONTHS_SHORT[state.month - 1].replace(/^./, (c) => c.toUpperCase())}</span> ${state.year}`;
   const m = await api(`/stats/monthly?year=${state.year}&month=${state.month}`);
@@ -58,7 +64,9 @@ async function loadHero() {
   } else {
     $("spend").innerHTML =
       `<div class="spend-bar" role="img" aria-label="${T("Расходы по категориям")}">${cats.map((c) => `<i style="flex-basis:${c.percent}%;background:${catColor(c.category_id)}" title="${esc(c.category_name)}: ${money(c.total)}"></i>`).join("")}</div>
-       <div class="spend-legend">${cats.slice(0, 6).map((c) => `<span><i style="background:${catColor(c.category_id)}"></i>${esc(c.category_name)} ${Math.round(c.percent)}%</span>`).join("")}</div>`;
+       <details class="spend-more" id="spendMore"><summary>${T("По категориям")}</summary>
+         <div class="spend-legend">${cats.map((c) => `<span><i style="background:${catColor(c.category_id)}"></i>${esc(c.category_name)}<b class="num">${money(c.total)}</b><small class="num">${Math.round(c.percent)}%</small></span>`).join("")}</div></details>`;
+    keepOpen($("spendMore"), "md_open_cats");
   }
 
   // analytics facts

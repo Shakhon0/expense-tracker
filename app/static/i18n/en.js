@@ -579,5 +579,8 @@ window.I18N_DICT = {
 "Команда записывает трату сразу, без подтверждения, и показывает, что записала. Если что-то не так, исправьте операцию в приложении. Ключ может только добавлять операции — посмотреть ваши данные с ним нельзя.": "The shortcut records right away, without asking, and shows what it recorded. If something is wrong, fix the operation in the app. The key can only add operations; it can’t be used to see your data.",
 "Установите приложение: в Chrome откройте меню ⋮ → <b>Добавить на главный экран</b>.": "Install the app: in Chrome open the ⋮ menu → <b>Add to Home screen</b>.",
 "Удерживайте иконку приложения — появятся <b>Сказать</b>, <b>Расход</b> и <b>Помощник</b>.": "Hold the app’s icon and you’ll see <b>Say it</b>, <b>Expense</b> and <b>Assistant</b>.",
-"Перетащите нужную на главный экран — получится отдельная кнопка.": "Drag the one you need to the home screen to get a separate button."
+"Перетащите нужную на главный экран — получится отдельная кнопка.": "Drag the one you need to the home screen to get a separate button.",
+"По категориям": "By category",
+"Лимит превышен: {0}": "Over the limit: {0}",
+"Лимит почти потрачен: {0}": "Close to the limit: {0}"
 };

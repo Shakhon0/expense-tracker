@@ -579,5 +579,8 @@ window.I18N_DICT = {
 "Команда записывает трату сразу, без подтверждения, и показывает, что записала. Если что-то не так, исправьте операцию в приложении. Ключ может только добавлять операции — посмотреть ваши данные с ним нельзя.": "O atalho registra na hora, sem confirmar, e mostra o que registrou. Se algo estiver errado, corrija a operação no app. A chave só pode adicionar operações; não serve para ver seus dados.",
 "Установите приложение: в Chrome откройте меню ⋮ → <b>Добавить на главный экран</b>.": "Instale o app: no Chrome abra o menu ⋮ → <b>Adicionar à tela inicial</b>.",
 "Удерживайте иконку приложения — появятся <b>Сказать</b>, <b>Расход</b> и <b>Помощник</b>.": "Segure o ícone do app: aparecem <b>Falar</b>, <b>Gasto</b> e <b>Assistente</b>.",
-"Перетащите нужную на главный экран — получится отдельная кнопка.": "Arraste o que precisar para a tela inicial e terá um botão separado."
+"Перетащите нужную на главный экран — получится отдельная кнопка.": "Arraste o que precisar para a tela inicial e terá um botão separado.",
+"По категориям": "Por categoria",
+"Лимит превышен: {0}": "Limite excedido: {0}",
+"Лимит почти потрачен: {0}": "Perto do limite: {0}"
 };

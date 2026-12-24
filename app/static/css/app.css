@@ -414,7 +414,6 @@
     .cal-day .i { display: none; }
     #calDialog { width: 100vw; max-height: 94dvh; }
     .filter-pop { width: min(300px, calc(100vw - 40px)); }
-    .top-left .brand-mark { display: none; }
     .top { flex-wrap: nowrap; padding: 14px 0; }
     .tabs { margin: 20px -20px 14px; padding: 0 12px; }
     .filters #periodSeg { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -465,7 +464,23 @@
   .hero-sub b { font-size: 17px; line-height: 22px; font-variant-numeric: tabular-nums; }
   .spend { margin-top: 20px; }
   .spend-bar { height: 6px; }
-  .spend-legend { font-size: 13px; }
+  .spend-legend { display: grid; gap: 9px; margin-top: 10px; font-size: 14px; }
+  .spend-legend span { display: flex; }
+  .spend-legend b { margin-inline-start: auto; font-weight: 600; color: var(--hero-ink); }
+  .spend-legend small { width: 38px; text-align: end; font-size: 13px; }
+  .spend-more { margin-top: 10px; }
+  .spend-more summary { color: var(--hero-legend); font-size: 14px; }
+  .spend-more summary, .limits summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; }
+  .spend-more summary::-webkit-details-marker, .limits summary::-webkit-details-marker { display: none; }
+  .spend-more summary::after, .limits summary::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); opacity: .7; }
+  .spend-more[open] summary::after, .limits[open] summary::after { transform: translateY(2px) rotate(225deg); }
+  .limits { margin: 4px 4px 10px; }
+  .limits summary { color: var(--muted); font-size: 14px; }
+  .limits summary::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warn-fg); }
+  .limits.over summary::before { background: var(--expense); }
+  .limits .alerts { margin: 6px 0 0; }
+  .limits .alert { background: var(--surface); color: var(--ink); font-size: 14px; padding: 10px 14px; }
+  .limits .alert button { color: var(--primary); text-decoration: none; }
 
   /* Quick entry: one line for voice (the keyboard's dictation or the mic button) or text */
   .say { display: flex; gap: 8px; align-items: center; margin: 8px 0 4px; background: var(--fill); border-radius: var(--radius-sm); padding: 4px 4px 4px 14px; }

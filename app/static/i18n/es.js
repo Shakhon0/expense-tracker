@@ -579,5 +579,8 @@ window.I18N_DICT = {
 "Команда записывает трату сразу, без подтверждения, и показывает, что записала. Если что-то не так, исправьте операцию в приложении. Ключ может только добавлять операции — посмотреть ваши данные с ним нельзя.": "El atajo anota al momento, sin confirmar, y muestra lo que ha anotado. Si algo está mal, corrige la operación en la app. La clave solo puede añadir operaciones; no sirve para ver tus datos.",
 "Установите приложение: в Chrome откройте меню ⋮ → <b>Добавить на главный экран</b>.": "Instala la app: en Chrome abre el menú ⋮ → <b>Añadir a pantalla de inicio</b>.",
 "Удерживайте иконку приложения — появятся <b>Сказать</b>, <b>Расход</b> и <b>Помощник</b>.": "Mantén pulsado el icono de la app: verás <b>Decir</b>, <b>Gasto</b> y <b>Asistente</b>.",
-"Перетащите нужную на главный экран — получится отдельная кнопка.": "Arrastra el que necesites a la pantalla de inicio y tendrás un botón aparte."
+"Перетащите нужную на главный экран — получится отдельная кнопка.": "Arrastra el que necesites a la pantalla de inicio y tendrás un botón aparte.",
+"По категориям": "Por categoría",
+"Лимит превышен: {0}": "Límite superado: {0}",
+"Лимит почти потрачен: {0}": "Cerca del límite: {0}"
 };

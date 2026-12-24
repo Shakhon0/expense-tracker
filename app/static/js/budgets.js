@@ -6,11 +6,16 @@ async function loadBudgets() {
   renderBudgets(); renderAlerts();
 }
 function renderAlerts() {
-  const bad = state.budgets.filter((b) => b.status !== "ok");
+  // one quiet line on the home screen; the categories unfold on a tap
+  const bad = state.budgets.filter((b) => b.status !== "ok"), over = bad.filter((b) => b.status === "over").length;
+  $("limits").hidden = !bad.length;
+  $("limits").classList.toggle("over", over > 0);
+  $("limitsSum").textContent = [over && T("Лимит превышен: {0}", over), bad.length > over && T("Лимит почти потрачен: {0}", bad.length - over)].filter(Boolean).join(" · ");
   $("alerts").innerHTML = bad.map((b) => b.status === "over"
     ? `<div class="alert over"><span><b>${esc(b.category_name)}</b>${T(": лимит превышен на {0}", money(-b.remaining))}</span><button data-goto="budgets">${T("Бюджеты")}</button></div>`
     : `<div class="alert"><span><b>${esc(b.category_name)}</b>${T(": осталось {0} из {1}", money(b.remaining), money(b.limit))}</span><button data-goto="budgets">${T("Бюджеты")}</button></div>`).join("");
 }
+keepOpen($("limits"), "md_open_limits");
 function renderBudgets() {
   const expenseCats = state.categories.filter((c) => c.type === "expense");
   if (!expenseCats.length) {

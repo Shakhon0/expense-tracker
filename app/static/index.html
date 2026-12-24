@@ -22,7 +22,6 @@
 <div class="wrap" id="app" data-screen="ops" hidden>
   <header class="top">
     <div class="top-left">
-      <img class="brand-mark" src="/static/icons/icon-192.png" alt="">
       <div class="month" role="group" aria-label="Выбор месяца">
         <button id="prevMonth" aria-label="Предыдущий месяц">‹</button>
         <button class="month-btn" id="openCal" aria-label="Открыть календарь и аналитику" title="Календарь и аналитика">
@@ -88,7 +87,7 @@
   <!-- Operations -->
   <section class="panel" id="panel-ops" role="tabpanel">
     <div class="onboard" id="onboard" hidden></div>
-    <div class="alerts" id="alerts"></div>
+    <details class="limits" id="limits" hidden><summary id="limitsSum"></summary><div class="alerts" id="alerts"></div></details>
     <div class="quick" id="quickRow" hidden aria-label="Быстрый ввод: частые операции"></div>
     <div class="filters">
       <div class="seg" role="group" aria-label="Период" id="periodSeg">
