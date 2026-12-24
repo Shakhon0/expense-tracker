@@ -6,6 +6,9 @@ to a URL. That URL is POST /hooks/payment, authorised with a personal key (not y
 
 Android has no such trigger; apps like MacroDroid/Tasker can forward the payment notification
 text to the same URL (field "text").
+
+POST /hooks/say is the quick button: an iPhone shortcut (Action button, back tap, Siri, Lock Screen)
+listens to a phrase, sends it here and shows the `message` it gets back. The app doesn't open.
 """
 
 import hashlib
@@ -17,6 +20,8 @@ from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, status
+from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -25,12 +30,23 @@ from app.core.database import get_db
 from app.core.dates import today as local_today
 from app.core.ratelimit import limiter
 from app.core.security import get_current_user, utcnow
-from app.models import Account, ApiKey, Transaction, User
+from app.models import Account, ApiKey, Transaction, TransactionType, User
 from app.routers.transactions import _get_or_404 as get_transaction
-from app.schemas import ApiKeyCreate, ApiKeyCreated, ApiKeyOut, PaymentHook, PaymentHookResult
+from app.routers.transactions import create_transaction, draft_from_phrase
+from app.schemas import (
+    ApiKeyCreate,
+    ApiKeyCreated,
+    ApiKeyOut,
+    PaymentHook,
+    PaymentHookResult,
+    SayHook,
+    SayHookResult,
+    TransactionCreate,
+)
 from app.services import rates
 from app.services.money import base_amount, default_account
 from app.services.push import notify_after_expense
+from app.services.texts import tr
 
 router = APIRouter(tags=["automations"])
 
@@ -275,3 +291,59 @@ def payment_hook(
     db.commit()
     notify_after_expense(background, db, user, tx)  # budget at 80 % / over the limit → notification
     return PaymentHookResult(status="created", transaction=get_transaction(db, tx.id, user))
+
+
+def _spoken_amount(amount: Decimal, currency: str) -> str:
+    """1250.50, CZK → «1 250,50 Kč» (no-break spaces); whole amounts lose the «,00»."""
+    text = f"{amount:,.2f}".removesuffix(".00").replace(",", "\u00a0").replace(".", ",")
+    return f"{text}\u00a0{rates.CURRENCY_SYMBOLS.get(currency, currency)}"
+
+
+@router.post("/hooks/say", response_model=SayHookResult)
+def say_hook(
+    data: SayHook,
+    background: BackgroundTasks,
+    authorization: str | None = Header(None),
+    x_api_key: str | None = Header(None),
+    db: Session = Depends(get_db),
+):
+    """Record an operation from one spoken phrase and say what was recorded.
+
+    The shortcut shows `message` whatever happens, so errors carry a readable one too. The key can
+    only add operations: the answer never contains anything but the operation just added."""
+    try:
+        user = user_from_key(authorization, x_api_key, db)
+    except HTTPException as e:
+        key = "say_bad_key" if e.status_code == 401 else "say_error"
+        return JSONResponse({"status": "error", "message": tr(data.lang, key)}, e.status_code, e.headers)
+    lang = user.lang
+    draft = draft_from_phrase(db, user, data.text) if data.text.strip() else None
+    if draft is None or not draft.understood:
+        db.commit()  # save last_used_at
+        return SayHookResult(status="not_understood", message=tr(lang, "say_no_amount", data.text.strip()[:80] or "…"))
+    try:
+        tx = create_transaction(
+            TransactionCreate(
+                amount=draft.amount,
+                currency=draft.currency,
+                type=draft.type,
+                date=draft.date,
+                description=draft.description,
+                category_id=draft.category_id,
+            ),
+            background,
+            db,
+            user,
+        )
+    except (HTTPException, ValidationError):  # no exchange rate now, an absurd amount
+        db.rollback()
+        return JSONResponse({"status": "error", "message": tr(lang, "say_error")}, 422)
+    sign = "−" if draft.type == TransactionType.expense else "+"
+    parts = [sign + _spoken_amount(draft.amount, draft.currency), draft.category_name, draft.description]
+    if draft.date != local_today():
+        parts.append(f"{draft.date:%d.%m.%Y}")
+    return SayHookResult(
+        status="created",
+        message=tr(lang, "say_saved", " · ".join(p for p in parts if p)),
+        transaction_id=tx.id,
+    )

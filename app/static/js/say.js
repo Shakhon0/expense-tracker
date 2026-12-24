@@ -42,27 +42,26 @@ async function sayPhrase(text) {
 
 $("sayForm").onsubmit = (e) => { e.preventDefault(); sayPhrase($("sayText").value); };
 
-if (canListen) {
-  $("sayMic").hidden = false;
-  $("sayMic").onclick = () => {
-    const rec = new Listen();
-    rec.lang = window.LOCALE || "ru-RU";
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    $("sayMic").classList.add("listening");
-    $("sayText").placeholder = T("Слушаю…");
-    rec.onresult = (e) => {
-      const heard = e.results[0][0].transcript;
-      $("sayText").value = heard;
-      sayPhrase(heard);
-    };
-    rec.onerror = (e) => {
-      if (e.error === "not-allowed") toast(T("Разрешите доступ к микрофону в настройках браузера"), true);
-    };
-    rec.onend = () => {
-      $("sayMic").classList.remove("listening");
-      $("sayText").placeholder = T("Например: кофе 79");
-    };
-    try { rec.start(); } catch { rec.onend(); }
+function startListening() {
+  const rec = new Listen();
+  rec.lang = window.LOCALE || "ru-RU";
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  $("sayMic").classList.add("listening");
+  $("sayText").placeholder = T("Слушаю…");
+  rec.onresult = (e) => {
+    const heard = e.results[0][0].transcript;
+    $("sayText").value = heard;
+    sayPhrase(heard);
   };
+  rec.onerror = (e) => {
+    $("sayText").focus(); // couldn't listen: typing still works
+    if (e.error === "not-allowed") toast(T("Разрешите доступ к микрофону в настройках браузера"), true);
+  };
+  rec.onend = () => {
+    $("sayMic").classList.remove("listening");
+    $("sayText").placeholder = T("Например: кофе 79");
+  };
+  try { rec.start(); } catch { rec.onend(); }
 }
+if (canListen) { $("sayMic").hidden = false; $("sayMic").onclick = startListening; }

@@ -72,10 +72,10 @@
 
   <form class="say" id="sayForm" aria-label="Быстрая запись">
     <input id="sayText" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder="Например: кофе 79" aria-label="Быстрая запись: скажите или напишите, например «кофе в Старбаксе 150 крон»">
-    <button type="button" id="sayAsk" class="say-btn" data-ask-only hidden aria-label="Спросить помощника про свои деньги"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.9L19 10l-5.2 2.1L12 17l-1.8-4.9L5 10l5.2-2.1z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg></button>
     <button type="button" id="sayMic" class="say-btn" hidden aria-label="Сказать голосом"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button type="submit" class="say-btn say-go" aria-label="Записать"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   </form>
+  <button type="button" class="ask-open" id="askOpen" data-ask-only hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.9L19 10l-5.2 2.1L12 17l-1.8-4.9L5 10l5.2-2.1z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg><span>Спросить помощника</span></button>
 
   <nav class="nav" role="tablist" aria-label="Разделы">
     <button class="tab" role="tab" aria-selected="true" data-tab="ops"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a2 2 0 0 1-2 2h-3v-6h-6v6H6a2 2 0 0 1-2-2z"/></svg><span>Главная</span></button>
@@ -187,6 +187,7 @@
     </div>
     <div class="menu-list">
       <button data-more="base"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 9.5c0-1.4 1.3-2.5 3-2.5s3 1 3 2.3c0 2.9-6 1.8-6 4.9 0 1.3 1.3 2.3 3 2.3s3-1.1 3-2.5M12 5v2M12 17v2"/></svg></span><span class="mt">Основная валюта<span class="ms" id="moreBase">Кроны</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button data-more="fast"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg></span><span class="mt">Быстрая кнопка<span class="ms">Записать трату, не открывая приложение</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button data-more="auto"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18h2"/></svg></span><span class="mt">Apple Pay и Android<span class="ms">Траты добавляются сами</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button data-more="notify"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span><span class="mt">Уведомления о бюджетах<span class="ms" id="moreNotify">Выключены</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button data-more="data"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span class="mt">Скачать или загрузить данные<span class="ms">Excel, CSV</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -497,6 +498,52 @@
   </div>
 </dialog>
 
+<!-- Quick button: iPhone shortcut and Android icon shortcuts -->
+<dialog id="fastDialog" class="wide" aria-labelledby="fastTitle">
+  <div class="dlg">
+    <h2 id="fastTitle">Быстрая кнопка</h2>
+    <p class="data-hint">Нажали кнопку на телефоне, сказали «кофе 79» — трата записана.</p>
+    <section class="data-block" id="fastIphone">
+      <h3>iPhone</h3>
+      <ol class="steps">
+        <li><button type="button" class="btn btn-primary" id="fastKey">Создать и скопировать ключ</button>
+          <div id="fastKeyArea"></div></li>
+        <li id="fastReady" hidden><a class="btn btn-ghost" id="fastLink" target="_blank" rel="noopener" style="text-decoration:none">Добавить команду «Записать трату»</a>
+          <p class="data-hint" style="margin-top:8px">Когда приложение «Команды» спросит ключ, вставьте его.</p></li>
+        <li id="fastManual"><p>В приложении <b>Команды</b> создайте команду «Записать трату» из четырёх действий:</p>
+          <ul>
+            <li><b>Диктовать текст</b></li>
+            <li><b>Получить содержимое URL</b> — метод POST, заголовок <code>X-Api-Key</code> с вашим ключом, тело JSON: поле <code>text</code> с продиктованным текстом</li>
+            <li><b>Получить значение из словаря</b> — ключ <code>message</code></li>
+            <li><b>Показать результат</b></li>
+          </ul>
+          <p style="margin-top:8px">Адрес для второго действия:</p>
+          <div class="key-box"><code id="sayUrl"></code></div></li>
+        <li><p>Поставьте команду туда, где удобно:</p>
+          <ul>
+            <li><b>Кнопка действия</b> (iPhone 15 Pro и новее): Настройки → Кнопка действия → Быстрая команда.</li>
+            <li><b>Двойное касание сзади</b>: Настройки → Универсальный доступ → Касание → Касание задней панели.</li>
+            <li><b>Экран блокировки и Пункт управления</b> (iOS 18 и новее): добавьте элемент «Команда».</li>
+            <li><b>Экран «Домой»</b>: в «Командах» удерживайте команду → Поделиться → На экран «Домой».</li>
+            <li><b>Siri</b>: просто назовите команду.</li>
+          </ul></li>
+      </ol>
+      <p class="data-hint">Команда записывает трату сразу, без подтверждения, и показывает, что записала. Если что-то не так, исправьте операцию в приложении. Ключ может только добавлять операции — посмотреть ваши данные с ним нельзя.</p>
+    </section>
+    <section class="data-block" id="fastAndroid">
+      <h3>Android</h3>
+      <ol class="steps">
+        <li>Установите приложение: в Chrome откройте меню ⋮ → <b>Добавить на главный экран</b>.</li>
+        <li>Удерживайте иконку приложения — появятся <b>Сказать</b>, <b>Расход</b> и <b>Помощник</b>.</li>
+        <li>Перетащите нужную на главный экран — получится отдельная кнопка.</li>
+      </ol>
+    </section>
+    <div class="dlg-actions"><div class="right">
+      <button type="button" class="btn btn-ghost" id="fastClose">Закрыть</button>
+    </div></div>
+  </div>
+</dialog>
+
 <!-- Calendar + analytics -->
 <dialog id="calDialog" aria-labelledby="calTitle">
   <div class="cal-wrap">
@@ -670,6 +717,7 @@
 <script src="/static/js/forms.js"></script>
 <script src="/static/js/say.js"></script>
 <script src="/static/js/ask.js"></script>
+<script src="/static/js/fast.js"></script>
 <script src="/static/js/onboarding.js"></script>
 <script src="/static/js/controls.js"></script>
 <script src="/static/js/calendar.js"></script>

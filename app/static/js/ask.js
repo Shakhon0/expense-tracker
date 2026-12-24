@@ -11,11 +11,16 @@ const ASK_SUGGESTIONS = [
 ];
 const ask = { enabled: false, left: 0, limit: 0, history: [], busy: false, error: "", pending: "" };
 
-async function loadAssistant() {
+let assistantReady = Promise.resolve();
+function loadAssistant() { return (assistantReady = checkAssistant(2)); }
+async function checkAssistant(tries) {
   try {
     const r = await api("/assistant");
     Object.assign(ask, { enabled: r.enabled, left: r.left_today, limit: r.daily_limit });
-  } catch { ask.enabled = false; }
+  } catch {
+    // a weak signal must not hide the assistant until the next start: try once more
+    if (tries > 1) { await new Promise((ok) => setTimeout(ok, 3000)); return checkAssistant(tries - 1); }
+  }
   document.querySelectorAll("[data-ask-only]").forEach((el) => (el.hidden = !ask.enabled));
 }
 
@@ -125,4 +130,4 @@ $("askText").addEventListener("keydown", (e) => {
 });
 $("askSugg").onclick = (e) => { const b = e.target.closest("button"); if (b) sendAsk(b.textContent); };
 $("askNew").onclick = () => { ask.history = []; ask.error = ""; renderAsk(); $("askText").focus(); };
-$("sayAsk").onclick = () => { const q = $("sayText").value.trim(); $("sayText").value = ""; openAsk(q); };
+$("askOpen").onclick = () => openAsk();

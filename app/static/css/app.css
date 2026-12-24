@@ -479,6 +479,13 @@
   .say-btn.listening { color: var(--expense); animation: pulse 1.2s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .45; } }
 
+  .ask-open { width: 100%; min-height: 48px; margin: 8px 0 4px; border: 0; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--primary) 12%, var(--bg)); color: var(--primary); font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+  .ask-open[hidden] { display: none; }
+  .ask-open:hover { background: color-mix(in srgb, var(--primary) 18%, var(--bg)); }
+  .steps ul { margin: 8px 0 0; padding-inline-start: 18px; }
+  .steps ul li + li { margin-top: 6px; }
+  .steps li > p { margin: 0; }
+
   /* Assistant: a short chat about your own money */
   .ask-head { justify-content: space-between; margin-bottom: 0; }
   .ask-intro { background: var(--surface); border-radius: var(--radius-lg); padding: 22px 20px; }
@@ -579,7 +586,7 @@
   .amount-input input { border-bottom-width: 1px; }
 
   /* Home card and quick actions only on the Home screen; other sections are screens of their own */
-  #app:not([data-screen="ops"]) .hero, #app:not([data-screen="ops"]) .qa, #app:not([data-screen="ops"]) .say { display: none; }
+  #app:not([data-screen="ops"]) .hero, #app:not([data-screen="ops"]) .qa, #app:not([data-screen="ops"]) .say, #app:not([data-screen="ops"]) .ask-open { display: none; }
   #app:not([data-screen="ops"]) .nav { margin-top: 4px; }
   .acc-total { flex-direction: column; align-items: flex-start; gap: 2px; }
   .acc-total span { font-size: 15px; }

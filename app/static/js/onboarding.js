@@ -50,6 +50,7 @@ $("panel-more").addEventListener("click", (e) => {
   if (act === "ask") return openAsk();
   if (act === "lang") return $("langDialog").showModal();
   if (act === "notify") return openNotify();
+  if (act === "fast") return openFast();
   const target = { base: "baseCurBtn", auto: "autoBtn", data: "dataBtn", pw: "changePwBtn", logout: "logoutBtn", delete: "deleteAccBtn", theme: "themeBtn" }[act];
   if (target) $(target).click();
   if (act === "theme") updateMoreLabels();

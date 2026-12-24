@@ -107,6 +107,8 @@ class AuthConfig(BaseModel):
     contact_email: str | None = None
     operator_name: str | None = None
     shortcut_url: str | None = None  # iCloud link to the ready-made Apple Pay shortcut
+    say_shortcut_url: str | None = None  # iCloud link to the ready-made quick-entry shortcut
+    assistant: bool = False  # ANTHROPIC_API_KEY is set
 
 
 def _hash_token(token: str) -> str:
@@ -121,12 +123,14 @@ def auth_config():
         password_reset_email=mailer.is_configured(),
         contact_email=contact,
         operator_name=os.getenv("OPERATOR_NAME") or None,
-        shortcut_url=_shortcut_url(),
+        shortcut_url=_shortcut_url("SHORTCUT_URL"),
+        say_shortcut_url=_shortcut_url("SAY_SHORTCUT_URL"),
+        assistant=bool(os.getenv("ANTHROPIC_API_KEY", "").strip()),
     )
 
 
-def _shortcut_url() -> str | None:
-    url = (os.getenv("SHORTCUT_URL") or "").strip()
+def _shortcut_url(name: str) -> str | None:
+    url = (os.getenv(name) or "").strip()
     return url if url.startswith("https://www.icloud.com/shortcuts/") else None
 
 

@@ -191,11 +191,10 @@ def frequent_descriptions(
     return [r[0] for r in rows]
 
 
-@router.post("/parse", response_model=PhraseDraft)
-def parse_phrase(data: PhraseIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    """Reads a spoken or typed phrase («сегодня купил кофе в Старбаксе 150 крон») into a draft operation.
-    Nothing is saved: the app shows the draft and the person confirms it with POST /transactions."""
-    draft = phrase.parse(data.text, today())
+def draft_from_phrase(db: Session, user: User, text: str) -> PhraseDraft:
+    """A phrase («вчера такси 12 долларов») read into a draft: the main currency, today and a category
+    learned from the user's past operations fill in whatever wasn't said."""
+    draft = phrase.parse(text, today())
     categories = db.scalars(select(Category).where(Category.user_id == user.id)).all()
     history = db.execute(
         select(Transaction.description, Transaction.category_id)
@@ -219,6 +218,13 @@ def parse_phrase(data: PhraseIn, db: Session = Depends(get_db), user: User = Dep
         category_id=category.id if category else None,
         category_name=category.name if category else None,
     )
+
+
+@router.post("/parse", response_model=PhraseDraft)
+def parse_phrase(data: PhraseIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Reads a spoken or typed phrase («сегодня купил кофе в Старбаксе 150 крон») into a draft operation.
+    Nothing is saved: the app shows the draft and the person confirms it with POST /transactions."""
+    return draft_from_phrase(db, user, data.text)
 
 
 @router.get("/{tx_id}", response_model=TransactionOut)

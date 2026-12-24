@@ -54,5 +54,43 @@
       "form_factor": "narrow",
       "label": "Accounts in several currencies"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Сказать",
+      "short_name": "Сказать",
+      "url": "/?go=say",
+      "icons": [
+        {
+          "src": "/static/icons/go-say.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Расход",
+      "short_name": "Расход",
+      "url": "/?go=expense",
+      "icons": [
+        {
+          "src": "/static/icons/go-expense.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Помощник",
+      "short_name": "Помощник",
+      "url": "/?go=ask",
+      "icons": [
+        {
+          "src": "/static/icons/go-ask.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

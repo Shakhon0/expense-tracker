@@ -31,10 +31,11 @@ $("keyCreate").onclick = async () => {
   };
   loadKeys();
 };
-$("quickKey").onclick = async () => {
+// Create a key, copy it and show it in `area` (used here and by the quick button, fast.js)
+async function makeAndCopyKey(area, name) {
   // Safari allows writing to the clipboard only inside the tap itself, so the key
   // is handed over as a promise that the server request fills in.
-  const keyPromise = api("/api-keys", { method: "POST", body: JSON.stringify({ name: "iPhone" }) });
+  const keyPromise = api("/api-keys", { method: "POST", body: JSON.stringify({ name }) });
   let copied = false;
   try {
     if (window.ClipboardItem && navigator.clipboard?.write) {
@@ -45,11 +46,12 @@ $("quickKey").onclick = async () => {
   let k;
   try { k = await keyPromise; } catch (e) { toast(e.message, true); return; }
   if (!copied) { try { await navigator.clipboard.writeText(k.key); copied = true; } catch {} }
-  $("quickKeyArea").innerHTML = `<p class="data-hint">${T("{0}Сохраните его — больше он показан не будет:", copied ? T("Ключ скопирован. ") : "")}</p>
+  area.innerHTML = `<p class="data-hint">${T("{0}Сохраните его — больше он показан не будет:", copied ? T("Ключ скопирован. ") : "")}</p>
     <div class="key-box"><code>${esc(k.key)}</code></div>`;
   toast(copied ? T("Ключ скопирован — теперь добавьте команду") : T("Ключ создан — скопируйте его"));
   loadKeys();
-};
+}
+$("quickKey").onclick = () => makeAndCopyKey($("quickKeyArea"), "iPhone");
 $("keyList").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-key-del]"); if (!b) return;
   if (!(await confirmBox(T("Удалить ключ?"), T("Автоматизация с этим ключом перестанет добавлять траты.")))) return;

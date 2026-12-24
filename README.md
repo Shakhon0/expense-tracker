@@ -23,6 +23,9 @@ recurring payments, analytics, and Apple Pay payments that record themselves. Th
   monthly trend, operation search, accounts, budgets, goals, recurring payments) that run on the server and only see
   the asking user's rows; nothing is written and the chat isn't stored. Daily limit per user, clear errors when the
   API is down or out of credit, tests with a scripted fake model.
+- **Quick button**: an iPhone shortcut (Action button, back tap, Lock Screen, Siri) listens to a phrase and records it
+  through `POST /hooks/say` without opening the app; on Android, icon shortcuts open voice entry, a new expense or the
+  assistant. Its personal key can only add operations.
 - **Quick entry by voice or text**: type or say "coffee at Starbucks 150 crowns" and the form opens filled in —
   amount, currency, date ("yesterday", "20.12") and a category learned from your past operations. Rule-based, no AI.
 - **Accounts in any of 16 currencies** (CZK, EUR, USD, GBP, KZT, UAH, PLN…) and transfers between them.
@@ -166,6 +169,7 @@ Every push to `main` deploys automatically. Configuration is environment variabl
 | `SENTRY_DSN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | error reports (optional) |
 | `CONTACT_EMAIL`, `OPERATOR_NAME` | shown on the privacy page |
 | `SHORTCUT_URL` | ready-made Apple Pay shortcut (optional) |
+| `SAY_SHORTCUT_URL` | iCloud link to the quick-button shortcut (optional; built by `scripts/build_shortcut.py`) |
 | `ANDROID_PACKAGE`, `ANDROID_CERT_SHA256` | Android app on Google Play: Digital Asset Links, see [docs/google-play](docs/google-play/README.md) |
 
 ## Privacy

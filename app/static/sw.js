@@ -1,12 +1,12 @@
 // Service worker: makes the site installable and opens instantly.
 // The page shell is cached; data (API calls) always comes from the server,
 // so you never see stale numbers.
-const CACHE = "moi-dengi-v13"; // v13: the assistant (ask.js)
+const CACHE = "moi-dengi-v14"; // v14: the quick button (fast.js), a visible assistant button
 const SHELL = ["/", "/manifest.webmanifest", "/static/icons/icon-192.png", "/static/icons/apple-touch-icon.png", "/static/fonts/plex.css",
   "/static/fonts/ibm-plex-sans-cyrillic-wght-normal.woff2", "/static/fonts/ibm-plex-sans-latin-wght-normal.woff2",
   "/static/css/app.css", "/static/js/boot.js",
   ...["core", "home", "budgets", "recurring", "transactions", "accounts", "goals", "automation", "forms",
-      "say", "ask", "onboarding", "controls", "calendar", "auth", "data", "app"].map((n) => `/static/js/${n}.js`)];
+      "say", "ask", "fast", "onboarding", "controls", "calendar", "auth", "data", "app"].map((n) => `/static/js/${n}.js`)];
 
 self.addEventListener("install", (e) => {
   // cache: "reload" skips the browser's HTTP cache, so a new version never stores old files
@@ -29,7 +29,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     fetch(e.request, { cache: "no-cache" })
       .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; })
-      .catch(() => caches.match(e.request))
+      .catch(() => caches.match(e.request, { ignoreSearch: url.pathname === "/" })) // "/?go=say" is the same page
   );
 });
 

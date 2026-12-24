@@ -1,6 +1,7 @@
 """The application entry point: creates the FastAPI app, connects the routers,
 adds security headers and compression, serves the web app and runs startup tasks."""
 
+import json
 import logging
 import mimetypes
 import os
@@ -216,8 +217,15 @@ def assetlinks():
 
 
 @app.get("/manifest.webmanifest", include_in_schema=False)
-def manifest():
-    return FileResponse(STATIC_DIR / "manifest.webmanifest", media_type="application/manifest+json")
+def manifest(lang: str = "ru"):
+    """The installed app's description. The page asks for it in the interface language, so the name
+    under the icon and the icon shortcuts (hold the icon on Android) are in that language too."""
+    data = json.loads((STATIC_DIR / "manifest.webmanifest").read_text(encoding="utf-8"))
+    data["lang"] = texts.pick(lang)
+    data["name"] = data["short_name"] = texts.tr(lang, "app_name")
+    for item in data["shortcuts"]:
+        item["name"] = item["short_name"] = texts.tr(lang, "go_" + item["url"].removeprefix("/?go="))
+    return JSONResponse(data, media_type="application/manifest+json")
 
 
 @app.get("/sw.js", include_in_schema=False)

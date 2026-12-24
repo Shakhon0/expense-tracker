@@ -96,6 +96,7 @@ async function startApp(greeting = "", isNew = false) {
   } catch {}
   refresh();
   if (location.hash === "#budgets") { showTab("budgets"); history.replaceState(null, "", location.pathname); }
+  runGo();
   if (push.supported) refreshPushState().then(() => { if (state.budgets) renderBudgets(); renderOnboarding(); });
 }
 

@@ -37,6 +37,9 @@
   window.I18N_DICT = {};
   document.documentElement.lang = lang;
   if (LANGS[lang].rtl) document.documentElement.dir = "rtl";
+  // the installed app's name and icon shortcuts in the same language
+  var manifest = document.querySelector('link[rel="manifest"]');
+  if (manifest && lang !== "ru") manifest.href = "/manifest.webmanifest?lang=" + lang;
 
   window.setLang = function (code) {
     if (!LANGS[code]) return;

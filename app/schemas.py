@@ -393,6 +393,17 @@ class PaymentHookResult(BaseModel):
     transaction: TransactionOut
 
 
+class SayHook(BaseModel):
+    text: str = Field(default="", max_length=300, description="The phrase, e.g. «coffee at Starbucks 150 crowns»")
+    lang: str | None = Field(default=None, max_length=5, description="For errors before the user is known")
+
+
+class SayHookResult(BaseModel):
+    status: str  # "created" | "not_understood" | "error"
+    message: str  # ready to show or speak, in the user's language
+    transaction_id: int | None = None
+
+
 # ---------------------------------------------------------------- assistant
 
 
