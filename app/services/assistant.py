@@ -28,6 +28,7 @@ MAX_ROWS = 50  # operations one tool call may return
 LANG_NAMES = {
     "ru": "Russian",
     "en": "English",
+    "cs": "Czech",
     "zh": "Chinese",
     "es": "Spanish",
     "hi": "Hindi",

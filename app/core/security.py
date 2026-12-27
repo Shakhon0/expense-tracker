@@ -99,9 +99,9 @@ def utcnow() -> datetime:
 
 
 # ---------- tokens ----------
-def create_token(user_id: int) -> str:
+def create_token(user_id: int, ttl: timedelta = timedelta(days=TOKEN_DAYS)) -> str:
     now = datetime.now(UTC)
-    payload = {"sub": str(user_id), "iat": now, "exp": now + timedelta(days=TOKEN_DAYS)}
+    payload = {"sub": str(user_id), "iat": now, "exp": now + ttl}
     return jwt.encode(payload, SECRET_KEY, algorithm="HS256")
 
 

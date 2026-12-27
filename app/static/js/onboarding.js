@@ -59,7 +59,7 @@ function updateMoreLabels() {
   $("moreBase").textContent = `${curName(state.base)}, ${CUR[state.base]}`;
   $("moreLang").textContent = LANGS[LANG].name;
   $("moreTheme").textContent = document.documentElement.dataset.theme === "dark" ? T("Тёмная") : T("Светлая");
-  $("moreEmail").textContent = store.get(EMAIL_KEY) || "";
+  $("moreEmail").textContent = isDemo() ? T("Демо") : store.get(EMAIL_KEY) || "";
 }
 $("qaIncome").onclick = () => { openTx(); setTxType("income"); };
 $("qaTransfer").onclick = () => { if (!state.accounts.length) return; openTransfer(); };

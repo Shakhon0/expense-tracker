@@ -5,6 +5,7 @@
   var LANGS = {
     ru: { name: "Русский",   locale: "ru-RU" },
     en: { name: "English",   locale: "en-GB" },
+    cs: { name: "Čeština",   locale: "cs-CZ" },
     zh: { name: "中文",       locale: "zh-CN" },
     es: { name: "Español",   locale: "es-ES" },
     hi: { name: "हिन्दी",      locale: "hi-IN" },
@@ -17,7 +18,15 @@
   function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   // The start (login / sign-up) screen is in English until the person picks a language.
   // People who were already logged in before languages existed keep Russian, the only language back then.
+  // A link can carry the language: "/?demo&lang=cs" opens the demo in Czech. Someone already signed in keeps theirs.
+  function fromLink() {
+    var m = location.search.match(/[?&]lang=(\w\w)(?:&|$)/), signedIn = false;
+    try { signedIn = !!localStorage.getItem("md_token"); } catch (e) {}
+    return m && LANGS[m[1]] && !signedIn ? m[1] : null;
+  }
   function detect() {
+    var linked = fromLink();
+    if (linked) { try { localStorage.setItem(KEY, linked); } catch (e) {} return linked; }
     var s = saved();
     if (s && LANGS[s]) return s;
     var hadSession = false;

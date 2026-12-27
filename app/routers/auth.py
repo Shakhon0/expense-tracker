@@ -10,11 +10,12 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from pydantic import BaseModel, BeforeValidator, Field
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core import ratelimit
 from app.core.database import get_db
+from app.core.dates import today as local_today
 from app.core.legacy_schema import claim_orphans
 from app.core.ratelimit import client_ip, limiter
 from app.core.security import (
@@ -26,27 +27,12 @@ from app.core.security import (
     verify_password,
     waste_time,
 )
-from app.models import (
-    Account,
-    ApiKey,
-    AssistantUsage,
-    Budget,
-    BudgetAlert,
-    Category,
-    GoalContribution,
-    PasswordReset,
-    PushSubscription,
-    RecurringRule,
-    RecurringRun,
-    SavingsGoal,
-    Transaction,
-    Transfer,
-    User,
-)
+from app.models import PasswordReset, User
 from app.schemas import Currency
-from app.services import mailer
+from app.services import demo, mailer
 from app.services.money import backfill, recompute_base
 from app.services.texts import LANGS, tr
+from app.services.users import delete_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 log = logging.getLogger("uvicorn.error")
@@ -55,7 +41,7 @@ RESET_TTL = timedelta(hours=1)
 RESET_COOLDOWN = timedelta(minutes=1)  # don't send more than one email a minute per account
 
 
-Lang = Literal[LANGS]  # ru, en, zh, es, hi, fr, ar, pt
+Lang = Literal[LANGS]  # ru, en, cs, zh, es, hi, fr, ar, pt
 
 
 class Credentials(BaseModel):
@@ -65,6 +51,10 @@ class Credentials(BaseModel):
     )
     password: str = Field(min_length=8, max_length=128)
     lang: Lang | None = None  # interface language chosen on the sign-up screen
+
+
+class DemoIn(BaseModel):
+    lang: Lang = "en"  # the made-up data is named in this language
 
 
 class LoginIn(BaseModel):
@@ -157,9 +147,11 @@ def _check_password(user: User, password: str, request: Request) -> None:
 def register(data: Credentials, request: Request, db: Session = Depends(get_db)):
     limiter.hit("register-ip", client_ip(request), *ratelimit.REGISTER_IP)
     email = data.email.strip().lower()
+    if email.endswith(demo.DOMAIN):  # would be deleted after a day like every demo account
+        raise HTTPException(422, "This email can't be used")
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
-    is_first = db.scalar(select(func.count(User.id))) == 0
+    is_first = db.scalar(select(func.count(User.id)).where(User.email.not_like(f"%{demo.DOMAIN}"))) == 0
     user = User(email=email, password_hash=hash_password(data.password), lang=data.lang or "ru")
     db.add(user)
     db.flush()
@@ -170,6 +162,18 @@ def register(data: Credentials, request: Request, db: Session = Depends(get_db))
     if is_first:
         backfill(db)  # the claimed old operations go to the new main account
     return TokenOut(access_token=create_token(user.id), email=user.email)
+
+
+@router.post("/demo", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
+def start_demo(data: DemoIn, request: Request, db: Session = Depends(get_db)):
+    """Look around without signing up: a separate account with made-up data, deleted after 24 hours."""
+    limiter.hit("demo-ip", client_ip(request), *ratelimit.DEMO_IP)
+    demo.remove_expired(db)
+    if demo.active(db) >= demo.MAX_ACTIVE:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Demo is unavailable, try again later")
+    user = demo.create(db, data.lang, local_today())
+    db.commit()
+    return TokenOut(access_token=create_token(user.id, demo.TTL), email=user.email)
 
 
 @router.post("/login", response_model=TokenOut)
@@ -241,7 +245,7 @@ def forgot_password(data: ForgotIn, request: Request, background: BackgroundTask
     done = {"detail": "If this email is registered, a reset link has been sent"}
 
     user = db.scalar(select(User).where(User.email == data.email.strip().lower()))
-    if not user:
+    if not user or demo.is_demo(user):
         return done
     last = db.scalar(select(func.max(PasswordReset.created_at)).where(PasswordReset.user_id == user.id))
     if last and utcnow() - last < RESET_COOLDOWN:
@@ -305,28 +309,5 @@ def delete_account(
     budgets and their sent alerts, recurring payments, goals, keys, notification subscriptions, assistant counters.
     Requires the current password. Cannot be undone."""
     _check_password(user, data.password, request)
-    uid = user.id
-    goal_ids = select(SavingsGoal.id).where(SavingsGoal.user_id == uid)
-    rule_ids = select(RecurringRule.id).where(RecurringRule.user_id == uid)
-    budget_ids = select(Budget.id).where(Budget.user_id == uid)
-    # Explicit order instead of relying on ON DELETE CASCADE: SQLite only enforces
-    # foreign keys when asked to, and this must work the same everywhere.
-    db.execute(delete(GoalContribution).where(GoalContribution.goal_id.in_(goal_ids)))
-    db.execute(delete(RecurringRun).where(RecurringRun.rule_id.in_(rule_ids)))
-    db.execute(delete(BudgetAlert).where(BudgetAlert.budget_id.in_(budget_ids)))
-    for model in (
-        Transaction,
-        Transfer,
-        RecurringRule,
-        Budget,
-        SavingsGoal,
-        Account,
-        Category,
-        ApiKey,
-        PasswordReset,
-        PushSubscription,
-        AssistantUsage,
-    ):
-        db.execute(delete(model).where(model.user_id == uid))
-    db.execute(delete(User).where(User.id == uid))
+    delete_user(db, user.id)
     db.commit()

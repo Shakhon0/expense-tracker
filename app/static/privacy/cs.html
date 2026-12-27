@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ochrana soukromí — Moje peníze</title>
+<link rel="icon" href="/static/icons/icon-192.png">
+<link rel="stylesheet" href="/static/fonts/plex.css">
+<link rel="stylesheet" href="/static/privacy.css">
+</head>
+<body>
+<main data-operator-prefix=", který provozuje " data-contact-prefix=" na ">
+  <div class="top"><a class="back" href="/">← Moje peníze</a><nav class="langs"><a href="/privacy?lang=ru" lang="ru">Русский</a> <a href="/privacy?lang=en" lang="en">English</a> <a href="/privacy?lang=cs" lang="cs" aria-current="page">Čeština</a> <a href="/privacy?lang=zh" lang="zh">中文</a> <a href="/privacy?lang=es" lang="es">Español</a> <a href="/privacy?lang=hi" lang="hi">हिन्दी</a> <a href="/privacy?lang=fr" lang="fr">Français</a> <a href="/privacy?lang=ar" lang="ar">العربية</a> <a href="/privacy?lang=pt" lang="pt">Português</a></nav></div>
+  <h1>Jak aplikace Moje peníze nakládá s vašimi daty</h1>
+  <p class="updated">Platí od 24. prosince 2026</p>
+
+  <div class="short">
+    <p><b>Stručně:</b></p>
+    <ul>
+    <li>Ukládáme jen to, co aplikace potřebuje: váš e-mail, heslo v podobě hashe a vaše záznamy o penězích.</li>
+    <li>Data neprodáváme ani nepředáváme inzerentům. Žádné reklamy, žádná analytika, žádné sledovací cookies.</li>
+    <li>Všechna data si můžete kdykoli stáhnout (Excel/CSV) a smazat i s uživatelským účtem přímo v aplikaci.</li>
+    </ul>
+  </div>
+
+  <h2>Kdo za data odpovídá</h2>
+  <p>Moje peníze jsou osobní nekomerční projekt<span id="operator"></span>. Za vaše data odpovídá jako jejich správce podle obecného nařízení EU o ochraně osobních údajů (GDPR).</p>
+  <p id="contactLine">S jakýmkoli dotazem ohledně dat pište na <a id="contactLink" href="#"></a>. Odpovídáme do 30 dnů, obvykle dříve.</p>
+
+  <h2>Jaká data ukládáme</h2>
+  <table>
+    <tr><th>Co</th><th>Proč</th></tr>
+    <tr><td>E-mail</td><td>K přihlášení a k zaslání e-mailu pro obnovu hesla.</td></tr>
+    <tr><td>Heslo</td><td>Jen jako nevratný hash (Argon2id): samotné heslo nezná nikdo, ani my.</td></tr>
+    <tr><td>Vaše záznamy: transakce, částky, poznámky, kategorie, účty, převody, rozpočty, pravidelné platby, cíle</td><td>To je samotná evidence, bez nich aplikace nefunguje.</td></tr>
+    <tr><td>Jazyk rozhraní a hlavní měna</td><td>Aby exporty, chybové zprávy a oznámení byly ve vašem jazyce a měně.</td></tr>
+    <tr><td>Platby z Apple Pay / Androidu, pokud jste si automatizaci sami zapnuli: částka, obchod, název karty</td><td>Aby se transakce přidala sama. Číslo karty se neposílá ani neukládá.</td></tr>
+    <tr><td>Osobní klíče pro automatizace</td><td>Jen hash klíče a datum posledního použití.</td></tr>
+    <tr><td>Odběr oznámení, pokud jste je zapnuli: adresa oznamovací služby vašeho zařízení a šifrovací klíče</td><td>Abychom vám dali vědět, že je utraceno 80 % nebo 100 % limitu rozpočtu. Smaže se, když oznámení vypnete.</td></tr>
+    <tr><td>IP adresa</td><td>Dočasně, jen v paměti serveru, kvůli omezení hádání hesel. Do databáze se nezapisuje. Hosting Render si po omezenou dobu ukládá vlastní technické záznamy požadavků (IP, čas).</td></tr>
+    <tr><td>Otázky pro asistenta, pokud ho používáte</td><td>Otázka a data potřebná k odpovědi (částky, kategorie, poznámky, účty) se předají společnosti Anthropic, aby mohl model Claude odpovědět. Konverzaci neukládáme, jen počet otázek za den kvůli dennímu limitu.</td></tr>
+  </table>
+  <p class="muted">Nežádáme ani neukládáme čísla karet, hesla do banky ani údaje z dokladů. Do poznámek k transakcím je prosím nepište.</p>
+
+  <h2>Právní základ</h2>
+  <p>Data potřebujeme k poskytování služby, kterou jste se rozhodli používat (čl. 6 odst. 1 písm. b) GDPR, plnění smlouvy). Nic dalšího s nimi neděláme.</p>
+
+  <h2>Kdo další k nim má přístup</h2>
+  <p>Jen techničtí dodavatelé, bez kterých web nemůže fungovat. Zpracovávají data z našeho pověření a nepoužívají je pro vlastní účely:</p>
+  <ul>
+    <li><b>Render Services, Inc.</b> (USA): hosting webu; server je ve Frankfurtu (Německo).</li>
+    <li><b>Neon, Inc.</b> (USA): databáze PostgreSQL s vašimi záznamy; databázový server je ve Frankfurtu (Německo, AWS).</li>
+    <li><b>GitHub, Inc.</b> (USA): kód projektu; jsou tam i týdenní zálohy databáze zašifrované heslem (AES-256), nejvýš 90 dnů.</li>
+    <li><b>Google</b> (Gmail): jen k odeslání e-mailu pro obnovu hesla, když o něj požádáte.</li>
+    <li><b>Apple, Google nebo Mozilla</b>: oznamovací služba vašeho telefonu nebo prohlížeče, pokud jste oznámení zapnuli. Doručují zašifrovanou zprávu s názvem kategorie a částkami.</li>
+    <li><b>Anthropic, PBC</b> (USA): model Claude pro asistenta „Zeptejte se na své peníze“; dostane otázku a data potřebná k odpovědi, jen když se zeptáte. Nepoužívá je k trénování modelů.</li>
+  </ul>
+  <p>Servery s vašimi daty jsou v EU, ale dodavatelé jsou americké firmy, takže k nim jejich zaměstnanci a podpora mohou mít přístup i mimo EU. Kurzy měn stahujeme z webu České národní banky; žádná vaše data se tam neposílají. Písma a všechny soubory webu se načítají z našeho serveru, bez Google Fonts a podobných služeb.</p>
+
+  <h2>Jak dlouho data uchováváme</h2>
+  <p>Dokud máte uživatelský účet. Když ho smažete, všechna vaše data se z databáze hned odstraní. V zálohách mohou zůstat do konce doby jejich uchování, nejvýš 90 dnů, a pak zmizí i odtud. Zálohy slouží jen k obnově po poruše.</p>
+
+  <h2>Co se ukládá ve vašem prohlížeči</h2>
+  <p>V úložišti prohlížeče (localStorage) je přihlašovací klíč, váš e-mail pro vyplnění formuláře a zvolený jazyk a motiv. Aplikace je potřebuje ke svému fungování. Reklamní ani analytické cookies nepoužíváme, proto tu není ani lišta se souhlasem.</p>
+
+  <h2>Vaše práva</h2>
+  <ul>
+    <li><b>Získat svá data</b>: nabídka „Více“ → „Stáhnout nebo nahrát data“ (Excel nebo CSV).</li>
+    <li><b>Opravit je</b>: každý záznam lze v aplikaci upravit.</li>
+    <li><b>Smazat všechno</b>: nabídka „Více“ → „Smazat uživatelský účet“. Nelze to vrátit.</li>
+    <li><b>Zjistit podrobnosti, vznést námitku nebo omezit zpracování</b>: napište nám<span id="contactShort"></span>.</li>
+    <li><b>Podat stížnost</b> u dozorového úřadu: Úřad pro ochranu osobních údajů, <a href="https://uoou.gov.cz" rel="noopener">uoou.gov.cz</a>.</li>
+  </ul>
+
+  <h2>Zabezpečení</h2>
+  <p>Spojení s webem je šifrované (HTTPS). Hesla se ukládají jen jako hash a přihlášení je chráněné proti hádání: po několika špatných pokusech se dočasně zablokuje. Po změně hesla skončí všechna starší přihlášení na jiných zařízeních.</p>
+
+  <h2>Věk</h2>
+  <p>Služba není určená dětem mladším 15 let.</p>
+
+  <h2>Změny</h2>
+  <p>Pokud se pravidla změní, aktualizujeme tuto stránku i datum nahoře. O podstatných změnách dáme vědět v aplikaci.</p>
+</main>
+<script src="/static/privacy.js"></script>
+</body>
+</html>

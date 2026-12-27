@@ -15,7 +15,7 @@ from app.core.ratelimit import limiter
 from app.core.security import get_current_user
 from app.models import AssistantUsage, User
 from app.schemas import AskIn, AskOut, AssistantStatus
-from app.services import assistant
+from app.services import assistant, demo
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 log = logging.getLogger("uvicorn.error")
@@ -23,6 +23,9 @@ log = logging.getLogger("uvicorn.error")
 DAILY_LIMIT = int(os.getenv("ASSISTANT_DAILY_LIMIT", "30"))
 # all users together: a ceiling for the bill, whatever anyone does (about $1 a day)
 TOTAL_DAILY_LIMIT = int(os.getenv("ASSISTANT_TOTAL_DAILY_LIMIT", "500"))
+# demo accounts: enough to try it; all demos together can't use up the questions of real users
+DEMO_DAILY_LIMIT = 5
+DEMO_TOTAL_DAILY_LIMIT = int(os.getenv("ASSISTANT_DEMO_TOTAL_DAILY_LIMIT", "50"))
 HISTORY = 10  # earlier messages sent to the model with a new question
 
 _client = None
@@ -42,8 +45,12 @@ def _used_today(db: Session, user: User) -> AssistantUsage | None:
     )
 
 
-def _left(usage: AssistantUsage | None) -> int:
-    return max(0, DAILY_LIMIT - (usage.count if usage else 0))
+def _limit(user: User) -> int:
+    return min(DAILY_LIMIT, DEMO_DAILY_LIMIT) if demo.is_demo(user) else DAILY_LIMIT
+
+
+def _left(user: User, usage: AssistantUsage | None) -> int:
+    return max(0, _limit(user) - (usage.count if usage else 0))
 
 
 def _reserve(db: Session, user: User) -> AssistantUsage:
@@ -54,6 +61,14 @@ def _reserve(db: Session, user: User) -> AssistantUsage:
     if asked >= TOTAL_DAILY_LIMIT:
         log.warning("assistant: the server's daily limit (%s) is reached", TOTAL_DAILY_LIMIT)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Assistant is unavailable")
+    if demo.is_demo(user):
+        by_demos = db.scalar(
+            select(func.coalesce(func.sum(AssistantUsage.count), 0))
+            .join(User, User.id == AssistantUsage.user_id)
+            .where(AssistantUsage.day == day, User.email.endswith(demo.DOMAIN))
+        )
+        if by_demos >= DEMO_TOTAL_DAILY_LIMIT:
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Assistant daily limit reached")
     if _used_today(db, user) is None:
         db.add(AssistantUsage(user_id=user.id, day=day, count=0))
         try:
@@ -62,7 +77,7 @@ def _reserve(db: Session, user: User) -> AssistantUsage:
             db.rollback()
     taken = db.execute(
         update(AssistantUsage)
-        .where(AssistantUsage.user_id == user.id, AssistantUsage.day == day, AssistantUsage.count < DAILY_LIMIT)
+        .where(AssistantUsage.user_id == user.id, AssistantUsage.day == day, AssistantUsage.count < _limit(user))
         .values(count=AssistantUsage.count + 1)
         .execution_options(synchronize_session=False)
     ).rowcount
@@ -89,7 +104,9 @@ def _give_back(db: Session, usage: AssistantUsage) -> None:
 @router.get("", response_model=AssistantStatus)
 def assistant_status(db: Session = Depends(get_db), user: User = Depends(get_current_user), client=Depends(get_client)):
     """Is the assistant on, and how many questions are left today."""
-    return AssistantStatus(enabled=client is not None, daily_limit=DAILY_LIMIT, left_today=_left(_used_today(db, user)))
+    return AssistantStatus(
+        enabled=client is not None, daily_limit=_limit(user), left_today=_left(user, _used_today(db, user))
+    )
 
 
 @router.post("/ask", response_model=AskOut)
@@ -120,4 +137,4 @@ def ask(data: AskIn, db: Session = Depends(get_db), user: User = Depends(get_cur
         log.error("assistant: Claude API error %s: %s", e.status_code, e.message)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Assistant is unavailable")
 
-    return AskOut(answer=answer, left_today=_left(usage))
+    return AskOut(answer=answer, left_today=_left(user, usage))

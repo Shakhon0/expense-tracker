@@ -17,6 +17,7 @@ SITE = "moi-dengi.onrender.com"
 NAMES = {
     "ru": "Русский",
     "en": "English",
+    "cs": "Čeština",
     "zh": "中文",
     "es": "Español",
     "hi": "हिन्दी",
@@ -76,6 +77,28 @@ T["en"] = dict(
     h_left="What may stay for a while",
     left="Encrypted database backups are kept for no more than 90 days and then deleted automatically. The hosting provider keeps technical request logs (IP address, time) for a limited period. There are no other copies.",
     privacy="More details in the privacy policy.",
+)
+
+T["cs"] = dict(
+    title="Smazání uživatelského účtu — Moje peníze",
+    back="← Moje peníze",
+    h1="Jak smazat uživatelský účet a všechna data",
+    lead="Uživatelský účet můžete smazat kdykoli, zdarma a bez udání důvodu. Data se smažou okamžitě a natrvalo.",
+    h_app="V aplikaci nebo na webu",
+    steps=[
+        "Otevřete aplikaci Moje peníze nebo web {SITE} a přihlaste se.",
+        "Dole na obrazovce otevřete „{MORE}“. Na počítači klikněte vpravo nahoře na kulaté tlačítko s prvním písmenem vašeho e-mailu.",
+        "Klepněte na „{DELETE}“ a pro potvrzení zadejte heslo.",
+    ],
+    tip="Pokud data ještě potřebujete, nejdřív si je stáhněte: „{MORE}“ → „{DATA}“ (Excel nebo CSV).",
+    h_cant="Nemůžete se přihlásit?",
+    cant1="Zapomněli jste heslo? Na přihlašovací obrazovce klepněte na „{FORGOT}“ a e-mailem vám přijde odkaz pro nastavení nového.",
+    cant2="Nemáte přístup k e-mailu nebo k účtu? Napište na {LINK} z adresy, na kterou je účet zaregistrovaný. Smažeme ho do 30 dnů a dáme vám vědět, až bude hotovo.",
+    h_gone="Co se smaže",
+    gone="Všechno: e-mail, heslo (jeho hash), všechny transakce, částky a poznámky, kategorie, účty, převody, rozpočty, pravidelné platby, cíle, klíče pro automatizace Apple Pay a odběry oznámení.",
+    h_left="Co může dočasně zůstat",
+    left="Zašifrované zálohy databáze se uchovávají nejvýš 90 dnů a pak se automaticky smažou. Hosting si po omezenou dobu ukládá technické záznamy požadavků (IP, čas). Žádné další kopie neexistují.",
+    privacy="Podrobnosti najdete v zásadách ochrany soukromí.",
 )
 
 T["zh"] = dict(

@@ -12,6 +12,7 @@ OUT = Path(__file__).resolve().parent.parent / "app" / "static" / "privacy"
 NAMES = {
     "ru": "Русский",
     "en": "English",
+    "cs": "Čeština",
     "zh": "中文",
     "es": "Español",
     "hi": "हिन्दी",
@@ -185,6 +186,85 @@ T["en"] = dict(
     changes="If these rules change, we will update this page and the date at the top. We will announce important changes in the app.",
     op_prefix=", run by ",
     contact_prefix=" at ",
+)
+
+T["cs"] = dict(
+    title="Ochrana soukromí — Moje peníze",
+    back="← Moje peníze",
+    h1="Jak aplikace Moje peníze nakládá s vašimi daty",
+    updated="Platí od 24. prosince 2026",
+    short_head="Stručně:",
+    short=[
+        "Ukládáme jen to, co aplikace potřebuje: váš e-mail, heslo v podobě hashe a vaše záznamy o penězích.",
+        "Data neprodáváme ani nepředáváme inzerentům. Žádné reklamy, žádná analytika, žádné sledovací cookies.",
+        "Všechna data si můžete kdykoli stáhnout (Excel/CSV) a smazat i s uživatelským účtem přímo v aplikaci.",
+    ],
+    h_who="Kdo za data odpovídá",
+    who1="Moje peníze jsou osobní nekomerční projekt{OP}. Za vaše data odpovídá jako jejich správce podle obecného nařízení EU o ochraně osobních údajů (GDPR).",
+    who2="S jakýmkoli dotazem ohledně dat pište na {LINK}. Odpovídáme do 30 dnů, obvykle dříve.",
+    h_data="Jaká data ukládáme",
+    th_what="Co",
+    th_why="Proč",
+    rows=[
+        ("E-mail", "K přihlášení a k zaslání e-mailu pro obnovu hesla."),
+        ("Heslo", "Jen jako nevratný hash (Argon2id): samotné heslo nezná nikdo, ani my."),
+        (
+            "Vaše záznamy: transakce, částky, poznámky, kategorie, účty, převody, rozpočty, pravidelné platby, cíle",
+            "To je samotná evidence, bez nich aplikace nefunguje.",
+        ),
+        ("Jazyk rozhraní a hlavní měna", "Aby exporty, chybové zprávy a oznámení byly ve vašem jazyce a měně."),
+        (
+            "Platby z Apple Pay / Androidu, pokud jste si automatizaci sami zapnuli: částka, obchod, název karty",
+            "Aby se transakce přidala sama. Číslo karty se neposílá ani neukládá.",
+        ),
+        ("Osobní klíče pro automatizace", "Jen hash klíče a datum posledního použití."),
+        (
+            "Odběr oznámení, pokud jste je zapnuli: adresa oznamovací služby vašeho zařízení a šifrovací klíče",
+            "Abychom vám dali vědět, že je utraceno 80 % nebo 100 % limitu rozpočtu. Smaže se, když oznámení vypnete.",
+        ),
+        (
+            "IP adresa",
+            "Dočasně, jen v paměti serveru, kvůli omezení hádání hesel. Do databáze se nezapisuje. Hosting Render si po omezenou dobu ukládá vlastní technické záznamy požadavků (IP, čas).",
+        ),
+        (
+            "Otázky pro asistenta, pokud ho používáte",
+            "Otázka a data potřebná k odpovědi (částky, kategorie, poznámky, účty) se předají společnosti Anthropic, aby mohl model Claude odpovědět. Konverzaci neukládáme, jen počet otázek za den kvůli dennímu limitu.",
+        ),
+    ],
+    note="Nežádáme ani neukládáme čísla karet, hesla do banky ani údaje z dokladů. Do poznámek k transakcím je prosím nepište.",
+    h_basis="Právní základ",
+    basis="Data potřebujeme k poskytování služby, kterou jste se rozhodli používat (čl. 6 odst. 1 písm. b) GDPR, plnění smlouvy). Nic dalšího s nimi neděláme.",
+    h_access="Kdo další k nim má přístup",
+    access="Jen techničtí dodavatelé, bez kterých web nemůže fungovat. Zpracovávají data z našeho pověření a nepoužívají je pro vlastní účely:",
+    vendors=[
+        "<b>Render Services, Inc.</b> (USA): hosting webu; server je ve Frankfurtu (Německo).",
+        "<b>Neon, Inc.</b> (USA): databáze PostgreSQL s vašimi záznamy; databázový server je ve Frankfurtu (Německo, AWS).",
+        "<b>GitHub, Inc.</b> (USA): kód projektu; jsou tam i týdenní zálohy databáze zašifrované heslem (AES-256), nejvýš 90 dnů.",
+        "<b>Google</b> (Gmail): jen k odeslání e-mailu pro obnovu hesla, když o něj požádáte.",
+        "<b>Apple, Google nebo Mozilla</b>: oznamovací služba vašeho telefonu nebo prohlížeče, pokud jste oznámení zapnuli. Doručují zašifrovanou zprávu s názvem kategorie a částkami.",
+        "<b>Anthropic, PBC</b> (USA): model Claude pro asistenta „Zeptejte se na své peníze“; dostane otázku a data potřebná k odpovědi, jen když se zeptáte. Nepoužívá je k trénování modelů.",
+    ],
+    access2="Servery s vašimi daty jsou v EU, ale dodavatelé jsou americké firmy, takže k nim jejich zaměstnanci a podpora mohou mít přístup i mimo EU. Kurzy měn stahujeme z webu České národní banky; žádná vaše data se tam neposílají. Písma a všechny soubory webu se načítají z našeho serveru, bez Google Fonts a podobných služeb.",
+    h_keep="Jak dlouho data uchováváme",
+    keep="Dokud máte uživatelský účet. Když ho smažete, všechna vaše data se z databáze hned odstraní. V zálohách mohou zůstat do konce doby jejich uchování, nejvýš 90 dnů, a pak zmizí i odtud. Zálohy slouží jen k obnově po poruše.",
+    h_browser="Co se ukládá ve vašem prohlížeči",
+    browser="V úložišti prohlížeče (localStorage) je přihlašovací klíč, váš e-mail pro vyplnění formuláře a zvolený jazyk a motiv. Aplikace je potřebuje ke svému fungování. Reklamní ani analytické cookies nepoužíváme, proto tu není ani lišta se souhlasem.",
+    h_rights="Vaše práva",
+    rights=[
+        "<b>Získat svá data</b>: nabídka „Více“ → „Stáhnout nebo nahrát data“ (Excel nebo CSV).",
+        "<b>Opravit je</b>: každý záznam lze v aplikaci upravit.",
+        "<b>Smazat všechno</b>: nabídka „Více“ → „Smazat uživatelský účet“. Nelze to vrátit.",
+        "<b>Zjistit podrobnosti, vznést námitku nebo omezit zpracování</b>: napište nám{SHORT}.",
+        '<b>Podat stížnost</b> u dozorového úřadu: Úřad pro ochranu osobních údajů, <a href="https://uoou.gov.cz" rel="noopener">uoou.gov.cz</a>.',
+    ],
+    h_security="Zabezpečení",
+    security="Spojení s webem je šifrované (HTTPS). Hesla se ukládají jen jako hash a přihlášení je chráněné proti hádání: po několika špatných pokusech se dočasně zablokuje. Po změně hesla skončí všechna starší přihlášení na jiných zařízeních.",
+    h_age="Věk",
+    age="Služba není určená dětem mladším 15 let.",
+    h_changes="Změny",
+    changes="Pokud se pravidla změní, aktualizujeme tuto stránku i datum nahoře. O podstatných změnách dáme vědět v aplikaci.",
+    op_prefix=", který provozuje ",
+    contact_prefix=" na ",
 )
 
 T["zh"] = dict(

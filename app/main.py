@@ -31,7 +31,7 @@ from app.routers import (
     stats,
     transactions,
 )
-from app.services import money, monitoring, texts
+from app.services import demo, money, monitoring, texts
 
 # Slim Docker images lack a full MIME table: without this, .webp and .woff2 are served as
 # application/octet-stream, browsers download them and app stores reject the screenshots.
@@ -47,6 +47,7 @@ STATIC_DIR = Path(__file__).parent / "static"
 async def lifespan(app: FastAPI):
     upgrade_database(engine)  # Alembic: create or update tables, existing data is kept
     with SessionLocal() as db:
+        demo.remove_expired(db)
         money.backfill(db)  # every user gets an account; old operations go to the main one
         recurring.apply_recurring(db)  # catch up on payments that came due while the server was off
     yield

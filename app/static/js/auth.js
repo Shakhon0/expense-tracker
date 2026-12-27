@@ -2,6 +2,8 @@
 // Loaded by index.html in order; all files share one global scope (no build step).
 /* ---------- Auth ---------- */
 let authMode = "login", resetToken = null, authCfg = { password_reset_email: false };
+const DEMO_EMAIL = /@demo\.invalid$/;
+const isDemo = () => DEMO_EMAIL.test(store.get(EMAIL_KEY) || "");
 fetch("/auth/config").then((r) => r.json()).then((c) => { authCfg = c; if (!$("authScreen").hidden) renderAuth(); }).catch(() => {});
 
 function authShell(inner) {
@@ -65,7 +67,10 @@ function renderAuth(message = "") {
         <button class="btn btn-primary" id="authSubmit">${authMode === "register" ? T("Создать аккаунт") : T("Войти")}</button>
         ${authMode === "login" && authCfg.password_reset_email ? `<div class="auth-links"><button type="button" class="link-btn" data-goto-auth="forgot">${T("Забыли пароль?")}</button></div>` : ""}
         ${authMode === "register" ? `<p class="auth-note">${T("Если вы уже вели учёт до появления аккаунтов, эти записи перейдут в первый созданный аккаунт.")}</p>` : ""}
-      </form>`);
+      </form>
+      <div class="auth-demo"><button type="button" class="btn btn-ghost" id="demoBtn">${T("Посмотреть демо")}</button>
+        <p>${T("Без регистрации, данные выдуманные")}</p></div>`);
+    $("demoBtn").onclick = startDemo;
     $("authScreen").querySelector(".seg").onclick = (e) => {
       const b = e.target.closest("[data-auth]"); if (!b) return;
       authMode = b.dataset.auth; renderAuth();
@@ -80,6 +85,22 @@ function renderAuth(message = "") {
     first?.focus();
   }, 30);
 }
+// A throwaway account with made-up data (POST /auth/demo): nothing to fill in.
+async function startDemo() {
+  const b = $("demoBtn"); if (b) b.disabled = true;
+  try {
+    const r = await api("/auth/demo", { method: "POST", body: JSON.stringify({ lang: LANG }) });
+    store.set(TOKEN_KEY, r.access_token); store.set(EMAIL_KEY, r.email);
+    startApp();
+  } catch (ex) { renderAuth(ex.message); }
+}
+// The demo has no password, so there is nothing to change or confirm deletion with; it deletes itself.
+function renderDemo() {
+  const on = isDemo();
+  $("demoBar").hidden = !on;
+  [$("changePwBtn"), $("deleteAccBtn"), ...document.querySelectorAll('[data-more="pw"], [data-more="delete"]')].forEach((b) => (b.hidden = on));
+}
+$("demoSignUp").onclick = () => { logout(); authMode = "register"; renderAuth(); };
 async function submitAuth(e) {
   e.preventDefault();
   const err = (t) => ($("authError").textContent = t);
@@ -111,6 +132,7 @@ async function submitAuth(e) {
 }
 function logout(message = "") {
   store.del(TOKEN_KEY);
+  if (isDemo()) store.del(EMAIL_KEY); // nobody logs in to a demo again
   $("app").hidden = true; $("authScreen").hidden = false;
   authMode = "login"; renderAuth(message);
 }

@@ -4,9 +4,9 @@
 
 A personal finance tracker: a **FastAPI REST API** and an installable **web app (PWA)** on top of it.
 Income and expenses, accounts in 16 currencies, budgets with phone notifications, savings goals,
-recurring payments, analytics, and Apple Pay payments that record themselves. The interface comes in 8 languages.
+recurring payments, analytics, and Apple Pay payments that record themselves. The interface comes in 9 languages.
 
-**Live:** https://moi-dengi.onrender.com · **API docs:** https://moi-dengi.onrender.com/docs · [Русская версия](README.ru.md)
+**Live:** https://moi-dengi.onrender.com · **[Try the demo](https://moi-dengi.onrender.com/?demo&lang=en)** (no sign-up; [česky](https://moi-dengi.onrender.com/?demo&lang=cs)) · **API docs:** https://moi-dengi.onrender.com/docs · [Русская версия](README.ru.md)
 
 <p>
   <img src="docs/screenshots/home.png" width="200" alt="Home screen: money left this month and spending by category">
@@ -17,6 +17,8 @@ recurring payments, analytics, and Apple Pay payments that record themselves. Th
 
 ## What it does
 
+- **Demo without signing up** (`POST /auth/demo`): every visitor gets a separate account with half a year of made-up
+  records in their language. It has no password, its token lives for a day, then the account is deleted.
 - **Operations**: income and expenses with categories, notes, search, filters, one-tap repeats of frequent payments.
 - **Assistant «Ask about your money»** (Claude Haiku 5.5 with tool use): "how much did I spend on cafés this month?",
   "compare with last month", "will I stay within my budgets?". The model gets read-only tools (period summary,
@@ -37,7 +39,7 @@ recurring payments, analytics, and Apple Pay payments that record themselves. Th
   the category by the shop's previous category.
 - **Analytics**: calendar of daily spending, breakdown by category, 6-month trend.
 - **Export / import**: Excel (with formulas) and CSV; import understands Russian, Czech and English headers.
-- **8 interface languages** (en, ru, zh, es, hi, fr, ar with right-to-left layout, pt), including exports,
+- **9 interface languages** (en, cs, ru, zh, es, hi, fr, ar with right-to-left layout, pt), including exports,
   error messages, emails and notifications.
 - Installs on the home screen and opens without a network (service worker), dark theme.
 
@@ -50,7 +52,7 @@ recurring payments, analytics, and Apple Pay payments that record themselves. Th
 | Auth & security | JWT, Argon2id password hashes, rate limiting, strict Content-Security-Policy |
 | Frontend | Vanilla JavaScript PWA (no framework, no build step), Web Push, Intl API for languages |
 | Ops | Docker, Render, GitHub Actions (lint + tests on SQLite and PostgreSQL + weekly encrypted backup), Sentry, Telegram alerts |
-| Tests | pytest: 180+ tests, run on SQLite and PostgreSQL |
+| Tests | pytest: 270+ tests, run on SQLite and PostgreSQL |
 
 ## Architecture
 
@@ -91,7 +93,7 @@ app/
     money.py           accounts, conversion to the main currency, budget limits
     rates.py           Czech National Bank rates: download, cache in DB, fallbacks
     push.py            Web Push: keys, budget checks, delivery
-    texts.py           server-side texts in 8 languages
+    texts.py           server-side texts in 9 languages
     mailer.py          email over SMTP
     monitoring.py      Sentry and Telegram error alerts
   routers/             HTTP endpoints, one file per area (59 endpoints)
@@ -176,7 +178,7 @@ Every push to `main` deploys automatically. Configuration is environment variabl
 
 GDPR-oriented: no ads, no analytics, no third-party scripts or fonts; data export and account deletion
 are built in. The policy is at [/privacy](https://moi-dengi.onrender.com/privacy) and account deletion steps
-at [/delete-account](https://moi-dengi.onrender.com/delete-account), both in all 8 languages.
+at [/delete-account](https://moi-dengi.onrender.com/delete-account), both in all 9 languages.
 
 ## Author
 

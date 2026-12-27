@@ -582,5 +582,11 @@ window.I18N_DICT = {
 "Перетащите нужную на главный экран — получится отдельная кнопка.": "Drag the one you need to the home screen to get a separate button.",
 "По категориям": "By category",
 "Лимит превышен: {0}": "Over the limit: {0}",
-"Лимит почти потрачен: {0}": "Close to the limit: {0}"
+"Лимит почти потрачен: {0}": "Close to the limit: {0}",
+"Посмотреть демо": "Try the demo",
+"Без регистрации, данные выдуманные": "No sign-up, made-up data",
+"Это демо с выдуманными данными. Пробуйте что угодно: через сутки всё удалится.": "This is a demo with made-up data. Try anything you like: it is all deleted after 24 hours.",
+"Создать свой аккаунт": "Create my own account",
+"Демо": "Demo",
+"Демо сейчас недоступно — попробуйте позже": "The demo is unavailable right now — try again later"
 };

@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.i18n_extract import all_keys  # noqa: E402
 
 I18N = ROOT / "app" / "static" / "i18n"
-LANGS = ["en", "zh", "es", "hi", "fr", "ar", "pt"]
+LANGS = ["en", "cs", "zh", "es", "hi", "fr", "ar", "pt"]
 KEYS = all_keys()
 
 

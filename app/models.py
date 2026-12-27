@@ -27,7 +27,7 @@ class User(Base):
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime)
     # Main currency: totals, budgets and charts are shown in it (CZK, KZT, EUR, USD).
     base_currency: Mapped[str] = mapped_column(String(3), default="CZK", server_default="CZK")
-    # Interface language (ru, en, zh, es, hi, fr, ar, pt): exports, import errors and notifications use it.
+    # Interface language (ru, en, cs, zh, es, hi, fr, ar, pt): exports, import errors and notifications use it.
     lang: Mapped[str] = mapped_column(String(5), default="ru", server_default="ru")
 
 

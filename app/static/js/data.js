@@ -36,7 +36,8 @@ $("dataDialog").querySelectorAll("[data-dl]").forEach((b) => b.onclick = async (
   finally { b.disabled = false; }
 });
 function plural(n, one, few, many) {
-  // one/few/many are already translated; only Russian has three forms
+  // one/few/many are already translated; Russian and Czech have three forms
+  if (LANG === "cs") return n === 1 ? one : n >= 2 && n <= 4 ? few : many;
   if (LANG !== "ru") return new Intl.PluralRules(LOCALE).select(n) === "one" ? one : many;
   const m10 = n % 10, m100 = n % 100;
   return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;

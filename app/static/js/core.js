@@ -53,7 +53,7 @@ function shownAmount(amount, base, cur) {
   return { main: money(main), extra: cur !== state.base ? money(amount, cur) : "" };
 }
 const parseAmount = (v) => { const raw = String(v || "").replace(/[\s\u00a0]/g, "").replace(",", "."); return raw ? Number(raw) : NaN; };
-const pct = (v) => new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 }).format(v) + "%";
+const pct = (v) => new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 }).format(v) + (LANG === "cs" ? "\u00a0%" : "%");
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -87,6 +87,7 @@ async function api(path, opts = {}) {
   return data;
 }
 function translate(msg) {
+  if (msg.includes("Demo is unavailable")) return T("Демо сейчас недоступно — попробуйте позже");
   if (msg.includes("Assistant is off")) return T("Помощник на этом сервере пока не подключён");
   if (msg.includes("Assistant daily limit")) return T("На сегодня вопросы закончились — лимит обновится завтра");
   if (msg.includes("Assistant is busy")) return T("Помощник сейчас перегружен — попробуйте через минуту");

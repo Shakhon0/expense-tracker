@@ -4,7 +4,7 @@ Used where the server writes words people read: Excel/CSV exports, CSV import er
 budget notifications. User.lang holds the language; unknown or missing → Russian, the original.
 """
 
-LANGS = ("ru", "en", "zh", "es", "hi", "fr", "ar", "pt")
+LANGS = ("ru", "en", "cs", "zh", "es", "hi", "fr", "ar", "pt")
 DEFAULT = "ru"
 
 TEXTS: dict[str, dict[str, str]] = {
@@ -12,6 +12,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "sheet_ops": {
         "ru": "Операции",
         "en": "Transactions",
+        "cs": "Transakce",
         "zh": "交易",
         "es": "Operaciones",
         "hi": "लेन-देन",
@@ -22,6 +23,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "sheet_totals": {
         "ru": "Итоги",
         "en": "Totals",
+        "cs": "Souhrn",
         "zh": "汇总",
         "es": "Totales",
         "hi": "कुल",
@@ -32,6 +34,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "col_date": {
         "ru": "Дата",
         "en": "Date",
+        "cs": "Datum",
         "zh": "日期",
         "es": "Fecha",
         "hi": "तारीख",
@@ -42,6 +45,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "col_type": {
         "ru": "Тип",
         "en": "Type",
+        "cs": "Typ",
         "zh": "类型",
         "es": "Tipo",
         "hi": "प्रकार",
@@ -52,6 +56,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "col_amount": {
         "ru": "Сумма",
         "en": "Amount",
+        "cs": "Částka",
         "zh": "金额",
         "es": "Importe",
         "hi": "राशि",
@@ -62,6 +67,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "col_currency": {
         "ru": "Валюта",
         "en": "Currency",
+        "cs": "Měna",
         "zh": "币种",
         "es": "Moneda",
         "hi": "मुद्रा",
@@ -72,6 +78,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "col_account": {
         "ru": "Счёт",
         "en": "Account",
+        "cs": "Účet",
         "zh": "账户",
         "es": "Cuenta",
         "hi": "खाता",
@@ -82,6 +89,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "col_category": {
         "ru": "Категория",
         "en": "Category",
+        "cs": "Kategorie",
         "zh": "分类",
         "es": "Categoría",
         "hi": "श्रेणी",
@@ -92,6 +100,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "col_description": {
         "ru": "Описание",
         "en": "Description",
+        "cs": "Popis",
         "zh": "备注",
         "es": "Descripción",
         "hi": "विवरण",
@@ -102,6 +111,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "col_amount_in": {
         "ru": "Сумма в {0}",
         "en": "Amount in {0}",
+        "cs": "Částka v {0}",
         "zh": "金额（{0}）",
         "es": "Importe en {0}",
         "hi": "राशि ({0})",
@@ -112,6 +122,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "col_sum_in": {
         "ru": "Сумма, {0}",
         "en": "Total, {0}",
+        "cs": "Celkem, {0}",
         "zh": "合计（{0}）",
         "es": "Total, {0}",
         "hi": "कुल, {0}",
@@ -122,6 +133,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "col_count": {
         "ru": "Операций",
         "en": "Transactions",
+        "cs": "Transakcí",
         "zh": "笔数",
         "es": "Operaciones",
         "hi": "लेन-देन",
@@ -132,6 +144,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "total_in": {
         "ru": "Итого, {0}",
         "en": "Total, {0}",
+        "cs": "Celkem, {0}",
         "zh": "合计（{0}）",
         "es": "Total, {0}",
         "hi": "कुल, {0}",
@@ -142,6 +155,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "income": {
         "ru": "Доход",
         "en": "Income",
+        "cs": "Příjem",
         "zh": "收入",
         "es": "Ingreso",
         "hi": "आय",
@@ -152,6 +166,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "expense": {
         "ru": "Расход",
         "en": "Expense",
+        "cs": "Výdaj",
         "zh": "支出",
         "es": "Gasto",
         "hi": "खर्च",
@@ -162,6 +177,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "no_category": {
         "ru": "Без категории",
         "en": "No category",
+        "cs": "Bez kategorie",
         "zh": "未分类",
         "es": "Sin categoría",
         "hi": "बिना श्रेणी",
@@ -173,6 +189,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "err_date": {
         "ru": "непонятная дата «{0}» (нужно 2026-12-01 или 01.12.2026)",
         "en": "unclear date “{0}” (use 2026-12-01 or 01.12.2026)",
+        "cs": "nesrozumitelné datum „{0}“ (použijte 2026-12-01 nebo 01.12.2026)",
         "zh": "无法识别的日期“{0}”（请用 2026-12-01 或 01.12.2026）",
         "es": "fecha no válida «{0}» (usa 2026-12-01 o 01.12.2026)",
         "hi": "तारीख समझ नहीं आई “{0}” (2026-12-01 या 01.12.2026 लिखें)",
@@ -183,6 +200,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "err_amount": {
         "ru": "непонятная сумма «{0}»",
         "en": "unclear amount “{0}”",
+        "cs": "nesrozumitelná částka „{0}“",
         "zh": "无法识别的金额“{0}”",
         "es": "importe no válido «{0}»",
         "hi": "राशि समझ नहीं आई “{0}”",
@@ -193,6 +211,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "err_zero": {
         "ru": "сумма равна нулю",
         "en": "the amount is zero",
+        "cs": "částka je nula",
         "zh": "金额为零",
         "es": "el importe es cero",
         "hi": "राशि शून्य है",
@@ -203,6 +222,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "err_big": {
         "ru": "слишком большая сумма",
         "en": "the amount is too large",
+        "cs": "částka je příliš velká",
         "zh": "金额过大",
         "es": "el importe es demasiado grande",
         "hi": "राशि बहुत बड़ी है",
@@ -213,6 +233,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "err_type": {
         "ru": "непонятный тип «{0}» (нужно «Доход» или «Расход»)",
         "en": "unclear type “{0}” (use “income” or “expense”)",
+        "cs": "nesrozumitelný typ „{0}“ (použijte „Příjem“ nebo „Výdaj“)",
         "zh": "无法识别的类型“{0}”（请用 income 或 expense）",
         "es": "tipo no válido «{0}» (usa «income» o «expense»)",
         "hi": "प्रकार समझ नहीं आया “{0}” (“income” या “expense” लिखें)",
@@ -223,6 +244,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "err_no_account": {
         "ru": "нет счёта «{0}» — создайте его или уберите колонку",
         "en": "there is no account “{0}”: create it or remove the column",
+        "cs": "účet „{0}“ neexistuje: vytvořte ho, nebo sloupec odstraňte",
         "zh": "没有名为“{0}”的账户：请先创建或删除该列",
         "es": "no existe la cuenta «{0}»: créala o quita la columna",
         "hi": "“{0}” नाम का खाता नहीं है: उसे बनाएँ या कॉलम हटा दें",
@@ -233,6 +255,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "err_archived": {
         "ru": "счёт «{0}» в архиве — верните его из архива",
         "en": "the account “{0}” is archived: restore it first",
+        "cs": "účet „{0}“ je v archivu: nejdřív ho vraťte zpět",
         "zh": "账户“{0}”已归档：请先恢复",
         "es": "la cuenta «{0}» está archivada: restáurala primero",
         "hi": "खाता “{0}” संग्रह में है: पहले उसे वापस लाएँ",
@@ -244,6 +267,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "file_empty": {
         "ru": "Файл пустой",
         "en": "The file is empty",
+        "cs": "Soubor je prázdný",
         "zh": "文件是空的",
         "es": "El archivo está vacío",
         "hi": "फ़ाइल खाली है",
@@ -254,6 +278,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "file_big": {
         "ru": "Файл слишком большой (максимум 2 МБ)",
         "en": "The file is too large (max 2 MB)",
+        "cs": "Soubor je příliš velký (nejvýš 2 MB)",
         "zh": "文件太大（最大 2 MB）",
         "es": "El archivo es demasiado grande (máx. 2 MB)",
         "hi": "फ़ाइल बहुत बड़ी है (अधिकतम 2 MB)",
@@ -264,6 +289,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "file_encoding": {
         "ru": "Не удалось прочитать файл: неизвестная кодировка",
         "en": "Could not read the file: unknown text encoding",
+        "cs": "Soubor se nepodařilo přečíst: neznámé kódování",
         "zh": "无法读取文件：未知的文本编码",
         "es": "No se pudo leer el archivo: codificación desconocida",
         "hi": "फ़ाइल पढ़ी नहीं जा सकी: अज्ञात एन्कोडिंग",
@@ -274,6 +300,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "file_columns": {
         "ru": "В первой строке файла нужны колонки «Дата» и «Сумма» (date и amount)",
         "en": "The first row needs the columns date and amount",
+        "cs": "První řádek souboru musí obsahovat sloupce „Datum“ a „Částka“ (date a amount)",
         "zh": "文件第一行需要 date 和 amount 两列",
         "es": "La primera fila necesita las columnas date y amount",
         "hi": "फ़ाइल की पहली पंक्ति में date और amount कॉलम चाहिए",
@@ -284,6 +311,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "file_rows": {
         "ru": "Слишком много строк (максимум {0})",
         "en": "Too many rows (max {0})",
+        "cs": "Příliš mnoho řádků (nejvýš {0})",
         "zh": "行数太多（最多 {0} 行）",
         "es": "Demasiadas filas (máx. {0})",
         "hi": "बहुत अधिक पंक्तियाँ (अधिकतम {0})",
@@ -295,6 +323,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "push_warn_title": {
         "ru": "{0}: потрачено {1}% лимита",
         "en": "{0}: {1}% of the limit spent",
+        "cs": "{0}: utraceno {1} % limitu",
         "zh": "{0}：已用预算的 {1}%",
         "es": "{0}: gastado el {1}% del límite",
         "hi": "{0}: सीमा का {1}% खर्च",
@@ -305,6 +334,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "push_warn_body": {
         "ru": "Осталось {0} до конца месяца",
         "en": "{0} left for the rest of the month",
+        "cs": "Do konce měsíce zbývá {0}",
         "zh": "本月还剩 {0}",
         "es": "Quedan {0} hasta fin de mes",
         "hi": "महीने के बाकी दिनों के लिए {0} बचे हैं",
@@ -315,6 +345,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "push_over_title": {
         "ru": "{0}: лимит превышен",
         "en": "{0}: limit exceeded",
+        "cs": "{0}: limit překročen",
         "zh": "{0}：已超出预算",
         "es": "{0}: límite superado",
         "hi": "{0}: सीमा पार हो गई",
@@ -325,6 +356,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "push_over_body": {
         "ru": "Потрачено {0} из {1}",
         "en": "{0} spent of {1}",
+        "cs": "Utraceno {0} z {1}",
         "zh": "已花 {0}，预算 {1}",
         "es": "Gastado {0} de {1}",
         "hi": "{1} में से {0} खर्च",
@@ -335,6 +367,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "push_test_title": {
         "ru": "Уведомления включены",
         "en": "Notifications are on",
+        "cs": "Oznámení jsou zapnutá",
         "zh": "通知已开启",
         "es": "Notificaciones activadas",
         "hi": "सूचनाएँ चालू हैं",
@@ -345,6 +378,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "push_test_body": {
         "ru": "Сообщим, когда по бюджету потрачено 80% и 100% лимита.",
         "en": "We’ll tell you when a budget reaches 80% and 100% of its limit.",
+        "cs": "Dáme vám vědět, až rozpočet dosáhne 80 % a 100 % limitu.",
         "zh": "当预算用到 80% 和 100% 时会通知你。",
         "es": "Te avisaremos cuando un presupuesto llegue al 80 % y al 100 % del límite.",
         "hi": "जब किसी बजट का 80% और 100% खर्च हो जाएगा, हम बताएँगे।",
@@ -356,6 +390,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "app_name": {
         "ru": "Мои деньги",
         "en": "My Money",
+        "cs": "Moje peníze",
         "zh": "我的钱",
         "es": "Mi dinero",
         "hi": "मेरा पैसा",
@@ -366,6 +401,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "reset_subject": {
         "ru": "Сброс пароля — Мои деньги",
         "en": "Reset your password — My Money",
+        "cs": "Obnova hesla — Moje peníze",
         "zh": "重置密码 — 我的钱",
         "es": "Restablecer contraseña — Mi dinero",
         "hi": "पासवर्ड रीसेट — मेरा पैसा",
@@ -376,6 +412,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "reset_hello": {
         "ru": "Здравствуйте!",
         "en": "Hello!",
+        "cs": "Dobrý den,",
         "zh": "你好！",
         "es": "¡Hola!",
         "hi": "नमस्ते!",
@@ -386,6 +423,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "reset_intro": {
         "ru": "Кто-то (надеемся, вы) попросил сменить пароль в «Мои деньги».",
         "en": "Someone (hopefully you) asked to change the password for My Money.",
+        "cs": "někdo (doufáme, že vy) požádal o změnu hesla v aplikaci Moje peníze.",
         "zh": "有人（希望是你）请求更改“我的钱”的密码。",
         "es": "Alguien (esperamos que tú) pidió cambiar la contraseña de Mi dinero.",
         "hi": "किसी ने (उम्मीद है आपने) “मेरा पैसा” का पासवर्ड बदलने का अनुरोध किया है।",
@@ -396,6 +434,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "reset_open": {
         "ru": "Чтобы задать новый пароль, откройте ссылку (действует 1 час):",
         "en": "To set a new password, open this link (valid for 1 hour):",
+        "cs": "Nové heslo nastavíte na tomto odkazu (platí 1 hodinu):",
         "zh": "要设置新密码，请打开此链接（1 小时内有效）：",
         "es": "Para elegir una contraseña nueva, abre este enlace (válido 1 hora):",
         "hi": "नया पासवर्ड सेट करने के लिए यह लिंक खोलें (1 घंटे तक मान्य):",
@@ -406,6 +445,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "reset_button": {
         "ru": "Задать новый пароль",
         "en": "Set a new password",
+        "cs": "Nastavit nové heslo",
         "zh": "设置新密码",
         "es": "Elegir contraseña nueva",
         "hi": "नया पासवर्ड सेट करें",
@@ -416,6 +456,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "reset_ignore": {
         "ru": "Если вы не просили сменить пароль, просто проигнорируйте это письмо — ваш текущий пароль останется прежним.",
         "en": "If you didn’t ask to change your password, just ignore this email: your current password stays the same.",
+        "cs": "Pokud jste o změnu hesla nežádali, e-mail jednoduše ignorujte. Vaše současné heslo zůstává stejné.",
         "zh": "如果你没有请求更改密码，请忽略此邮件，你当前的密码不会改变。",
         "es": "Si no pediste cambiar la contraseña, ignora este correo: tu contraseña actual seguirá igual.",
         "hi": "अगर आपने पासवर्ड बदलने का अनुरोध नहीं किया, तो इस ईमेल को अनदेखा करें: आपका मौजूदा पासवर्ड वही रहेगा।",
@@ -427,6 +468,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "say_saved": {
         "ru": "Записано: {0}",
         "en": "Saved: {0}",
+        "cs": "Zapsáno: {0}",
         "zh": "已记录：{0}",
         "es": "Guardado: {0}",
         "hi": "दर्ज हुआ: {0}",
@@ -437,6 +479,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "say_no_amount": {
         "ru": "Не нашёл сумму в «{0}». Скажите, например: «кофе 79».",
         "en": "No amount in “{0}”. Try “coffee 79”.",
+        "cs": "V „{0}“ jsem nenašel částku. Zkuste třeba „káva 79“.",
         "zh": "在“{0}”中没有找到金额。可以说“咖啡 79”。",
         "es": "No encontré el importe en «{0}». Prueba «café 79».",
         "hi": "«{0}» में राशि नहीं मिली। जैसे बोलें: «कॉफ़ी 79»।",
@@ -447,6 +490,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "say_bad_key": {
         "ru": "Ключ не подходит или удалён. Создайте новый в приложении: Ещё → Быстрая кнопка.",
         "en": "The key is wrong or was deleted. Create a new one in the app: More → Quick button.",
+        "cs": "Klíč není správný nebo byl smazán. Vytvořte si nový v aplikaci: Více → Rychlé tlačítko.",
         "zh": "密钥无效或已删除。请在应用中新建：更多 → 快捷按钮。",
         "es": "La clave no es válida o se eliminó. Crea otra en la app: Más → Botón rápido.",
         "hi": "कुंजी ग़लत है या हटाई जा चुकी है। ऐप में नई बनाएँ: और → झटपट बटन।",
@@ -457,6 +501,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "say_error": {
         "ru": "Не получилось записать. Попробуйте ещё раз чуть позже.",
         "en": "Couldn’t save it. Try again a bit later.",
+        "cs": "Nepodařilo se zapsat. Zkuste to o něco později.",
         "zh": "未能记录，请稍后再试。",
         "es": "No se pudo guardar. Inténtalo más tarde.",
         "hi": "दर्ज नहीं हो सका। थोड़ी देर बाद फिर कोशिश करें।",
@@ -468,6 +513,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "go_say": {
         "ru": "Сказать",
         "en": "Say it",
+        "cs": "Říct",
         "zh": "说一笔",
         "es": "Decir",
         "hi": "बोलें",
@@ -478,6 +524,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "go_expense": {
         "ru": "Расход",
         "en": "Expense",
+        "cs": "Výdaj",
         "zh": "支出",
         "es": "Gasto",
         "hi": "खर्च",
@@ -488,6 +535,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "go_ask": {
         "ru": "Помощник",
         "en": "Assistant",
+        "cs": "Asistent",
         "zh": "助手",
         "es": "Asistente",
         "hi": "सहायक",

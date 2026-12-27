@@ -25,6 +25,9 @@ DAY = date(2026, 12, 24)
         ("ужин 1200 евро", "expense", "1200", "EUR", None, "Ужин"),
         ("yesterday taxi $12", "expense", "12", "USD", date(2026, 12, 23), "Taxi"),
         ("кофе, 79", "expense", "79", None, None, "Кофе"),
+        ("dnes káva ve Starbucks 150 korun", "expense", "150", "CZK", DAY, "Káva ve Starbucks"),
+        ("včera jsem koupil lístek za 40 Kč", "expense", "40", "CZK", date(2026, 12, 23), "Lístek"),
+        ("výplata 30 tisíc", "income", "30000", None, None, "Výplata"),
     ],
 )
 def test_phrases(text, kind, amount, currency, day, description):
@@ -95,3 +98,12 @@ def test_endpoint_needs_a_login():
     from app.main import app
 
     assert TestClient(app).post("/transactions/parse", json={"text": "кофе 79"}).status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("text", "category"),
+    [("káva 79", "Jídlo a potraviny"), ("lékárna 240", "Zdraví"), ("tramvaj 40", "Doprava"), ("nájem 9500", "Bydlení")],
+)
+def test_czech_phrases_find_czech_categories(client, text, category):
+    ids = {name: _cat(client, name) for name in ("Zábava", "Jídlo a potraviny", "Zdraví", "Doprava", "Bydlení")}
+    assert client.post("/transactions/parse", json={"text": text}).json()["category_id"] == ids[category]

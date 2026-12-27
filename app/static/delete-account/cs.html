@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smazání uživatelského účtu — Moje peníze</title>
+<link rel="icon" href="/static/icons/icon-192.png">
+<link rel="stylesheet" href="/static/fonts/plex.css">
+<link rel="stylesheet" href="/static/privacy.css">
+</head>
+<body>
+<main>
+  <div class="top"><a class="back" href="/">← Moje peníze</a><nav class="langs"><a href="/delete-account?lang=ru">Русский</a> <a href="/delete-account?lang=en">English</a> <a href="/delete-account?lang=cs" aria-current="page">Čeština</a> <a href="/delete-account?lang=zh">中文</a> <a href="/delete-account?lang=es">Español</a> <a href="/delete-account?lang=hi">हिन्दी</a> <a href="/delete-account?lang=fr">Français</a> <a href="/delete-account?lang=ar">العربية</a> <a href="/delete-account?lang=pt">Português</a></nav></div>
+  <h1>Jak smazat uživatelský účet a všechna data</h1>
+  <p>Uživatelský účet můžete smazat kdykoli, zdarma a bez udání důvodu. Data se smažou okamžitě a natrvalo.</p>
+
+  <h2>V aplikaci nebo na webu</h2>
+  <ol>
+    <li>Otevřete aplikaci Moje peníze nebo web <a href="/">moi-dengi.onrender.com</a> a přihlaste se.</li>
+    <li>Dole na obrazovce otevřete „<b>Více</b>“. Na počítači klikněte vpravo nahoře na kulaté tlačítko s prvním písmenem vašeho e-mailu.</li>
+    <li>Klepněte na „<b>Smazat uživatelský účet</b>“ a pro potvrzení zadejte heslo.</li>
+  </ol>
+  <p class="muted">Pokud data ještě potřebujete, nejdřív si je stáhněte: „<b>Více</b>“ → „<b>Stáhnout nebo nahrát data</b>“ (Excel nebo CSV).</p>
+
+  <h2>Nemůžete se přihlásit?</h2>
+  <p id="forgotLine" hidden>Zapomněli jste heslo? Na přihlašovací obrazovce klepněte na „<b>Zapomněli jste heslo?</b>“ a e-mailem vám přijde odkaz pro nastavení nového.</p>
+  <p id="contactLine">Nemáte přístup k e-mailu nebo k účtu? Napište na <a id="contactLink" href="#"></a> z adresy, na kterou je účet zaregistrovaný. Smažeme ho do 30 dnů a dáme vám vědět, až bude hotovo.</p>
+
+  <h2>Co se smaže</h2>
+  <p>Všechno: e-mail, heslo (jeho hash), všechny transakce, částky a poznámky, kategorie, účty, převody, rozpočty, pravidelné platby, cíle, klíče pro automatizace Apple Pay a odběry oznámení.</p>
+
+  <h2>Co může dočasně zůstat</h2>
+  <p>Zašifrované zálohy databáze se uchovávají nejvýš 90 dnů a pak se automaticky smažou. Hosting si po omezenou dobu ukládá technické záznamy požadavků (IP, čas). Žádné další kopie neexistují.</p>
+  <p><a href="/privacy?lang=cs">Podrobnosti najdete v zásadách ochrany soukromí.</a></p>
+</main>
+<script src="/static/privacy.js"></script>
+</body>
+</html>

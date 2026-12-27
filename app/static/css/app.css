@@ -101,6 +101,13 @@
   .auth-privacy { margin: 16px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
   .auth-privacy a { color: inherit; }
   .auth-lang { margin-top: 12px; text-align: center; }
+  .auth-demo { margin-top: 14px; text-align: center; }
+  .auth-demo .btn { width: 100%; padding: 14px; font-size: 16px; }
+  .auth-demo p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: calc(10px + env(safe-area-inset-top)) 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--warn-bg); color: var(--warn-fg); font-size: 14px; }
+  .demo-bar[hidden] { display: none; }
+  .demo-bar span { flex: 1 1 240px; }
+  .demo-bar button { border: 0; padding: 4px 0; background: transparent; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
   .lang-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
     border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .lang-btn:hover { border-color: var(--accent, var(--ink)); }

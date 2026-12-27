@@ -159,6 +159,7 @@ def test_anonymous_gets_nothing(client):
         "/health",
         "/auth/config",
         "/auth/register",
+        "/auth/demo",  # opens an account with made-up data, never a real one
         "/auth/login",
         "/auth/forgot-password",
         "/auth/reset-password",

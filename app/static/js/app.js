@@ -71,7 +71,8 @@ $("pwForm").onsubmit = async (e) => {
 };
 
 async function startApp(greeting = "", isNew = false) {
-  const email = store.get(EMAIL_KEY) || "";
+  const email = isDemo() ? T("Демо") : store.get(EMAIL_KEY) || "";
+  renderDemo();
   $("accountBtn").textContent = (email[0] || "?").toUpperCase();
   $("accountEmail").textContent = email;
   $("authScreen").hidden = true; $("app").hidden = false;
@@ -113,5 +114,7 @@ function openResetFromHash() {
 }
 window.addEventListener("hashchange", openResetFromHash);
 if (!openResetFromHash()) {
-  if (store.get(TOKEN_KEY)) startApp(); else { $("authScreen").hidden = false; renderAuth(); }
+  const link = new URLSearchParams(location.search), wantsDemo = link.has("demo");
+  if (wantsDemo || link.has("lang")) history.replaceState(null, "", location.pathname); // a reload must not start another demo
+  if (store.get(TOKEN_KEY)) startApp(); else { $("authScreen").hidden = false; renderAuth(); if (wantsDemo) startDemo(); }
 }

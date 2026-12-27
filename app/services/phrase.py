@@ -3,8 +3,8 @@
 "сегодня купил кофе в Старбаксе 150 крон" → expense, 150 CZK, today, «Кофе в Старбаксе», a cafe-like category.
 "зарплата 30 тысяч" → income 30 000. "yesterday taxi 12 dollars" → expense 12 USD, yesterday.
 
-The result is a draft: the app shows it for confirmation before anything is saved. Russian and English
-phrases are understood best; in other languages amounts and dates still work.
+The result is a draft: the app shows it for confirmation before anything is saved. Russian, English
+and Czech phrases are understood best; in other languages amounts and dates still work.
 """
 
 import datetime as dt
@@ -28,6 +28,7 @@ CURRENCY_WORDS = {
         "кр",
         "korun",
         "koruna",
+        "koruny",
         "crowns",
         "crown",
     ],
@@ -53,7 +54,7 @@ CURRENCY_WORDS = {
 }
 _CURRENCY_BY_WORD = {w: code for code, words in CURRENCY_WORDS.items() for w in words}
 
-THOUSANDS = {"тыс", "тыс.", "тысяч", "тысячи", "тысяча", "k", "к", "thousand", "thousands"}
+THOUSANDS = {"тыс", "тыс.", "тысяч", "тысячи", "тысяча", "tisíc", "tisíce", "tis", "k", "к", "thousand", "thousands"}
 
 DAY_WORDS = {
     "сегодня": 0,
@@ -61,6 +62,9 @@ DAY_WORDS = {
     "вчера": 1,
     "yesterday": 1,
     "позавчера": 2,
+    "dnes": 0,
+    "včera": 1,
+    "předevčírem": 2,
 }
 
 # words that mean money came in; everything else is spending
@@ -84,6 +88,13 @@ INCOME_STEMS = (
     "paycheck",
     "refund",
     "cashback",
+    "výplat",
+    "mzda",
+    "mzdu",
+    "příjem",
+    "dostal",
+    "vydělal",
+    "vrátil",
 )
 
 # filler words dropped from the description
@@ -126,6 +137,18 @@ FILLER = {
     "an",
     "the",
     "got",
+    "koupil",
+    "koupila",
+    "utratil",
+    "utratila",
+    "zaplatil",
+    "zaplatila",
+    "dostal",
+    "dostala",
+    "jsem",
+    "za",
+    "kartou",
+    "hotově",
 }
 
 # topics: words in a phrase → words that a fitting category's name contains (several languages)
@@ -154,8 +177,13 @@ TOPICS = [
             "dinner",
             "restaurant",
             "pizza",
+            "káv",
+            "kavárn",
+            "oběd",
+            "večeř",
+            "restaurac",
         ),
-        ("кафе", "ресторан", "cafe", "café", "restaurant", "еда", "food", "comida", "repas", "食"),
+        ("кафе", "ресторан", "jídlo", "cafe", "café", "restaurant", "еда", "food", "comida", "repas", "食"),
     ),
     (
         (
@@ -175,8 +203,10 @@ TOPICS = [
             "grocery",
             "supermarket",
             "food",
+            "potravin",
+            "nákup",
         ),
-        ("продукт", "еда", "groceries", "food", "comida", "courses", "alimenta", "食"),
+        ("продукт", "potravin", "jídlo", "еда", "groceries", "food", "comida", "courses", "alimenta", "食"),
     ),
     (
         (
@@ -198,39 +228,87 @@ TOPICS = [
             "train",
             "fuel",
             "petrol",
+            "autobus",
+            "vlak",
+            "tramvaj",
+            "jízdenk",
+            "benzin",
+            "benzín",
         ),
-        ("транспорт", "transport", "трансп", "交通"),
+        ("транспорт", "doprav", "transport", "трансп", "交通"),
     ),
     (
-        ("аренд", "квартир", "коммунал", "свет", "газ", "rent", "flat", "apartment", "utilities"),
-        ("жиль", "аренд", "housing", "rent", "vivienda", "logement", "moradia", "住"),
+        (
+            "аренд",
+            "квартир",
+            "коммунал",
+            "свет",
+            "газ",
+            "rent",
+            "flat",
+            "apartment",
+            "utilities",
+            "nájem",
+            "energie",
+            "elektřin",
+        ),
+        ("жиль", "bydlen", "nájem", "аренд", "housing", "rent", "vivienda", "logement", "moradia", "住"),
     ),
     (
-        ("телефон", "интернет", "связь", "vodafone", "o2", "t-mobile", "phone", "internet", "mobile"),
-        ("связь", "интернет", "phone", "internet", "teléfono", "internet", "通信"),
+        ("телефон", "интернет", "связь", "vodafone", "o2", "t-mobile", "phone", "internet", "mobile", "mobil"),
+        ("связь", "telefon", "интернет", "phone", "internet", "teléfono", "internet", "通信"),
     ),
     (
-        ("кино", "игр", "концерт", "клуб", "кальян", "netflix", "spotify", "steam", "cinema", "movie", "game"),
-        ("развлеч", "entertainment", "ocio", "loisirs", "lazer", "娱乐"),
+        (
+            "кино",
+            "игр",
+            "концерт",
+            "клуб",
+            "кальян",
+            "netflix",
+            "spotify",
+            "steam",
+            "cinema",
+            "movie",
+            "game",
+            "kino",
+            "koncert",
+        ),
+        ("развлеч", "zábav", "entertainment", "ocio", "loisirs", "lazer", "娱乐"),
     ),
     (
-        ("одежд", "кроссовк", "обув", "куртк", "zara", "h&m", "clothes", "shoes"),
-        ("одежд", "clothes", "ropa", "vêtements", "roupa", "衣"),
+        ("одежд", "кроссовк", "обув", "куртк", "zara", "h&m", "clothes", "shoes", "obleč", "boty"),
+        ("одежд", "obleč", "clothes", "ropa", "vêtements", "roupa", "衣"),
     ),
     (
-        ("аптек", "врач", "лекарств", "стоматолог", "pharmacy", "doctor", "medicine", "dentist"),
-        ("здоров", "health", "salud", "santé", "saúde", "健康"),
+        (
+            "аптек",
+            "врач",
+            "лекарств",
+            "стоматолог",
+            "pharmacy",
+            "doctor",
+            "medicine",
+            "dentist",
+            "lékárn",
+            "lékař",
+            "zubař",
+        ),
+        ("здоров", "zdrav", "health", "salud", "santé", "saúde", "健康"),
     ),
     (
-        ("курс", "книг", "учеб", "универ", "school", "course", "book", "university"),
-        ("учёб", "учеб", "education", "study", "educación", "études", "educação", "学"),
+        ("курс", "книг", "учеб", "универ", "school", "course", "book", "university", "kurz", "knih", "škol"),
+        ("учёб", "vzděl", "учеб", "education", "study", "educación", "études", "educação", "学"),
     ),
     (
-        ("зарплат", "аванс", "премия", "премию", "salary", "paycheck"),
-        ("зарплат", "salary", "salario", "salaire", "salário", "工资"),
+        ("зарплат", "аванс", "премия", "премию", "salary", "paycheck", "výplat", "mzda", "mzdu"),
+        ("зарплат", "výplat", "mzda", "salary", "salario", "salaire", "salário", "工资"),
     ),
-    (("подработ", "фриланс", "заказ", "freelance", "side"), ("подработ", "side", "freelance", "extra")),
-    (("подарил", "подарок", "gift"), ("подар", "gift", "regalo", "cadeau", "presente", "礼")),
+    (
+        ("подработ", "фриланс", "заказ", "freelance", "side", "brigád"),
+        ("подработ", "přivýděl", "brigád", "side", "freelance", "extra"),
+    ),
+    (("подарил", "подарок", "gift", "dárek", "dárk"), ("подар", "dárk", "gift", "regalo", "cadeau", "presente", "礼")),
 ]
 
 

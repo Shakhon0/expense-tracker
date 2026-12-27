@@ -582,5 +582,11 @@ window.I18N_DICT = {
 "Перетащите нужную на главный экран — получится отдельная кнопка.": "Arrastra el que necesites a la pantalla de inicio y tendrás un botón aparte.",
 "По категориям": "Por categoría",
 "Лимит превышен: {0}": "Límite superado: {0}",
-"Лимит почти потрачен: {0}": "Cerca del límite: {0}"
+"Лимит почти потрачен: {0}": "Cerca del límite: {0}",
+"Посмотреть демо": "Ver la demo",
+"Без регистрации, данные выдуманные": "Sin registro, con datos inventados",
+"Это демо с выдуманными данными. Пробуйте что угодно: через сутки всё удалится.": "Esto es una demo con datos inventados. Pruebe lo que quiera: todo se borra a las 24 horas.",
+"Создать свой аккаунт": "Crear mi cuenta",
+"Демо": "Demo",
+"Демо сейчас недоступно — попробуйте позже": "La demo no está disponible ahora, inténtelo más tarde"
 };

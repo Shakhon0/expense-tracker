@@ -72,6 +72,7 @@ MINUTE, HOUR = 60, 3600
 LOGIN_IP = (20, 10 * MINUTE)  # any login attempts from one address
 LOGIN_FAILS = (5, 15 * MINUTE)  # wrong passwords for one email
 REGISTER_IP = (10, HOUR)
+DEMO_IP = (10, HOUR)  # each demo is a new account with about 170 records
 FORGOT_IP = (5, HOUR)
 RESET_IP = (20, HOUR)
 PASSWORD_CHECK = (5, 15 * MINUTE)  # change password / delete account: wrong current password
